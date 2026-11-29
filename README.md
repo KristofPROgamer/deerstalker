@@ -2,7 +2,7 @@
 
 A local file-investigation workspace: scan folders you choose, extract file content, ask a vision/language model about investigation leads, and collect matching evidence.
 
-**Status:** Working according to the original author; live scans and model calls were not repeated for this publication.
+**Status:** Working application with further improvements planned. The original author confirms that local investigation works well, but local LLM inference can be slow on average hardware. Live scans and model calls were not repeated for the October 2026 publication checks.
 
 ## What is here
 
@@ -21,6 +21,18 @@ Copy-Item .env.example .env
 ```
 
 Install Ollama and configure a compatible model as described in [the original setup guide](README.original.md). Local-only use needs no cloud credentials. For optional cloud workers, `api_keys.py` reads comma-separated `GOOGLE_API_KEYS` and `OLLAMA_API_KEYS` environment variables. Keep values in the untracked `.env` file or process environment.
+
+## Development roadmap — 2026-11-29
+
+Next development cycle (after the SAT):
+
+- **UI overhaul:** redesign the investigation interface for a clearer, more polished workflow, including parallel-job progress and evidence review.
+- **Self-managed distributed inference:** adapt the router/worker architecture developed in [Phone Studio](https://github.com/KristofPROgamer/phone-studio) and [Colab Swarm](https://github.com/KristofPROgamer/colab-swarm) for Deerstalker's file-analysis workloads. Run compatible open-weight vision/language models on user-controlled GPU workers (including Colab where permitted), avoiding dependence on commercial model-inference APIs or per-request API charges.
+- Reuse the existing provider interface and shared job queue from the v1.5 multi-provider pool. Add a dedicated remote-worker backend, capability registration, authenticated transport, bounded scheduling, health checks, retries, cancellation and result provenance. Benchmark a single remote worker against local Ollama before scaling to multiple independent workers.
+- Keep discovery, extraction, case storage, deduplication and reports local. Send only the minimum relevant text/image payload to authorized workers, disable unnecessary persistence, and retain a strictly local-only mode for confidential investigations. Cloud notebook execution is not equivalent to local privacy: assess provider access, retention, terms of service and the suitability of each case before sending evidence remotely. Self-hosted or trusted LAN GPU workers should also be supported.
+- Compare end-to-end files/minute, latency, analysis quality, failure recovery and data exposure against local Ollama and existing API backends. Preserve the working application and optional existing providers until the new backend is validated.
+
+This is a proposed direction, not an implemented feature or a guarantee of free GPU availability, confidentiality or speed. The objective is faster, cost-conscious inference using open-weight models without requiring a third-party model-inference API. Remote workers still require a secure communication interface and may have hosting or authentication requirements.
 
 ## Current boundaries
 
