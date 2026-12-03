@@ -13,7 +13,10 @@ A local file-investigation workspace: scan folders you choose, extract file cont
 
 ## Getting started
 
+In the local `D:\AI\Deepstalker` workspace, the source checkout is `D:\AI\Deepstalker\deerstalker-reference`. To run the app from an implementation worktree, use that worktree root for the first command below. The app resolves `.env`, the default `./data` directory, and relative phone staging paths from the working directory.
+
 ```powershell
+Set-Location -LiteralPath 'D:\AI\Deepstalker\deerstalker-reference'
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 Copy-Item .env.example .env

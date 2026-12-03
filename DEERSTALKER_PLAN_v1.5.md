@@ -1,5 +1,7 @@
 # Deerstalker v1.5 — Multi-Provider Worker Pool (Ollama Cloud + Gemini)
 
+**Workspace and status.** This is the historical v1.5 design. Current implementation runs from `D:\AI\Deepstalker` and follows the root `AGENTS.md`, `IMPLEMENTATION_PROMPT.md`, and `audit\12_REMEDIATION_PLAN.md`. Use the current credential and provider-policy instructions for new work.
+
 An addendum to `DEERSTALKER_PLAN.md` (v1, Segments 1–17, already built and
 integrated). v1.5 adds a second and third model backend — Ollama Cloud and
 Google Gemini — and runs several of them **at once** against a shared queue

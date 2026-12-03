@@ -1,5 +1,7 @@
 # Deerstalker - Project State
 
+**Current workspace.** Use `D:\AI\Deepstalker` for implementation and follow its `AGENTS.md` and `audit\12_REMEDIATION_PLAN.md`. Run the app from the checkout being tested. The entries below record earlier implementation state. Verify them against the checked-out source and audit before basing new work on them.
+
 Last updated: after a post-v1.5 fix (retryable transient server errors, `app/ollama_client.py`/`app/gemini_client.py`) found from a real production run against real Ollama Cloud/Gemini credentials — v1.5 is complete
 
 ## Status

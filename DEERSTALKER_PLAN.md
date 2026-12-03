@@ -1,5 +1,7 @@
 # Deerstalker — Local File Investigation Tool
 
+> **Windows workspace.** `D:\AI\Deepstalker` contains the source reference and audit materials. The reference repository is `D:\AI\Deepstalker\deerstalker-reference`. Use the [implementation prompt](../IMPLEMENTATION_PROMPT.md) for active remediation work, and run application and test commands from the root of your implementation checkout. The `audit-source` tree is the audit comparison snapshot.
+
 A small local app: pick drives/folders, pick what you're looking for (or describe it yourself), and a vision-capable Ollama model reads through *every file* — text, images, PDFs, office docs, archives, unknown binaries, all of it — tags what matters, does a cheap first pass then a deeper second pass on the promising stuff, then hands you a folder of copies + a written case report.
 
 This document is the single source of truth across sessions. Upload it (as a file, not pasted text) in every new conversation, along with `PROJECT_STATE.md`, and use the base prompt at the bottom to build one segment at a time.
@@ -43,7 +45,10 @@ Please build ONLY Segment {N} from PLAN.md.
 - If a dependency file isn't attached, assume it matches PLAN.md's documented
   interface — don't rebuild it, just call it as specified.
 - Don't refactor or rewrite other segments.
-- Create the files in /mnt/user-data/outputs at the paths PLAN.md specifies.
+- Create the files at the repository-relative paths PLAN.md specifies in
+  your designated implementation worktree under `D:\AI\Deepstalker`.
+  Run and test from that worktree root. Preserve the reference checkout
+  and the audit comparison snapshot.
 - When done, give me a short updated PROJECT_STATE.md (new files, signatures,
   any deviations from PLAN.md) and flag anything a later segment now needs to
   know about.
