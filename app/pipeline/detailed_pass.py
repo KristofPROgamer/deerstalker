@@ -117,6 +117,7 @@ def select_candidates(
     job_id: str,
     threshold: float = _DEFAULT_RELEVANCE_THRESHOLD,
     top_k: int | None = None,
+    *, store=db, file_ids: set[str] | None = None,
 ) -> list[FileRecord]:
     """Which files from `job_id`'s fast pass have earned a detailed
     look.
@@ -158,7 +159,7 @@ def select_candidates(
         same fast-pass file-processing step) is logged and skipped
         rather than raising.
     """
-    fast_by_file = _fast_results_by_file(job_id)
+    fast_by_file = _fast_results_by_file(job_id, store, file_ids)
     if not fast_by_file:
         return []
 
@@ -179,7 +180,7 @@ def select_candidates(
 
     candidates: list[FileRecord] = []
     for file_id in selected_ids:
-        record = db.get_file(file_id)
+        record = store.get_file(file_id)
         if record is None:
             logger.warning(
                 "detailed pass: file_id %s has fast-pass results but no FileRecord in db — skipping as a candidate",
@@ -197,6 +198,7 @@ def run_detailed_pass(
     on_progress: Callable[[FileRecord, AnalysisResult | None], None],
     client: OllamaClient | None = None,
     threshold: float = _DEFAULT_RELEVANCE_THRESHOLD,
+    *, store=db,
 ) -> None:
     """Run the detailed pass for `job` across `candidates` (typically
     `select_candidates(job.id, ...)`'s own output, though callers may
@@ -283,7 +285,7 @@ def run_detailed_pass(
     detailed_model = settings.ollama_detailed_model  # may be None — OllamaClient falls back to ollama_model itself
     model_used = settings.ollama_detailed_model or settings.ollama_model
     detailed_settings = _build_detailed_settings(settings)
-    fast_by_file = _fast_results_by_file(job.id)
+    fast_by_file = _fast_results_by_file(job.id, store, {record.id for record in candidates})
     ollama_down = threading.Event()
 
     def _run_one(record: FileRecord) -> tuple[FileRecord, AnalysisResult | None]:
@@ -302,6 +304,7 @@ def run_detailed_pass(
             detailed_model,
             threshold,
             ollama_down,
+            store,
         )
 
     max_workers = max(1, settings.ollama_max_concurrency)
@@ -325,7 +328,7 @@ def run_detailed_pass(
                 original_record.status = "error"
                 original_record.error_message = f"unexpected detailed-pass failure: {exc}"
                 try:
-                    db.upsert_file(original_record)
+                    store.upsert_file(original_record)
                 except Exception:
                     logger.exception(
                         "detailed pass: could not persist error status for %s", original_record.display_path
@@ -341,13 +344,14 @@ def run_detailed_pass(
 # --------------------------------------------------------------------------
 
 
-def _fast_results_by_file(job_id: str) -> dict[str, list[AnalysisResult]]:
+def _fast_results_by_file(job_id: str, store=db, file_ids: set[str] | None = None) -> dict[str, list[AnalysisResult]]:
     """All `pass_type="fast"` `AnalysisResult`s for `job_id`, grouped by
     `file_id`. Shared by `select_candidates()` and `run_detailed_pass()`
     so "which results count as fast-pass results" (this filter) lives
     in exactly one place."""
     by_file: dict[str, list[AnalysisResult]] = {}
-    for r in db.get_results(job_id):
+    results = db.get_results(job_id) if store is db else store.fast_results(file_ids)
+    for r in results:
         if r.pass_type != "fast":
             continue
         by_file.setdefault(r.file_id, []).append(r)
@@ -431,6 +435,7 @@ def _process_file(
     detailed_model: str | None,
     threshold: float,
     ollama_down: threading.Event,
+    store=db,
 ) -> tuple[FileRecord, AnalysisResult | None]:
     """Runs a detailed target against every one of `fast_results` that
     qualifies at `threshold`, persisting whatever `AnalysisResult`s
@@ -448,12 +453,13 @@ def _process_file(
         return record, None
 
     try:
-        payload = extract_any(record, detailed_settings, detail_level="detailed")
+        payload = (extract_any(record, detailed_settings, detail_level="detailed") if store is db
+                   else store.extract(record, detailed_settings, "detailed", extract_any))
     except Exception as exc:  # defensive — extract_any() is documented to never raise
         logger.error("detailed pass: extract_any() raised unexpectedly for %s: %s", record.display_path, exc)
         record.status = "error"
         record.error_message = f"content extraction failed: {exc}"
-        db.upsert_file(record)
+        store.upsert_file(record)
         return record, None
 
     results: list[AnalysisResult] = []
@@ -478,7 +484,7 @@ def _process_file(
             result = _build_result(
                 response=response, record=record, job=job, intent_id=intent_id, model_used=model_used
             )
-            db.upsert_result(result)
+            store.upsert_result(result)
             results.append(result)
         except OllamaUnavailableError as exc:
             logger.error(
@@ -500,7 +506,7 @@ def _process_file(
     else:
         record.status = "error"
         record.error_message = record.error_message or "no target produced a usable detailed-pass result"
-    db.upsert_file(record)
+    store.upsert_file(record)
 
     best = max(results, key=lambda r: r.relevance_score) if results else None
     return record, best

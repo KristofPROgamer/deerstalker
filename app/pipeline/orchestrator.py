@@ -23,7 +23,7 @@ from contextlib import ExitStack
 from dataclasses import dataclass, field, replace
 
 from app import archives, db, portable_devices, scanner
-from app.config import Settings
+from app.config import Settings, get_settings
 from app.log import logger
 from app.models import AnalysisResult, FileRecord, ScanJob
 from app.output import finalize_output, preserve_staged_matches
@@ -58,10 +58,28 @@ class Orchestrator:
     as documented.
     """
 
-    def __init__(self, client: object | None = None) -> None:
+    def __init__(self, client: object | None = None, store: db.Store | None = None) -> None:
+        self._default_store = store
+        self._case_stores: dict[str, db.CaseStore] = {}
+        self._stores: dict[str, db.Store] = {}
         self._client = client
         self._jobs: dict[str, _LiveJob] = {}
         self._lock = threading.RLock()
+
+    def store_for_settings(self, settings: Settings) -> db.Store:
+        if self._default_store is not None:
+            return self._default_store
+        path = os.path.abspath(os.path.join(settings.app_data_dir, "deerstalker.db"))
+        with self._lock:
+            if path not in self._stores:
+                self._stores[path] = db.Store(path)
+            return self._stores[path]
+
+    def store_for(self, job_id: str) -> db.CaseStore:
+        with self._lock:
+            if job_id in self._case_stores:
+                return self._case_stores[job_id]
+        return self.store_for_settings(get_settings()).for_case(job_id)
 
     def start_job(
         self,
@@ -93,11 +111,10 @@ class Orchestrator:
             created_at=time.time(),
         )
 
-        # db.init_db() accepts a path precisely so a caller-supplied Settings
-        # object controls where this job's state is stored (rather than relying
-        # on the process-wide Settings singleton inside app.db).
-        db.init_db(os.path.join(settings.app_data_dir, "deerstalker.db"))
-        db.create_job(job)
+        store = self.store_for_settings(settings).for_case(job.id)
+        store.create_job(job)
+        with self._lock:
+            self._case_stores[job.id] = store
 
         live = _LiveJob()
         thread = threading.Thread(
@@ -120,7 +137,7 @@ class Orchestrator:
         ``current_file``/``cancel_requested`` values then default to ``None``
         and ``False`` respectively.
         """
-        job = db.get_job(job_id)
+        job = self.store_for(job_id).get_job(job_id)
         if job is None:
             raise KeyError(job_id)
         with self._lock:
@@ -145,7 +162,7 @@ class Orchestrator:
         its in-flight file is allowed to return before the worker exits.
         """
         with self._lock:
-            job = db.get_job(job_id)
+            job = self.store_for(job_id).get_job(job_id)
             if job is None:
                 raise KeyError(job_id)
             if job.status in _TERMINAL_STATUSES:
@@ -153,7 +170,7 @@ class Orchestrator:
             live = self._jobs.setdefault(job_id, _LiveJob())
             live.cancel_event.set()
             job.status = "cancelled"
-            db.update_job(job)
+            self.store_for(job.id).update_job(job)
 
     # ------------------------------------------------------------------
     # Worker-pool resolution (PLAN_v1_5.md §7 Segment 22)
@@ -228,12 +245,13 @@ class Orchestrator:
                         effective_settings,
                         lambda updated, result: self._on_fast_progress(job, live, updated, result),
                         client=effective_client,
+                        store=self.store_for(job.id),
                     )
                     self._raise_if_cancelled(live)
 
                 self._set_current_file(job.id, live, None)
                 self._set_status(job, live, "detailed_pass")
-                candidates = select_candidates(job.id, threshold=_MATCH_THRESHOLD)
+                candidates = select_candidates(job.id, threshold=_MATCH_THRESHOLD, store=self.store_for(job.id))
                 for chunk in self._chunk_records(candidates, effective_settings.ollama_max_concurrency):
                     self._raise_if_cancelled(live)
                     self._set_current_file(job.id, live, self._chunk_display(chunk))
@@ -243,6 +261,7 @@ class Orchestrator:
                         effective_settings,
                         lambda updated, result: self._on_detailed_progress(job, live, updated, result),
                         client=effective_client,
+                        store=self.store_for(job.id),
                         threshold=_MATCH_THRESHOLD,
                     )
                     self._raise_if_cancelled(live)
@@ -254,7 +273,7 @@ class Orchestrator:
                 # finalize_output copies archive-derived files before
                 # ExitStack removes their temporary extraction directories.
                 self._raise_if_cancelled(live)
-                report_path = finalize_output(job, settings)
+                report_path = finalize_output(job, settings, store=self.store_for(job.id))
                 self._raise_if_cancelled(live)
                 job.report_path = report_path
 
@@ -406,7 +425,7 @@ class Orchestrator:
                                 )
                                 self._analyze_batch(job, settings, live, records, client=client)
                                 self._raise_if_cancelled(live)
-                                preserved = preserve_staged_matches(job, {record.id for record in records})
+                                preserved = preserve_staged_matches(job, {record.id for record in records}, store=self.store_for(job.id))
                                 logger.info("portable batch %d: preserved %d matching file(s)", batch.index, preserved)
                                 self._refresh_match_count(job)
                                 self._persist(job, live)
@@ -422,7 +441,7 @@ class Orchestrator:
             self._refresh_match_count(job)
             self._persist(job, live)
             self._raise_if_cancelled(live)
-            job.report_path = finalize_output(job, settings)
+            job.report_path = finalize_output(job, settings, store=self.store_for(job.id))
 
     def _prepare_source_records(
         self,
@@ -452,8 +471,7 @@ class Orchestrator:
             if record.id in seen_ids:
                 continue
             seen_ids.add(record.id)
-            db.upsert_file(record)
-            db.link_file_to_job(job.id, record.id)
+            self.store_for(job.id).upsert_file(record)
             if record.status == "error":
                 errors.append(record)
                 continue
@@ -462,13 +480,12 @@ class Orchestrator:
                 if contents:
                     record.status = "skipped"
                     record.error_message = f"archive expanded into {len(contents)} file(s)"
-                    db.upsert_file(record)
+                    self.store_for(job.id).upsert_file(record)
                     for inner in contents:
                         if inner.id in seen_ids:
                             continue
                         seen_ids.add(inner.id)
-                        db.upsert_file(inner)
-                        db.link_file_to_job(job.id, inner.id)
+                        self.store_for(job.id).upsert_file(inner)
                         if inner.status == "error":
                             errors.append(inner)
                         else:
@@ -523,11 +540,12 @@ class Orchestrator:
                 settings,
                 lambda updated, result: self._on_fast_progress(job, live, updated, result),
                 client=client,
+                store=self.store_for(job.id),
             )
         self._set_current_file(job.id, live, None)
         self._set_status(job, live, "detailed_pass")
         record_ids = {record.id for record in records}
-        candidates = [record for record in select_candidates(job.id, threshold=_MATCH_THRESHOLD) if record.id in record_ids]
+        candidates = select_candidates(job.id, threshold=_MATCH_THRESHOLD, store=self.store_for(job.id), file_ids=record_ids)
         for chunk in self._chunk_records(candidates, settings.ollama_max_concurrency):
             self._raise_if_cancelled(live)
             self._set_current_file(job.id, live, self._chunk_display(chunk))
@@ -537,6 +555,7 @@ class Orchestrator:
                 settings,
                 lambda updated, result: self._on_detailed_progress(job, live, updated, result),
                 client=client,
+                store=self.store_for(job.id),
                 threshold=_MATCH_THRESHOLD,
             )
         self._set_current_file(job.id, live, None)
@@ -596,19 +615,8 @@ class Orchestrator:
 
     def _refresh_match_count(self, job: ScanJob) -> None:
         """Use the latest result for each (file, intent) pair as the verdict."""
-        preferred: dict[tuple[str, str | None], AnalysisResult] = {}
-        for result in db.get_results(job.id):
-            key = (result.file_id, result.intent_id)
-            current = preferred.get(key)
-            if current is None or self._result_rank(result) > self._result_rank(current):
-                preferred[key] = result
-        matched_file_ids = {
-            result.file_id
-            for result in preferred.values()
-            if result.relevance_score >= _MATCH_THRESHOLD or result.flagged_interesting
-        }
         counts = self._complete_counts(job.counts)
-        counts["matched"] = len(matched_file_ids)
+        counts["matched"] = self.store_for(job.id).matched_count()
         job.counts = counts
 
     @staticmethod
@@ -630,11 +638,11 @@ class Orchestrator:
         if live.cancel_event.is_set() and not allow_cancelled:
             raise _JobCancelled()
         with self._lock:
-            persisted = db.get_job(job.id)
+            persisted = self.store_for(job.id).get_job(job.id)
             if persisted is not None and persisted.status == "cancelled" and not allow_cancelled:
                 live.cancel_event.set()
                 raise _JobCancelled()
-            db.update_job(job)
+            self.store_for(job.id).update_job(job)
 
     @staticmethod
     def _chunk_records(records: list[FileRecord], size: int) -> list[list[FileRecord]]:

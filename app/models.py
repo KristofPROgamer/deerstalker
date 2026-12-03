@@ -55,6 +55,13 @@ class FileRecord(DeerstalkerModel):
     is_from_archive: bool
     status: Literal["pending", "fast_done", "detailed_done", "error", "skipped"]
     error_message: str | None
+    occurrence_id: str | None = None
+    observed_sha256: str | None = None
+    digest_ranges: list[dict] = Field(default_factory=list)
+    read_status: str = "unexamined"
+    extractor: str | None = None
+    extractor_version: str | None = None
+    coverage: dict = Field(default_factory=dict)
 
 
 class ContentPayload(DeerstalkerModel):

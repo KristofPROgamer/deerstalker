@@ -72,6 +72,7 @@ def run_fast_pass(
     settings: Settings,
     on_progress: Callable[[FileRecord, AnalysisResult | None], None],
     client: OllamaClient | None = None,
+    *, store=db,
 ) -> None:
     """Run the fast pass for `job` across `files`.
 
@@ -153,7 +154,7 @@ def run_fast_pass(
                 "fast pass: skipping %s — Ollama already detected unreachable this run", record.display_path
             )
             return record, None
-        return _process_file(record, job, settings, active_client, targets, model_used, fast_model, ollama_down)
+        return _process_file(record, job, settings, active_client, targets, model_used, fast_model, ollama_down, store)
 
     max_workers = max(1, settings.ollama_max_concurrency)
     logger.info(
@@ -177,7 +178,7 @@ def run_fast_pass(
                 original_record.status = "error"
                 original_record.error_message = f"unexpected fast-pass failure: {exc}"
                 try:
-                    db.upsert_file(original_record)
+                    store.upsert_file(original_record)
                 except Exception:
                     logger.exception("fast pass: could not persist error status for %s", original_record.display_path)
                 updated_record, best_result = original_record, None
@@ -226,18 +227,20 @@ def _process_file(
     model_used: str,
     fast_model: str | None,
     ollama_down: threading.Event,
+    store=db,
 ) -> tuple[FileRecord, AnalysisResult | None]:
     """Runs every target in `targets` against one file, persisting
     whatever `AnalysisResult`s come out of it and the file's updated
     status, and returning the `(record, best_result)` pair
     `run_fast_pass` passes to `on_progress`."""
     try:
-        payload = extract_any(record, settings, detail_level="fast")
+        payload = (extract_any(record, settings, detail_level="fast") if store is db
+                   else store.extract(record, settings, "fast", extract_any))
     except Exception as exc:  # defensive — extract_any() is documented to never raise
         logger.error("fast pass: extract_any() raised unexpectedly for %s: %s", record.display_path, exc)
         record.status = "error"
         record.error_message = f"content extraction failed: {exc}"
-        db.upsert_file(record)
+        store.upsert_file(record)
         return record, None
 
     results: list[AnalysisResult] = []
@@ -254,7 +257,7 @@ def _process_file(
             result = _build_result(
                 response=response, record=record, job=job, intent_id=intent_id, model_used=model_used
             )
-            db.upsert_result(result)
+            store.upsert_result(result)
             results.append(result)
         except OllamaUnavailableError as exc:
             logger.error(
@@ -276,7 +279,7 @@ def _process_file(
     else:
         record.status = "error"
         record.error_message = record.error_message or "no target produced a usable fast-pass result"
-    db.upsert_file(record)
+    store.upsert_file(record)
 
     best = max(results, key=lambda r: r.relevance_score) if results else None
     return record, best

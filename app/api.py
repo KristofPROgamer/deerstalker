@@ -171,11 +171,11 @@ def get_scan_results(job_id: str) -> dict[str, Any]:
     detailed verdicts; the frontend can prefer a detailed verdict for the same
     ``(file_id, intent_id)`` pair just as the output stage does.
     """
-    job = db.get_job(job_id)
+    job = orchestrator.store_for(job_id).get_job(job_id)
     if job is None:
         _unknown_job(job_id)
-    results = db.get_results(job_id)
-    files = {record.id: record.to_dict() for record in db.get_files_for_job(job_id)}
+    results = orchestrator.store_for(job_id).get_results(job_id)
+    files = {record.id: record.to_dict() for record in orchestrator.store_for(job_id).get_files_for_job(job_id)}
     return {
         "job": job.to_dict(),
         "results": [result.to_dict() for result in results],
@@ -197,7 +197,7 @@ def cancel_scan(job_id: str) -> dict[str, str]:
 @app.get("/api/scan/{job_id}/report")
 def get_scan_report(job_id: str) -> FileResponse:
     """Download the completed Markdown report (404 until it exists)."""
-    job = db.get_job(job_id)
+    job = orchestrator.store_for(job_id).get_job(job_id)
     if job is None:
         _unknown_job(job_id)
     if not job.report_path or not os.path.isfile(job.report_path):

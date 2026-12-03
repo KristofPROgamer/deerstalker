@@ -22,7 +22,7 @@ _WINDOWS_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 1
 _STAGED_MATCH_MANIFEST = ".deerstalker-staged-matches.json"
 
 
-def preserve_staged_matches(job: ScanJob, file_ids: set[str]) -> int:
+def preserve_staged_matches(job: ScanJob, file_ids: set[str], *, store=db) -> int:
     """Copy final matches from one temporary staging batch before cleanup.
 
     Phone batches are deliberately deleted before the next batch is copied.
@@ -37,7 +37,7 @@ def preserve_staged_matches(job: ScanJob, file_ids: set[str]) -> int:
     by_key = {_result_key(entry["analysis"]): entry for entry in existing if isinstance(entry, dict) and "analysis" in entry}
 
     copied = 0
-    verdicts = _preferred_results(db.get_results(job.id))
+    verdicts = _preferred_results(store.get_results(job.id))
     for result in verdicts:
         if result.file_id not in file_ids:
             continue
@@ -46,7 +46,7 @@ def preserve_staged_matches(job: ScanJob, file_ids: set[str]) -> int:
         key = _result_key(result.to_dict())
         if key in by_key:
             continue
-        record = db.get_file(result.file_id)
+        record = store.get_file(result.file_id)
         destination_folder = os.path.join(output_folder, _safe_directory_name(_intent_label(result.intent_id)))
         os.makedirs(destination_folder, exist_ok=True)
         copied_path, copy_error = _copy_match(record, destination_folder)
@@ -67,7 +67,7 @@ def preserve_staged_matches(job: ScanJob, file_ids: set[str]) -> int:
     return copied
 
 
-def finalize_output(job: ScanJob, settings: Settings) -> str:
+def finalize_output(job: ScanJob, settings: Settings, *, store=db) -> str:
     """Copy matched files and write ``REPORT.md`` plus ``results.json``.
 
     The destination is ``job.output_folder`` (created by Segment 10 as
@@ -86,7 +86,7 @@ def finalize_output(job: ScanJob, settings: Settings) -> str:
     output_folder = os.path.abspath(job.output_folder)
     os.makedirs(output_folder, exist_ok=True)
 
-    verdicts = _preferred_results(db.get_results(job.id))
+    verdicts = _preferred_results(store.get_results(job.id))
     matches = [
         result
         for result in verdicts
@@ -107,7 +107,7 @@ def finalize_output(job: ScanJob, settings: Settings) -> str:
         if staged is not None:
             copied_entries.append(staged)
             continue
-        record = records.setdefault(result.file_id, db.get_file(result.file_id))
+        record = records.setdefault(result.file_id, store.get_file(result.file_id))
         destination_folder = os.path.join(output_folder, _safe_directory_name(_intent_label(result.intent_id)))
         os.makedirs(destination_folder, exist_ok=True)
         copied_path, copy_error = _copy_match(record, destination_folder)
