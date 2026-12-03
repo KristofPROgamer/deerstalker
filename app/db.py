@@ -514,3 +514,7 @@ if __name__ == "__main__":
         _run_selftest()
     else:
         parser.print_help()
+
+# The procedural helpers above remain available for standalone v0 module tests.
+# Normal jobs always receive an explicit, immutable-path Store handle.
+from app.case_store import CaseStore, Store

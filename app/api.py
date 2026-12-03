@@ -8,18 +8,21 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
 from app import db, scanner
+from app.desktop_session import authorize_desktop
+from app.destinations import Destination, case_policy
 from app.config import get_settings
 from app.intents import INTENTS
 from app.pipeline.orchestrator import Orchestrator
 
 
 app = FastAPI(title="Deerstalker", version="0.1.0")
+app.middleware("http")(authorize_desktop)
 settings = get_settings()
 orchestrator = Orchestrator()
 _FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
@@ -216,6 +219,53 @@ def open_folder(request: OpenFolderRequest) -> dict[str, Any]:
     except OSError as exc:
         return {"opened": False, "path": path, "error": str(exc)}
     return {"opened": True, "path": path}
+
+
+@app.get("/api/cases")
+def case_index(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)):
+    return orchestrator.store_for_settings(settings).list_cases(limit, offset)
+
+
+@app.get("/api/cases/{job_id}/sources")
+def case_sources(job_id: str, limit: int = Query(100, ge=1, le=100), cursor: int = Query(0, ge=0),
+                 revision: int | None = Query(None, ge=0), q: str = Query("", max_length=1024),
+                 status: str | None = None, matched: bool | None = None):
+    try:
+        return orchestrator.store_for(job_id).page_sources(limit=limit, cursor=cursor, revision=revision,
+                                                           q=q, status=status, matched=matched)
+    except KeyError:
+        _unknown_job(job_id)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get("/api/cases/{job_id}/attempts")
+def case_attempts(job_id: str, limit: int = Query(100, ge=1, le=100), cursor: int = Query(0, ge=0),
+                  revision: int | None = Query(None, ge=0)):
+    try:
+        return orchestrator.store_for(job_id).page_attempts(limit=limit, cursor=cursor, revision=revision)
+    except KeyError:
+        _unknown_job(job_id)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get("/api/cases/{job_id}/retention")
+def case_retention_preview(job_id: str):
+    try:
+        return orchestrator.store_for(job_id).retention_preview()
+    except KeyError:
+        _unknown_job(job_id)
+
+
+@app.delete("/api/cases/{job_id}")
+def remove_case(job_id: str, revision: int = Query(ge=0)):
+    try:
+        return orchestrator.store_for(job_id).remove(revision)
+    except KeyError:
+        _unknown_job(job_id)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
 
 
 # Keep this mount after every /api route: Starlette resolves routes in
