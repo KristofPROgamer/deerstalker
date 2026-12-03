@@ -9,11 +9,14 @@ without requiring Ollama or a desktop GUI in CI.
 from __future__ import annotations
 
 import base64
+import io
+import json
 import socket
 import sys
 import tempfile
 import time
 import types
+import urllib.parse
 import urllib.request
 import unittest
 import zipfile
@@ -21,34 +24,38 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
+from PIL import Image
+
 import main
 from app import api, portable_devices
 from app.config import Settings
 from app.pipeline.orchestrator import Orchestrator
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-ASSET_DIR = PROJECT_ROOT / "test_assets"
-_ONE_PIXEL_PNG = (
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR42mNk+M/wHwAF/gL+3MxZ5wAAAABJRU5ErkJggg=="
-)
-
-
 class FixedModel:
     """Small duck-typed Ollama replacement for deterministic integration tests."""
 
+    def __init__(self) -> None:
+        self.vision_calls = []
+
     @staticmethod
-    def _result() -> dict[str, object]:
+    def _result(evidence: dict | None) -> dict[str, object]:
         return {
-            "relevance_score": 0.92,
+            "relation": "supports" if evidence else "absent",
+            "evidence": evidence or {},
+            "relevance_score": 0.92 if evidence else 0.0,
             "tags": ["integration-fixture"],
             "summary": "Fixture identified by the integration test model.",
-            "reasoning": "The deterministic test model marks every fixture as a match.",
+            "reasoning": "The supplied fixture contains the test marker." if evidence else "No test marker.",
             "flagged_interesting": False,
         }
 
     def generate_text(self, system: str, prompt: str, json_mode: bool = True, model: str | None = None) -> dict[str, object]:
-        return self._result()
+        for marker in ("local investigation note", "Deerstalker fixture", "Deerstalker DOCX fixture",
+                       "top-level archive clue", "nested archive clue"):
+            if marker in prompt:
+                return self._result({"quote": marker})
+        return self._result(None)
 
     def generate_vision(
         self,
@@ -58,7 +65,11 @@ class FixedModel:
         json_mode: bool = True,
         model: str | None = None,
     ) -> dict[str, object]:
-        return self._result()
+        for encoded in images_b64:
+            with Image.open(io.BytesIO(base64.b64decode(encoded, validate=True))) as image:
+                image.load()
+                self.vision_calls.append((model, image.format, image.size))
+        return self._result({"image": 1, "box": [0, 0, 1, 1]})
 
 
 class _EventList(list):
@@ -137,19 +148,19 @@ def _write_minimal_docx(path: Path) -> None:
         archive.writestr("word/document.xml", document)
 
 
-def build_test_assets() -> None:
+def build_test_assets(asset_dir: Path) -> None:
     """Create the mixed fixture set described by the Segment 17 contract."""
-    ASSET_DIR.mkdir(exist_ok=True)
-    (ASSET_DIR / "case_notes.txt").write_text("A short local investigation note.", encoding="utf-8")
-    (ASSET_DIR / "sample_image.png").write_bytes(base64.b64decode(_ONE_PIXEL_PNG))
-    _write_minimal_pdf(ASSET_DIR / "sample_document.pdf")
-    _write_minimal_docx(ASSET_DIR / "sample_document.docx")
-    (ASSET_DIR / "unknown.evidence").write_bytes(b"\x00\x01unknown fixture bytes")
-    (ASSET_DIR / "empty_file.dat").write_bytes(b"")
-    nested_zip = ASSET_DIR / "nested_case.zip"
+    asset_dir.mkdir(exist_ok=True)
+    (asset_dir / "case_notes.txt").write_text("A short local investigation note.", encoding="utf-8")
+    Image.new("RGB", (19, 13), (35, 75, 120)).save(asset_dir / "sample_image.png")
+    _write_minimal_pdf(asset_dir / "sample_document.pdf")
+    _write_minimal_docx(asset_dir / "sample_document.docx")
+    (asset_dir / "unknown.evidence").write_bytes(b"\x00\x01unknown fixture bytes")
+    (asset_dir / "empty_file.dat").write_bytes(b"")
+    nested_zip = asset_dir / "nested_case.zip"
     with zipfile.ZipFile(nested_zip, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("nested_note.txt", "A nested archive clue.")
-    with zipfile.ZipFile(ASSET_DIR / "case_bundle.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+    with zipfile.ZipFile(asset_dir / "case_bundle.zip", "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("archive_note.txt", "A top-level archive clue.")
         archive.write(nested_zip, arcname="nested_case.zip")
     nested_zip.unlink(missing_ok=True)
@@ -158,7 +169,9 @@ def build_test_assets() -> None:
 class EndToEndTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        build_test_assets()
+        cls.asset_dir = Path(cls.enterClassContext(tempfile.TemporaryDirectory())) / "inputs"
+        build_test_assets(cls.asset_dir)
+        cls.enterClassContext(patch.object(api.scanner, "list_roots", return_value=[]))
 
     def test_complete_scan_produces_report(self) -> None:
         expected_assets = {
@@ -170,14 +183,14 @@ class EndToEndTest(unittest.TestCase):
             "unknown.evidence",
             "empty_file.dat",
         }
-        self.assertTrue(expected_assets.issubset({path.name for path in ASSET_DIR.iterdir()}))
+        self.assertTrue(expected_assets.issubset({path.name for path in self.asset_dir.iterdir()}))
 
         with tempfile.TemporaryDirectory(prefix="deerstalker-e2e-") as temporary_directory:
             settings = Settings(
                 ollama_host="http://127.0.0.1:11434",
                 ollama_model="test-vision-model",
-                ollama_fast_model=None,
-                ollama_detailed_model=None,
+                ollama_fast_model="fast-fixture",
+                ollama_detailed_model="detailed-fixture",
                 ollama_timeout_seconds=5,
                 ollama_max_concurrency=1,
                 app_data_dir=temporary_directory,
@@ -186,9 +199,10 @@ class EndToEndTest(unittest.TestCase):
                 max_file_read_mb=2,
                 app_port=8731,
             )
-            orchestrator = Orchestrator(client=FixedModel())
+            model = FixedModel()
+            orchestrator = Orchestrator(client=model)
             job = orchestrator.start_job(
-                roots=[str(ASSET_DIR)],
+                roots=[str(self.asset_dir)],
                 intent_ids=["work_docs", "interesting"],
                 custom_query=None,
                 settings=settings,
@@ -196,15 +210,27 @@ class EndToEndTest(unittest.TestCase):
 
             deadline = time.monotonic() + 30.0
             progress = orchestrator.get_progress(job.id)
-            while progress["status"] not in {"done", "error", "cancelled"} and time.monotonic() < deadline:
+            while progress["status"] not in {"done", "complete_with_gaps", "error", "cancelled", "failed"} and time.monotonic() < deadline:
                 time.sleep(0.05)
                 progress = orchestrator.get_progress(job.id)
 
-            self.assertEqual(progress["status"], "done", progress)
+            self.assertIn(progress["status"], {"done", "complete_with_gaps"}, progress)
             self.assertGreaterEqual(progress["counts"]["total"], len(expected_assets))
             self.assertGreater(progress["counts"]["matched"], 0)
+            for pass_model in ("fast-fixture", "detailed-fixture"):
+                self.assertIn((pass_model, "JPEG", (19, 13)), model.vision_calls)
             report_path = Path(progress["report_path"])
             self.assertTrue(report_path.is_file())
+            matches = json.loads(report_path.with_name("results.json").read_text(encoding="utf-8"))["matches"]
+            expected = {p.name: p.read_bytes() for p in self.asset_dir.iterdir() if p.suffix in {".txt", ".pdf", ".docx", ".png"}}
+            expected.update({"archive_note.txt": b"A top-level archive clue.", "nested_note.txt": b"A nested archive clue."})
+            found = set()
+            for match in matches:
+                name = Path(match["file"]["display_path"]).name
+                self.assertIsNone(match["copy_error"])
+                self.assertEqual(Path(match["copied_path"]).read_bytes(), expected[name], name)
+                found.add(name)
+            self.assertEqual(found, set(expected))
             self.assertIn("Deerstalker Investigation Report", report_path.read_text(encoding="utf-8"))
 
     def test_local_backend_reaches_readiness_endpoint(self) -> None:
@@ -237,14 +263,17 @@ class EndToEndTest(unittest.TestCase):
 
         self.assertTrue(fake_webview.started)
         self.assertEqual(fake_webview.title, "Deerstalker - Local File Investigation")
-        self.assertEqual(fake_webview.url, f"http://localhost:{port}")
+        url = urllib.parse.urlsplit(fake_webview.url)
+        self.assertEqual(url.hostname, "127.0.0.1")
+        self.assertTrue(url.fragment.startswith("session="))
+        self.assertEqual((url.scheme, url.port), ("http", port))
         self.assertEqual(len(fake_webview.window.events.closed), 1)
 
     def test_native_folder_picker_route_returns_a_scan_root(self) -> None:
-        with patch.object(api, "_choose_local_folder", return_value=str(ASSET_DIR)):
+        with patch.object(api, "_choose_local_folder", return_value=str(self.asset_dir)):
             selected = api.choose_folder()
         self.assertTrue(selected["selected"])
-        self.assertEqual(selected["root"]["path"], str(ASSET_DIR.resolve()))
+        self.assertEqual(selected["root"]["path"], str(self.asset_dir.resolve()))
         self.assertEqual(selected["root"]["kind"], "folder")
         with patch.object(api, "_choose_local_folder", return_value=None):
             self.assertEqual(api.choose_folder(), {"selected": False})

@@ -15,6 +15,7 @@ users_db.json
 __pycache__/
 *.py[cod]
 .venv/
+.runtime/
 venv/
 .pytest_cache/
 .cache/

@@ -50,7 +50,7 @@ uvicorn>=0.27
 pywebview>=5.0
 
 # Windows MTP/portable-device discovery and temporary local staging
-pywin32>=311
+pywin32>=311; sys_platform == 'win32'
 # ffprobe (part of ffmpeg) is used if found on PATH to supplement/refine audio/video
 # metadata (esp. video codec/resolution/frame rate, which mutagen mostly can't give for
 # non-MP4 containers) — an external binary, not a pip package, nothing to add here;
