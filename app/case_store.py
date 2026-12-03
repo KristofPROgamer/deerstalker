@@ -157,6 +157,26 @@ class Store:
         for table in ("job_files", "results", "files", "jobs"):
             conn.execute(f"DROP TABLE {table}")
 
+    @contextmanager
+    def desktop_owner(self):
+        """Hold an OS-enforced, process-lifetime lock across recovery and desktop service."""
+        lock_path = self.path.with_name(self.path.name + ".owner")
+        with lock_path.open("a+b") as owner:
+            if owner.seek(0, os.SEEK_END) == 0:
+                owner.write(b"0")
+                owner.flush()
+            owner.seek(0)
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    msvcrt.locking(owner.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(owner, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError as exc:
+                raise RuntimeError("Another desktop session owns this case store") from exc
+            yield
+
     def reconcile_interrupted(self):
         """Call once after the desktop has exclusive ownership of this store."""
         with self.transaction(write=True) as conn:
@@ -342,12 +362,20 @@ class CaseStore:
                     sql+f" AND file_id IN ({slots})", [self.id,*batch]))
             return results
 
-    def record_attempt(self, file_id, intent_id, pass_type, outcome, details=None):
+    def commit_attempt(self, file_id, intent_id, pass_type, outcome, details, result=None):
+        """Publish the outcome and any corresponding accepted verdict in one transaction."""
+        if result is not None and (result.file_id, result.intent_id, result.pass_type) != (file_id, intent_id, pass_type):
+            raise ValueError("Attempt and verdict do not describe the same work")
         with self.store.transaction(write=True) as conn:
             rev = self._advance(conn)
+            if result is not None:
+                self._insert_result(conn, result, rev)
             conn.execute("""INSERT INTO attempts(case_id,file_id,lead,pass_type,outcome,rev,details)
                             VALUES(?,?,?,?,?,?,?)""",
                          (self.id,file_id,intent_id or "",pass_type,outcome,rev,json.dumps(details or {})))
+
+    def record_attempt(self, file_id, intent_id, pass_type, outcome, details=None):
+        self.commit_attempt(file_id, intent_id, pass_type, outcome, details)
 
     def record_export(self, file_id, intent_id, path, sha256, error):
         with self.store.transaction(write=True) as conn:
