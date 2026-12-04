@@ -6,11 +6,16 @@ window. Run ``python main.py`` after installing ``requirements.txt``.
 
 from __future__ import annotations
 
+import os
+import shutil
 import socket
+import subprocess
+import sys
 import threading
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
 import uvicorn
 
@@ -81,6 +86,29 @@ def stop_backend(server: uvicorn.Server, thread: threading.Thread) -> None:
     thread.join()
 
 
+def start_local_ollama(settings: Settings) -> None:
+    """Start an installed daemon on the configured loopback port if it is offline."""
+    endpoint = urlsplit(settings.ollama_host)
+    if endpoint.scheme != "http":
+        return
+    try:
+        with socket.create_connection((endpoint.hostname, endpoint.port or 80), timeout=.4):
+            return
+    except OSError:
+        pass
+    binary = shutil.which("ollama.exe")
+    if binary is None:
+        return
+    env = dict(os.environ, OLLAMA_HOST=settings.ollama_host, OLLAMA_NO_CLOUD="1")
+    for secret in ("GOOGLE_API_KEYS", "OLLAMA_API_KEYS"):
+        env.pop(secret, None)
+    try:
+        subprocess.Popen([binary, "serve"], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except OSError:
+        logger.warning("Local Ollama could not be started")
+
+
 def run() -> None:
     """Start the local service, show the desktop window, and clean up."""
     try:
@@ -114,4 +142,6 @@ def run() -> None:
 
 
 if __name__ == "__main__":
+    if "--start-ollama" in sys.argv:
+        start_local_ollama(get_settings())
     run()

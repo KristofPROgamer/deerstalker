@@ -63,6 +63,27 @@ def fixture_server():
                     handle._insert_result(conn, result, revision)
             job.status = "complete_with_gaps" if size==25 else "done"
             handle.update_job(job)
+        # Leave this case active on disk. A real desktop startup must recover it.
+        handle = store.for_case("interrupted-mixed")
+        job = ScanJob(id="interrupted-mixed", roots=["interrupted-mixed"], intent_ids=["financial","work_docs"], custom_query=None,
+                      status="fast_pass", counts={"total":12,"scanned":0,"matched":0,"errored":0}, output_folder=str(root/"data"/"output"/"interrupted-mixed"),
+                      report_path=None, created_at=5)
+        handle.create_job(job)
+        with store.transaction(write=True) as conn:
+            rev=handle._advance(conn)
+            for i in range(12):
+                fid=f"mixed-{i:02}"
+                file=FileRecord(id=fid,path=fid,display_path=fid+".txt",source_archive_id=None,ext=".txt",size_bytes=16,
+                                mime_type="text/plain",mtime=1,is_from_archive=False,status="fast_done",
+                                read_status="read",error_message=None)
+                handle._write_source(conn,file,rev)
+                for lead in (("financial","work_docs") if i==0 else ("financial",)):
+                    result=AnalysisResult(id=fid+"-"+lead,file_id=fid,job_id=job.id,pass_type="fast",intent_id=lead,
+                        tags=[],relevance_score=1.0 if i==0 else 0.0,summary="Synthetic",reasoning="Fixture",
+                        affirmative=i==0,flagged_interesting=False,model_used="fixture",relation="supports" if i==0 else "absent",
+                        created_at=1,locator={"kind":"text","quote":"SYNTHETIC_MARKER"} if i==0 else {})
+                    handle._insert_result(conn,result,rev)
+        handle.record_attempt("mixed-00","financial","detailed","provider_failure",{"reason":"fixture offline"})
     if "--native" in sys.argv:
         return native_views()
     server, thread = main.start_backend(settings)
@@ -261,6 +282,16 @@ def review_pages(page, base, out):
         source.first.wait_for()
         initial=source.count()
         assert initial==min(size,100)
+        seen=[]
+        while True:
+            batch=source.evaluate_all("rows=>rows.map(r=>r.dataset.sourceId)")
+            seen.extend(batch)
+            next_page=page.get_by_role("button",name="Next page")
+            if not next_page.count():
+                break
+            next_page.click()
+            page.wait_for_function("previous=>document.querySelector('.source-row').dataset.sourceId!==previous",arg=batch[0])
+        assert seen==[f"doc-{i:05}" for i in range(size)]
         measured = page.evaluate("""async ({size}) => {
           const field=document.querySelector('input[type=search]'), id='doc-'+String(size-1).padStart(5,'0');
           const start=performance.now();
@@ -286,7 +317,7 @@ def review_pages(page, base, out):
         page.locator(".source-row").first.wait_for()
         page.get_by_role("link",name="Evidence",exact=True).click()
         page.wait_for_function("document.querySelectorAll('.source-row').length===1 && document.querySelector('.source-row').open")
-        rows.append({"size":size,"initial_rows":initial,"query_id":ref,**measured})
+        rows.append({"size":size,"initial_rows":initial,"ids_reconciled":len(seen),"query_id":ref,**measured})
     page.get_by_role("link",name="Report",exact=True).click()
     page.get_by_role("button",name="Retry report").wait_for()
     page.screenshot(path=str(out/"report-unavailable.png"))
@@ -304,6 +335,82 @@ def review_pages(page, base, out):
     return rows,widths
 
 
+def mixed_case(page,base,out):
+    page.goto(base+"/results.html?job_id=interrupted-mixed")
+    page.wait_for_function("document.querySelectorAll('.source-row').length===12")
+    assert "1 matched in case" in page.locator("#review [role=status]").inner_text()
+    row=page.locator('.source-row[data-source-id="mixed-00"]')
+    assert "2 matching leads" in row.locator("summary").inner_text()
+    row.locator("summary").click()
+    row.get_by_text("fixture offline",exact=False).wait_for()
+    assert "SYNTHETIC_MARKER" in row.inner_text() and "fixture" in row.inner_text()
+    page.get_by_role("link",name="Report",exact=True).click()
+    page.get_by_role("button",name="Retry report").wait_for()
+    page.get_by_role("link",name="Review evidence").click()
+    page.wait_for_function("document.querySelectorAll('.source-row').length===12")
+    return {"case":"interrupted-mixed","status":"interrupted","rows":12,"matched_sources":1,"matching_leads":2,
+            "visible_attempt_error":"fixture offline","report":"missing","source_reopened":True}
+
+
+def accessible_views(page,base):
+    import io
+    import re
+    from PIL import Image
+    def contrast(selector):
+        item=page.locator(selector).first
+        color=item.evaluate("e=>getComputedStyle(e).color")
+        foreground=[int(v) for v in re.findall(r"\d+",color)[:3]]
+        before=item.evaluate("e=>e.style.color")
+        item.evaluate("e=>e.style.color='transparent'")
+        try:
+            shot=Image.open(io.BytesIO(item.screenshot())).convert("RGB")
+            background=shot.getpixel((shot.width//2,shot.height//2))
+        finally:
+            item.evaluate("(e,color)=>e.style.color=color",before)
+        def luminance(rgb):
+            values=[channel/255 for channel in rgb]
+            return sum(k*(v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4)
+                       for k,v in zip((.2126,.7152,.0722),values))
+        low,high=sorted([luminance(foreground),luminance(background)])
+        ratio=(high+.05)/(low+.05)
+        assert ratio>=4.5,(selector,color,background,ratio)
+        return round(ratio,2)
+
+    page.set_viewport_size({"width":1280,"height":800})
+    page.goto(base+"/index.html")
+    page.locator("#destination").select_option("local")
+    page.locator("#begin-button").click()
+    page.locator("#form-alert").wait_for()
+    ratios={selector:contrast(selector) for selector in ("#form-alert",".case-rail .eyebrow",".root-label",
+                                                          ".intent-description","#review-destination")}
+    assert page.get_by_role("alert").is_visible()
+    setup_reflow={}
+    for width in (320,390,900,1280):
+        page.set_viewport_size({"width":width,"height":800})
+        geo=page.evaluate("""() => {
+          const begin=document.getElementById('begin-button'), custom=document.getElementById('custom-query');
+          const boxes=[...document.querySelectorAll('button,a,input,select,textarea')].filter(e=>e.getClientRects().length).map(e=>{
+            const b=(e.type==='checkbox'?e.closest('label'):e).getBoundingClientRect();return {w:b.width,h:b.height,tag:e.id||e.tagName};
+          });
+          return {width:innerWidth, scroll:document.documentElement.scrollWidth,
+            summary_follows_fields:begin.getBoundingClientRect().top>=custom.getBoundingClientRect().top,
+            small:boxes.filter(b=>b.w<24 || b.h<24)};
+        }""")
+        assert geo["scroll"]<=width and not geo["small"],(width,geo)
+        if width<=390: assert geo["summary_follows_fields"]
+        setup_reflow[width]=geo
+    page.locator("#choose-root-button").focus()
+    page.keyboard.press("Tab")
+    assert page.evaluate("document.activeElement.matches('input[name=roots]') && document.activeElement.matches(':focus-visible')")
+    page.goto(base+"/progress.html?job_id=sized-25")
+    page.wait_for_function("document.getElementById('phase').textContent==='Complete with gaps'")
+    ratios["#phase"]=contrast("#phase")
+    assert page.get_by_role("heading",name="Complete with gaps").is_visible()
+    assert page.locator("#notice").get_attribute("aria-live")=="polite"
+    return {"text_contrast":ratios,"setup_reflow":setup_reflow,"keyboard_focus_visible":True,
+            "status_live_region":"polite","setup_validation_role":"alert"}
+
+
 def drive(args):
     from playwright.sync_api import sync_playwright
     out=Path(args.out).resolve()
@@ -319,6 +426,8 @@ def drive(args):
             page.goto(base+"/cases.html#session="+token)
             page.get_by_role("link",name="sized-2500").wait_for()
             receipt["setup"]=setup_cases(page,base,out)
+            receipt["accessibility"]=accessible_views(page,base)
+            receipt["mixed"]=mixed_case(page,base,out)
             receipt["poll_recovery"]=poll_recovery(page,base)
             receipt["review"],receipt["viewports"]=review_pages(page,base,out)
         with serve(args.server_python,root) as (base,token):

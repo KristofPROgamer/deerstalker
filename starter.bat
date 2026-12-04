@@ -13,9 +13,7 @@ where py >nul 2>nul || goto missing
 py -3.11 tools\prepare_windows_runtime.py .runtime || goto failed
 
 :run
-set "OLLAMA_NO_CLOUD=1"
-powershell -NoProfile -Command "$bin=(Get-Command ollama.exe -ErrorAction SilentlyContinue).Source; if ($bin -and -not (Get-Process ollama -ErrorAction SilentlyContinue)) { Start-Process -FilePath $bin -ArgumentList 'serve' -WindowStyle Hidden }"
-"%APP_PYTHON%" main.py
+"%APP_PYTHON%" main.py --start-ollama
 if errorlevel 1 goto failed
 exit /b 0
 

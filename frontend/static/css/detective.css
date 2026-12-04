@@ -353,3 +353,5 @@ textarea.form-control { min-height: 108px; resize: vertical; line-height: 1.5; }
   .intent-card[aria-pressed="true"], input:checked { outline: 2px solid Highlight; }
   :focus-visible { outline: 3px solid Highlight; }
 }
+
+.app-header nav a { display: inline-flex; align-items: center; min-height: 28px; }

@@ -92,13 +92,24 @@ class DesktopPolicyTests(unittest.TestCase):
 
     def test_authorized_provider_records_recipient(self):
         self.retried = True
+        root = Path(self.tmp.name, "authorized")
+        root.mkdir()
+        (root / "fixture.txt").write_text("SYNTHETIC_MARKER", "utf8")
+        runner = Orchestrator()
         with patch.object(requests.Session, "send", autospec=True, side_effect=self.transport):
-            client = build_client(self.settings, "ollama-cloud")
-            result = client.generate_text("", "SYNTHETIC_MARKER")
-        self.assertEqual(result.provider, "https://ollama.com")
-        self.assertEqual(result.model, self.settings.ollama_model)
-        self.assertEqual([urlsplit(r.url).hostname for r, _ in self.calls], ["ollama.com"])
-        self.assertEqual(self.calls[0][0].headers["Authorization"], "Bearer SYNTHETIC_O")
+            job = runner.start_job([str(root)], [], "SYNTHETIC_MARKER", self.settings, destination="ollama-cloud")
+            worker = runner._jobs[job.id].thread
+            if worker is not None:
+                worker.join(25)
+                self.assertFalse(worker.is_alive())
+        handle = runner.store_for(job.id)
+        self.assertEqual(handle.get_job(job.id).destination_policy["recipient"], "https://ollama.com")
+        results = handle.get_results(job.id)
+        self.assertEqual({r.pass_type for r in results}, {"fast", "detailed"})
+        self.assertTrue(all(r.provider == "https://ollama.com" and r.model_used == self.settings.ollama_model
+                            for r in results))
+        self.assertEqual([urlsplit(r.url).hostname for r, _ in self.calls], ["ollama.com", "ollama.com"])
+        self.assertTrue(all(r.headers["Authorization"] == "Bearer SYNTHETIC_O" for r, _ in self.calls))
 
     def test_reject_remote_model_unknown_capability_and_redirect(self):
         for bad in ["http://example.invalid", "http://user:pass@127.0.0.1", "http://localhost:23/path"]:
@@ -149,6 +160,22 @@ class DesktopPolicyTests(unittest.TestCase):
         client.cancelled.set()
         with self.assertRaisesRegex(RuntimeError, "cancelled"):
             client._call_with_retry(lambda _: "unexpected")
+
+    def test_daemon_start_uses_selected_loopback_and_excludes_commercial_keys(self):
+        settings = replace(self.settings, ollama_host="http://127.0.0.1:19005")
+        with patch.dict(os.environ, {"GOOGLE_API_KEYS": "dummy_secret", "OLLAMA_API_KEYS":"dummy_secret"}), patch.object(
+            main.socket, "create_connection", side_effect=ConnectionRefusedError
+        ) as connect, patch.object(main.shutil, "which", return_value="fixture-ollama.exe"), patch.object(
+            main.subprocess, "Popen"
+        ) as spawn:
+            main.start_local_ollama(settings)
+        connect.assert_called_once_with(("127.0.0.1",19005),timeout=.4)
+        spawn.assert_called_once()
+        env = spawn.call_args.kwargs["env"]
+        self.assertEqual(env["OLLAMA_HOST"],settings.ollama_host)
+        self.assertEqual(env["OLLAMA_NO_CLOUD"],"1")
+        self.assertNotIn("GOOGLE_API_KEYS",env)
+        self.assertNotIn("OLLAMA_API_KEYS",env)
 
     def test_config_contract(self):
         for key, value in (("APP_PORT", ""), ("APP_PORT", "65536"), ("MAX_FILE_READ_MB", "-1"),
