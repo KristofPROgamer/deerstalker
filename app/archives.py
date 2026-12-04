@@ -153,7 +153,9 @@ def _format_for(path: str) -> str | None:
 
 
 @contextmanager
-def extract_archive(record: FileRecord, settings: Settings) -> Iterator[list[FileRecord]]:
+def extract_archive(
+    record: FileRecord, settings: Settings, *, budget: ExtractionBudget | None = None,
+) -> Iterator[list[FileRecord]]:
     """Expand the archive at `record.path` into `FileRecord`s for its
     contents (recursing into nested archives per the module docstring),
     for the duration of the `with` block. The temp directory everything
@@ -171,46 +173,74 @@ def extract_archive(record: FileRecord, settings: Settings) -> Iterator[list[Fil
     os.makedirs(tmp_base, exist_ok=True)
     extraction_root = tempfile.mkdtemp(dir=tmp_base, prefix="archive_")
 
+    if budget is None:
+        budget = ExtractionBudget(settings.max_archive_total_mb * 1024**2)
+    starting_bytes = budget.remaining
+    charged = 0
     out: list[FileRecord] = []
     try:
         max_depth = max(1, settings.max_archive_depth)
-        budget = _ExtractionBudget(max(0, settings.max_archive_total_mb) * 1024 * 1024)
         try:
-            _expand_one_archive(
-                archive_path=record.path,
-                archive_display_path=record.display_path,
-                extraction_root=extraction_root,
-                depth=1,
-                max_depth=max_depth,
-                budget=budget,
-                source_archive_id=record.id,
-                out=out,
-            )
+            if os.name == "nt":
+                from app.extractors.bounded_parser import expand
+                out = expand(record, settings, extraction_root, budget)
+            else:
+                _expand_one_archive(
+                    archive_path=record.path,
+                    archive_display_path=record.display_path,
+                    extraction_root=extraction_root,
+                    depth=1,
+                    max_depth=max_depth,
+                    budget=budget,
+                    source_archive_id=record.id,
+                    out=out,
+                )
         except Exception:
-            # Belt-and-suspenders: every format-specific path below already
-            # catches its own errors, but a genuinely unexpected failure
-            # here should degrade to "nothing expanded," never crash the
-            # caller's pipeline over one bad archive.
-            logger.exception("unexpected failure expanding archive %s — yielding no contents", record.path)
+            # A killed native worker can leave partial files behind. Remove
+            # those before yielding a gap or reusing its scratch reservation.
+            shutil.rmtree(extraction_root)
+            os.mkdir(extraction_root)
+            logger.exception("archive expansion interrupted")
+            out.append(_member_gap(_member_id(record.id, "gap"), record.id, record.display_path, "archive expansion incomplete"))
+        charged = starting_bytes - budget.remaining
         yield out
     finally:
-        shutil.rmtree(extraction_root, ignore_errors=True)
+        shutil.rmtree(extraction_root)
+        budget.remaining += charged
 
 
-class _ExtractionBudget:
+
+class ExtractionBudget:
     """Shared, mutable byte budget for one `extract_archive()` call —
     the zip-bomb guard (`MAX_ARCHIVE_TOTAL_MB`). One instance is threaded
     through the whole recursive expansion (top-level archive + everything
     nested under it), not reset per-archive."""
 
     def __init__(self, max_bytes: int) -> None:
-        self._remaining = max_bytes
+        self.remaining = max_bytes
+        self.members = 0
 
-    def try_consume(self, n: int) -> bool:
-        if n > self._remaining:
-            return False
-        self._remaining -= n
-        return True
+    def write(self, source, destination, expected):
+        if expected > self.remaining:
+            raise ValueError("archive byte budget exceeded")
+        written = 0
+        while chunk := source.read(min(65536, self.remaining + 1)):
+            if len(chunk) > self.remaining:
+                raise ValueError("archive byte budget exceeded")
+            self.remaining -= len(chunk)
+            written += destination.write(chunk)
+        if written != expected:
+            raise ValueError("archive member length differs from its declared size")
+
+
+def _member_id(parent_id, index):
+    return hashlib.sha256(f"{parent_id}/{index}".encode()).hexdigest()
+
+
+def _member_gap(identity, parent, display, reason):
+    return FileRecord(id=identity, path="", display_path=display, source_archive_id=parent,
+                      ext=os.path.splitext(display)[1].lower(), size_bytes=0, mime_type=None,
+                      mtime=0, is_from_archive=True, status="error", error_message=reason)
 
 
 @dataclass
@@ -234,7 +264,7 @@ def _expand_one_archive(
     extraction_root: str,
     depth: int,
     max_depth: int,
-    budget: _ExtractionBudget,
+    budget: ExtractionBudget,
     source_archive_id: str,
     out: list[FileRecord],
 ) -> bool:
@@ -271,6 +301,9 @@ def _expand_one_archive(
 
     try:
         handle, members = opener_fn(archive_path)
+    except ValueError as exc:
+        out.append(_member_gap(_member_id(source_archive_id, "gap"), source_archive_id, archive_display_path, str(exc)))
+        return True
     except Exception as exc:
         logger.warning("could not open/read archive %s (%s) — leaving unexpanded: %s", archive_path, fmt, exc)
         return False
@@ -280,41 +313,40 @@ def _expand_one_archive(
     # and only gets closed once every member has been extracted (or
     # skipped).
     try:
-        for member in members:
+        for index, member in enumerate(members):
+            identity = _member_id(source_archive_id, index)
+            if budget.members >= 4096:
+                out.append(_member_gap(identity, source_archive_id, archive_display_path, "member count limit; remaining entries unexamined"))
+                break
+            budget.members += 1
             if member.is_dir:
                 continue
             if member.is_symlink:
                 logger.debug("skipping symlink member (not followed): %s in %s", member.name, archive_path)
                 continue
 
-            internal_name = member.name.replace("\\", "/").strip("/")
+            internal_name = member.name.replace("\\", "/")
             if not internal_name:
                 continue
             member_display_path = f"{archive_display_path}/{internal_name}"
 
-            target_path = _safe_extract_target(dest_dir, internal_name)
-            if target_path is None:
-                logger.warning("skipping suspicious path (zip-slip guard) in %s: %s", archive_path, member.name)
+            if _safe_extract_target(dest_dir, member.name) is None:
                 continue
-            target_path = _sanitize_target_path(dest_dir, target_path)
-
-            if not budget.try_consume(max(0, member.size)):
-                logger.warning(
-                    "MAX_ARCHIVE_TOTAL_MB budget exhausted while expanding %s — stopping further expansion here",
-                    archive_path,
-                )
-                break
-
+            # The disk path depends only on the entry ordinal and a safe extension.
+            # Display spelling, case folding and NTFS name normalization never select it.
+            suffix = _sanitize_path_segment(os.path.splitext(internal_name)[1]) if "." in internal_name else ""
+            target_path = os.path.join(dest_dir, f"member-{index}{suffix[:24]}")
             try:
                 source = member.opener()
                 if source is None:
-                    logger.debug("member has no readable stream, skipping: %s in %s", member.name, archive_path)
-                    continue
-                os.makedirs(os.path.dirname(target_path), exist_ok=True)
-                with source, open(target_path, "wb") as dest:
-                    shutil.copyfileobj(source, dest)
+                    raise ValueError("member stream unavailable")
+                with source, open(target_path, "xb") as dest:
+                    budget.write(source, dest, member.size)
             except Exception as exc:
-                logger.warning("failed to extract member %s from %s: %s", member.name, archive_path, exc)
+                reason = str(exc) if isinstance(exc, ValueError) else "member extraction failed"
+                out.append(_member_gap(identity, source_archive_id, member_display_path, reason))
+                if budget.remaining == 0 or fmt == "tar":
+                    break
                 continue
 
             try:
@@ -324,6 +356,7 @@ def _expand_one_archive(
 
             _process_extracted_member(
                 on_disk_path=target_path,
+                identity=identity,
                 display_path=member_display_path,
                 extraction_root=extraction_root,
                 depth=depth,
@@ -344,11 +377,12 @@ def _expand_one_archive(
 def _process_extracted_member(
     *,
     on_disk_path: str,
+    identity: str,
     display_path: str,
     extraction_root: str,
     depth: int,
     max_depth: int,
-    budget: _ExtractionBudget,
+    budget: ExtractionBudget,
     source_archive_id: str,
     out: list[FileRecord],
 ) -> None:
@@ -364,7 +398,7 @@ def _process_extracted_member(
             depth=depth + 1,
             max_depth=max_depth,
             budget=budget,
-            source_archive_id=source_archive_id,
+            source_archive_id=identity,
             out=out,
         )
         if expanded:
@@ -373,7 +407,9 @@ def _process_extracted_member(
         # through and keep it as an ordinary opaque file instead, same as
         # the top-level equivalent of this situation.
 
-    out.append(_leaf_file_record(on_disk_path, display_path, source_archive_id))
+    record = _leaf_file_record(on_disk_path, display_path, source_archive_id)
+    record.id = identity
+    out.append(record)
 
 
 def _leaf_file_record(on_disk_path: str, display_path: str, source_archive_id: str) -> FileRecord:
@@ -491,10 +527,8 @@ def _safe_extract_target(dest_dir: str, member_name: str) -> str | None:
     (absolute path, drive letter, `..` traversal — anything that would
     write outside the extraction directory)."""
     normalized = member_name.replace("\\", "/")
-    # Strip a leading drive letter (Windows-authored archive: "C:/...")
-    if len(normalized) >= 2 and normalized[1] == ":":
-        normalized = normalized[2:]
-    normalized = normalized.lstrip("/")
+    if normalized.startswith("/") or re.match(r"^[A-Za-z]:", normalized) or ".." in normalized.split("/"):
+        return None
 
     target = os.path.normpath(os.path.join(dest_dir, normalized))
     dest_real = os.path.realpath(dest_dir)
@@ -516,6 +550,12 @@ def _safe_extract_target(dest_dir: str, member_name: str) -> str | None:
 
 
 def _open_zip(path: str) -> tuple[zipfile.ZipFile, list[_Member]]:
+    # Bound central-directory allocation before ZipFile constructs every ZipInfo.
+    # CPython's end-record reader handles ZIP64 and the bounded trailing comment.
+    with open(path, "rb") as source:
+        end = zipfile._EndRecData(source)
+        if end and (end[zipfile._ECD_ENTRIES_TOTAL] > 4096 or end[zipfile._ECD_SIZE] > 8 * 1024**2):
+            raise ValueError("archive directory exceeds metadata limit")
     zf = zipfile.ZipFile(path)
     members: list[_Member] = []
     for info in zf.infolist():
@@ -547,9 +587,9 @@ def _open_zip(path: str) -> tuple[zipfile.ZipFile, list[_Member]]:
     return zf, members
 
 
-def _open_tar(path: str) -> tuple[tarfile.TarFile, list[_Member]]:
-    tf = tarfile.open(path, mode="r:*")
-    members = [
+def _open_tar(path: str) -> tuple[tarfile.TarFile, Iterator[_Member]]:
+    tf = tarfile.open(path, mode="r|*")
+    members = (
         _Member(
             name=member.name,
             size=member.size,
@@ -558,8 +598,8 @@ def _open_tar(path: str) -> tuple[tarfile.TarFile, list[_Member]]:
             mtime=float(member.mtime or 0.0),
             opener=(lambda member=member: tf.extractfile(member)),
         )
-        for member in tf.getmembers()
-    ]
+        for member in tf
+    )
     return tf, members
 
 
@@ -591,7 +631,7 @@ def _expand_7z(
     dest_dir: str,
     depth: int,
     max_depth: int,
-    budget: _ExtractionBudget,
+    budget: ExtractionBudget,
     source_archive_id: str,
     out: list[FileRecord],
 ) -> bool:
@@ -604,56 +644,76 @@ def _expand_7z(
         logger.warning("archive type unsupported here (py7zr not installed): %s", archive_path)
         return False
 
+    from py7zr.io import Py7zIO, WriterFactory
+
+    class Sink(Py7zIO):
+        def __init__(self, path, declared):
+            self.file = open(path, "x+b")
+            self.declared = declared
+
+        def write(self, data):
+            if len(data) > budget.remaining or self.file.tell() + len(data) > self.declared:
+                raise ValueError("7z member exceeds byte budget")
+            budget.remaining -= len(data)
+            return self.file.write(data)
+
+        def read(self, size=None):
+            return self.file.read(size)
+
+        def seek(self, offset, whence=0):
+            return self.file.seek(offset, whence)
+
+        def flush(self):
+            self.file.flush()
+
+        def size(self):
+            return os.fstat(self.file.fileno()).st_size
+
+    entries = {}
+    sinks = {}
+
+    class Factory(WriterFactory):
+        def create(self, filename):
+            name = filename.replace("\\\\", "/")
+            if name not in entries or name in sinks:
+                raise ValueError("ambiguous 7z member")
+            _, path, size = entries[name]
+            sinks[name] = Sink(path, size)
+            return sinks[name]
+
     try:
         with py7zr.SevenZipFile(archive_path, mode="r") as archive:
-            entries = archive.list()  # list[py7zr.FileInfo]: .filename, .uncompressed, .is_directory
-            safe_names: list[str] = []
-            safe_targets: dict[str, str] = {}  # entry.filename -> resolved on-disk path, from the same check
-            for entry in entries:
+            declared_total = 0
+            for index, entry in enumerate(archive.list()):
+                budget.members += 1
+                if budget.members > 4096:
+                    raise ValueError("archive member count limit")
                 if entry.is_directory:
                     continue
-                target = _safe_extract_target(dest_dir, entry.filename)
-                if target is None:
-                    logger.warning("skipping suspicious path (zip-slip guard) in %s: %s", archive_path, entry.filename)
+                identity = _member_id(source_archive_id, index)
+                name = entry.filename.replace("\\\\", "/")
+                if _safe_extract_target(dest_dir, name) is None:
                     continue
-                if not budget.try_consume(max(0, int(entry.uncompressed or 0))):
-                    logger.warning(
-                        "MAX_ARCHIVE_TOTAL_MB budget exhausted while expanding %s — stopping further expansion here",
-                        archive_path,
-                    )
-                    break
-                safe_names.append(entry.filename)
-                safe_targets[entry.filename] = target
-
-            if safe_names:
-                archive.extract(path=dest_dir, targets=safe_names)
-    except Exception as exc:
-        logger.warning("could not open/read archive %s (7z) — leaving unexpanded: %s", archive_path, exc)
-        return False
-
-    for name in safe_names:
-        # Use the same resolved path the zip-slip check already computed
-        # (rather than re-deriving it from `name`, which may use '\' on a
-        # Windows-authored 7z) so this can never disagree with the check
-        # above about where the file actually landed.
-        on_disk_path = safe_targets[name]
-        if not os.path.isfile(on_disk_path):
-            # py7zr recreates directory structure itself; a name that
-            # didn't materialize as a file (e.g. it was actually an empty
-            # dir py7zr treated differently) is simply skipped.
-            continue
-        normalized_name = name.replace("\\", "/").strip("/")
-        member_display_path = f"{archive_display_path}/{normalized_name}"
-        _process_extracted_member(
-            on_disk_path=on_disk_path,
-            display_path=member_display_path,
-            extraction_root=os.path.dirname(dest_dir),
-            depth=depth,
-            max_depth=max_depth,
-            budget=budget,
-            source_archive_id=source_archive_id,
-            out=out,
-        )
+                size = int(entry.uncompressed or 0)
+                declared_total += size
+                if budget.members > 4096 or declared_total > budget.remaining or name in entries:
+                    raise ValueError("7z contains ambiguous members or exceeds the extraction budget")
+                path = os.path.join(dest_dir, f"member-{index}" + _sanitize_path_segment(os.path.splitext(name)[1])[:24])
+                entries[name] = identity, path, size
+            if entries:
+                archive.extract(targets=list(entries), factory=Factory())
+        if any(name not in sinks or sinks[name].size() != values[2] for name, values in entries.items()):
+            raise ValueError("7z extraction incomplete")
+    except Exception:
+        out.append(_member_gap(_member_id(source_archive_id, "gap"), source_archive_id, archive_display_path, "7z extraction incomplete or over budget"))
+        return True
+    finally:
+        for sink in sinks.values():
+            sink.file.close()
+    for name, (identity, path, size) in entries.items():
+        _process_extracted_member(on_disk_path=path, identity=identity, display_path=f"{archive_display_path}/{name}",
+                                  extraction_root=os.path.dirname(dest_dir), depth=depth, max_depth=max_depth,
+                                  budget=budget, source_archive_id=source_archive_id, out=out)
 
     return True
 
@@ -736,7 +796,7 @@ def _run_selftest() -> None:
                 assert r.path != "", "extracted record must have a real temp path"
                 assert os.path.isfile(r.path), f"extracted file should exist on disk while inside the with-block: {r.path}"
                 assert r.is_from_archive is True
-                assert r.source_archive_id == "top-zip-id"
+                assert r.source_archive_id == (_member_id("top-zip-id", 3) if "/nested.zip/" in r.display_path else "top-zip-id")
 
             # Expect a.txt, photos/b.txt, c.txt, and the two files inside
             # nested.zip (expanded, not left as one opaque nested.zip
@@ -787,9 +847,17 @@ def _run_selftest() -> None:
 
         # --- budget enforcement: a tiny budget should stop expansion
         # partway through rather than crash ----------------------------
-        tiny_settings = Settings(**{**settings.__dict__, "max_archive_total_mb": 0})
-        with extract_archive(top_record, tiny_settings) as tiny_contents:
-            assert len(tiny_contents) < 5, "a near-zero byte budget should have cut expansion short"
+        tiny_settings = Settings(**{**settings.__dict__, "max_archive_total_mb": 1})
+        capped_path = os.path.join(work_dir, "capped.zip")
+        with zipfile.ZipFile(capped_path, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("first.txt", "permitted")
+            zf.writestr("over-limit.txt", b"z" * 1024**2)
+        capped_record = top_record.model_copy(update={"path": capped_path, "display_path": capped_path})
+        with extract_archive(capped_record, tiny_settings) as members:
+            assert len(members) == 2
+            assert members[0].status == "pending" and members[0].size_bytes == len("permitted")
+            assert members[1].status == "error" and "budget" in members[1].error_message
+
 
         # --- depth limiting: max_archive_depth=1 should leave nested.zip
         # as one opaque record instead of expanding into it -------------
@@ -860,7 +928,7 @@ def _run_selftest() -> None:
             )
             for r in illegal_contents:
                 assert os.path.isfile(r.path), f"sanitized member should exist on disk: {r.path}"
-                for part in r.path.split(os.sep):
+                for part in os.path.relpath(r.path, tmp_root).split(os.sep):
                     assert not _WINDOWS_ILLEGAL_CHARS_RE.search(part), (
                         f"on-disk path segment still has an illegal character: {part!r} in {r.path}"
                     )

@@ -18,12 +18,13 @@ import hashlib
 import mimetypes
 import os
 import shutil
+import stat
 import sys
 import tempfile
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 from app.config import Settings
@@ -36,7 +37,7 @@ _THIS_PC_NAMESPACE = 17
 _COPY_FLAGS = 0x4 | 0x10 | 0x200 | 0x400  # silent, no confirmations, no UI
 _COPY_TIMEOUT_SECONDS = 300.0
 _COPY_POLL_SECONDS = 0.05
-_COPY_STABLE_SECONDS = 1.5  # fallback only — see _copy_file(); the primary
+_COPY_STABLE_SECONDS = 30.0  # stalled known-size transfer — see _copy_file(); the primary
                             # completion check compares against source_item.Size
 
 
@@ -131,26 +132,9 @@ def stage_root(root: str, settings: Settings) -> Iterator[list[FileRecord]]:
     The staging tree is removed only after the orchestrator's output stage has
     copied its matches, so the phone must remain connected until the scan ends.
     """
-    if sys.platform != "win32":
-        raise PortableDeviceError("portable-device scanning is supported on Windows only")
-
-    parsing_path = decode_root(root)
-    staging_parent = Path(settings.app_data_dir) / "tmp"
-    staging_parent.mkdir(parents=True, exist_ok=True)
-    staging_directory = Path(tempfile.mkdtemp(prefix="portable-device-", dir=staging_parent))
-    try:
-        with _shell_session() as shell:
-            # An MTP parsing name looks path-like but Explorer cannot reopen it
-            # through ``NameSpace(str)``. Reacquire the matching Shell item
-            # from This PC, then pass that item to NameSpace instead.
-            source_folder = _find_storage_folder(shell, parsing_path)
-            if source_folder is None:
-                raise PortableDeviceError("phone storage is no longer available; reconnect and unlock the device")
-            title = str(getattr(source_folder, "Title", "Phone storage")).strip() or "Phone storage"
-            records = list(_stage_folder(shell, source_folder, staging_directory, root, title, ""))
-        yield records
-    finally:
-        shutil.rmtree(staging_directory, ignore_errors=True)
+    with staged_batches(root, settings, single_batch=True) as batches:
+        batch = next(batches, None)
+        yield batch.records if batch else []
 
 
 @contextlib.contextmanager
@@ -159,11 +143,11 @@ def staged_batches(
     settings: Settings,
     *,
     on_progress: Callable[[str, str, int, int], None] | None = None,
+    single_batch: bool = False,
 ) -> Iterator[Iterator[StagedBatch]]:
     """Yield phone files in temporary batches, deleting each after use.
 
-    A batch contains at most ``settings.portable_stage_batch_gib`` GiB plus a
-    possible single oversized file. The caller must finish analyzing/copying a
+    A batch contains at most ``settings.portable_stage_batch_gib`` GiB. Oversized files produce explicit failed records. The caller must finish analyzing/copying a
     yielded batch before requesting the next one; that advance removes the
     prior batch's staging directory. ``on_progress`` receives
     ``(event, display_path, batch_bytes, batch_limit_bytes)`` for copy start,
@@ -183,16 +167,14 @@ def staged_batches(
         batch_limit / 1024**3,
         free_bytes / 1024**3,
     )
-    if free_bytes < min(batch_limit, 1024**3):
-        raise PortableDeviceError(f"not enough free space in staging directory: {staging_parent}")
-
     with _shell_session() as shell:
         source_folder = _find_storage_folder(shell, parsing_path)
         if source_folder is None:
             raise PortableDeviceError("phone storage is no longer available; reconnect and unlock the device")
         title = str(getattr(source_folder, "Title", "Phone storage")).strip() or "Phone storage"
         logger.info("portable staging: reopened '%s', beginning batch enumeration", title)
-        yield _stage_batches(shell, source_folder, root, title, staging_parent, batch_limit, on_progress)
+        with contextlib.closing(_stage_batches(shell, source_folder, root, title, staging_parent, batch_limit, on_progress, single_batch=single_batch)) as batches:
+            yield batches
 
 
 def error_record(root: str, message: str) -> FileRecord:
@@ -284,6 +266,7 @@ def _stage_batches(
     staging_parent: Path,
     batch_limit: int,
     on_progress: Callable[[str, str, int, int], None] | None,
+    *, single_batch: bool = False,
 ) -> Iterator[StagedBatch]:
     """Copy source files in bounded batches and remove each after yielding."""
     batch_index = 1
@@ -295,6 +278,8 @@ def _stage_batches(
     total_files = 0
     total_bytes = 0
     total_errors = 0
+
+    occurrence_counts: dict[str, int] = {}
 
     def open_batch() -> Path:
         nonlocal batch_directory, batch_started
@@ -316,15 +301,31 @@ def _stage_batches(
 
     try:
         for item, relative_path, display_path in _iter_source_files(shell, source_folder, title, ""):
+            size = _item_size(item)
+            if records and size is not None and batch_bytes + size > batch_limit and not single_batch:
+                yield StagedBatch(batch_index, records, batch_bytes)
+                close_batch()
+                shutil.rmtree(batch_directory)
+                batch_index += 1
+                batch_directory, records, batch_bytes = None, [], 0
             if batch_directory is None:
                 open_batch()
             assert batch_directory is not None
             logger.debug("portable file indexed: batch=%d file=%s", batch_index, display_path)
             if on_progress is not None:
                 on_progress("indexed", display_path, batch_bytes, batch_limit)
-                on_progress("copying", display_path, batch_bytes, batch_limit)
+            occurrence_directory = None
             try:
-                record = _copy_item_to_record(shell, item, batch_directory, root, relative_path, display_path)
+                if item is None:
+                    raise PortableDeviceError("folder unavailable on the device")
+                if size is None or size > batch_limit - batch_bytes:
+                    raise PortableDeviceError("unknown source size or file exceeds configured staging limit")
+                if size > shutil.disk_usage(batch_directory).free:
+                    raise PortableDeviceError("insufficient free staging space")
+                if on_progress is not None:
+                    on_progress("copying", display_path, batch_bytes, batch_limit)
+                occurrence_directory = Path(tempfile.mkdtemp(dir=batch_directory))
+                record = _copy_item_to_record(shell, item, occurrence_directory, root, relative_path, display_path)
                 batch_bytes += record.size_bytes
                 total_bytes += record.size_bytes
                 logger.info(
@@ -337,21 +338,28 @@ def _stage_batches(
                 if on_progress is not None:
                     on_progress("staged", display_path, batch_bytes, batch_limit)
             except Exception as exc:
+                if occurrence_directory is not None:
+                    shutil.rmtree(occurrence_directory)
                 logger.warning("portable copy failed: batch=%d file=%s error=%s", batch_index, display_path, exc)
                 record = _item_error_record(root, relative_path, display_path, str(exc))
                 total_errors += 1
                 if on_progress is not None:
                     on_progress("error", display_path, batch_bytes, batch_limit)
+            occurrence = occurrence_counts.get(relative_path, 0)
+            occurrence_counts[relative_path] = occurrence + 1
+            if occurrence:
+                record.id = _stable_id(f"{record.id}/occurrence/{occurrence}")
             records.append(record)
             total_files += 1
 
             # Emit once the configured capacity has been reached. A single
-            # individual file may exceed the limit, but never shares a batch
-            # with later files.
-            if batch_bytes >= batch_limit or len(records) >= 2_000:
+            # file over the limit produces a failed record without a transfer.
+            if single_batch and len(records) >= 2_000:
+                raise PortableDeviceError("legacy staging exceeds the single-batch file limit")
+            if not single_batch and (batch_bytes >= batch_limit or len(records) >= 2_000):
                 yield StagedBatch(batch_index, records, batch_bytes)
                 close_batch()
-                shutil.rmtree(batch_directory, ignore_errors=True)
+                shutil.rmtree(batch_directory)
                 batch_index += 1
                 batch_directory = None
                 records = []
@@ -373,7 +381,7 @@ def _stage_batches(
         )
     finally:
         if batch_directory is not None:
-            shutil.rmtree(batch_directory, ignore_errors=True)
+            shutil.rmtree(batch_directory)
 
 
 def _iter_source_files(shell: Any, folder: Any, title: str, relative_path: str) -> Iterator[tuple[Any, str, str]]:
@@ -387,7 +395,7 @@ def _iter_source_files(shell: Any, folder: Any, title: str, relative_path: str) 
         if bool(getattr(item, "IsFolder", False)):
             child_folder = shell.NameSpace(item)
             if child_folder is None:
-                logger.warning("portable folder unavailable; skipped: %s", display_path)
+                yield None, child_relative, display_path
                 continue
             yield from _iter_source_files(shell, child_folder, title, child_relative)
         else:
@@ -403,9 +411,10 @@ def _copy_item_to_record(
     display_path: str,
 ) -> FileRecord:
     """Stage one MTP item and construct the normal filesystem record."""
-    parts = [_safe_name(part) for part in relative_path.split("/")]
-    staged_path = destination_root.joinpath(*parts)
-    staged_path.parent.mkdir(parents=True, exist_ok=True)
+    name = _safe_name(relative_path.rsplit("/", 1)[-1])
+    if not name or PureWindowsPath(name).drive or ":" in name or name.endswith((".", " ")):
+        raise PortableDeviceError("device name cannot be represented in staging")
+    staged_path = destination_root / name
     copied_path = _copy_file(shell, item, staged_path)
     stat = copied_path.stat()
     return FileRecord(
@@ -423,53 +432,6 @@ def _copy_item_to_record(
     )
 
 
-def _stage_folder(
-    shell: Any,
-    source_folder: Any,
-    destination: Path,
-    root: str,
-    title: str,
-    relative_path: str,
-) -> Iterator[FileRecord]:
-    """Recursively mirror a shell folder into ``destination`` one file at a time."""
-    for item in _items(source_folder):
-        name = _safe_name(str(getattr(item, "Name", "")))
-        if not name:
-            continue
-        child_relative = f"{relative_path}/{name}" if relative_path else name
-        display_path = f"{title}/{child_relative}"
-        try:
-            if bool(getattr(item, "IsFolder", False)):
-                child_folder = shell.NameSpace(item)
-                if child_folder is None:
-                    yield _item_error_record(root, child_relative, display_path, "folder is unavailable on the phone")
-                    continue
-                child_destination = destination / name
-                child_destination.mkdir(exist_ok=True)
-                yield from _stage_folder(shell, child_folder, child_destination, root, title, child_relative)
-                continue
-
-            staged_path = destination / name
-            copied_path = _copy_file(shell, item, staged_path)
-            stat = copied_path.stat()
-            yield FileRecord(
-                id=_stable_id(f"{root}/{child_relative}"),
-                path=str(copied_path.resolve()),
-                display_path=display_path,
-                source_archive_id=None,
-                ext=copied_path.suffix.lower(),
-                size_bytes=stat.st_size,
-                mime_type=mimetypes.guess_type(copied_path.name)[0],
-                mtime=stat.st_mtime,
-                is_from_archive=False,
-                status="pending",
-                error_message=None,
-            )
-        except Exception as exc:
-            logger.warning("could not stage %s from connected phone: %s", display_path, exc)
-            yield _item_error_record(root, child_relative, display_path, str(exc))
-
-
 def _copy_file(shell: Any, source_item: Any, destination: Path) -> Path:
     """Copy a shell/MTP file to disk and wait until Explorer finishes it.
 
@@ -479,16 +441,19 @@ def _copy_file(shell: Any, source_item: Any, destination: Path) -> Path:
     from enumerating the device, no extra device round-trip — so a small
     file (the overwhelming majority in a typical phone dump) returns the
     moment its bytes land instead of always sitting through the same wait.
-    The previous approach (declare done once size stops changing for
-    `_COPY_STABLE_SECONDS`) is kept as a fallback for the rare case a
-    source item reports no usable size.
+    Unknown source sizes produce a failed record. A stalled partial file or
+    one that exceeds the advertised size is never accepted as complete.
     """
+    if not _safe_name(destination.name):
+        raise PortableDeviceError("device item name cannot be staged on Windows")
     destination = destination.resolve()
     target_folder = shell.NameSpace(str(destination.parent))
     if target_folder is None:
         raise PortableDeviceError(f"could not open local staging folder {destination.parent}")
     before = {path.resolve() for path in destination.parent.iterdir() if path.is_file()}
     expected_size = _item_size(source_item)
+    if expected_size is None:
+        raise PortableDeviceError("source size unavailable; transfer cannot be verified")
 
     copy_started = time.monotonic()
     logger.info(
@@ -506,21 +471,15 @@ def _copy_file(shell: Any, source_item: Any, destination: Path) -> Path:
         if candidate is not None:
             size = candidate.stat().st_size
             now = time.monotonic()
-            if expected_size is not None and size >= expected_size:
-                # Exact signal: a local copy never grows past the source's
-                # real size, so matching it means the copy is actually done —
-                # no settle wait needed on top of this.
+            if size == expected_size:
                 _log_copy_done(candidate, size, copy_started)
                 return candidate
+            if size > expected_size:
+                raise PortableDeviceError("transfer exceeded its declared source size")
             if size != last_size:
-                last_size = size
-                last_change = now
+                last_size, last_change = size, now
             elif now - last_change >= _COPY_STABLE_SECONDS:
-                # Fallback path — only reached when expected_size was
-                # unavailable, so this keeps the old, more cautious behavior
-                # rather than guessing at a shorter window blind.
-                _log_copy_done(candidate, size, copy_started)
-                return candidate
+                raise PortableDeviceError("incomplete transfer stalled below its declared size")
         time.sleep(_COPY_POLL_SECONDS)
     elapsed = time.monotonic() - copy_started
     raise PortableDeviceError(f"timed out copying {destination.name} from the phone after {elapsed:.1f}s")
@@ -545,9 +504,14 @@ def _locate_copy_target(destination: Path, before: set[Path]) -> Path | None:
     present before the copy started is used instead of waiting forever for
     an exact spelling that can never appear.
     """
-    if destination.is_file():
+    def regular(path):
+        attributes = path.lstat()
+        return (stat.S_ISREG(attributes.st_mode)
+                and not (getattr(attributes, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+                and path.resolve().parent == destination.parent)
+    if destination.exists() and regular(destination):
         return destination
-    created = [path for path in destination.parent.iterdir() if path.is_file() and path.resolve() not in before]
+    created = [path for path in destination.parent.iterdir() if regular(path) and path.resolve() not in before]
     return created[0] if len(created) == 1 else None
 
 

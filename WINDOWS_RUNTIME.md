@@ -37,3 +37,14 @@ The external ffprobe build and any packaged weights require a build-specific not
 ## Verification
 
 Run the six integration checks with the qualified interpreter using `-m unittest -v tests.test_end_to_end`. They isolate data, logs, settings and generated fixtures. They verify the bytes sent to each vision pass and the copied bytes of each matching source. For each of db, archives, intents, prompts, extractors.text_docs, extractors.media_binary, pipeline.fast_pass and pipeline.detailed_pass, run `python -m app.MODULE --selftest` with APP_DATA_DIR pointing to a fresh temporary directory and PYTHON_DOTENV_DISABLED=1. The workspace qualification receipts and gate status are indexed in PROJECT_STATE.md.
+
+
+## Local parser, staging and retention limits
+
+Archive, PDF, Office, image and media decoding on Windows runs in child processes. Each OS Job Object limits committed memory to 768 MiB including subprocesses. Two parser jobs may run concurrently, each with a 30-second execution deadline. Decoded images are limited to 32 million pixels and the serialized parser response is capped at 16 MiB. Resource failures become coverage gaps. Input files remain local.
+
+A case shares MAX_ARCHIVE_TOTAL_MB between its simultaneously retained extraction contexts. Closing a context releases its scratch reservation. The case budget counts up to 4,096 archive members, including directories. The ZIP central directory is bounded to 8 MiB. ZIP and TAR entry ordinals retain separate occurrences even when member names coincide on Windows. The optional 7z reader marks a duplicate-name list as ambiguous when its reader cannot select an individual entry.
+
+Portable batches use PORTABLE_STAGE_BATCH_GIB and a separate temporary directory per batch. A file with an unavailable size or a size above the configured limit produces an explicit failed record. A transfer ends on an exact size match, or fails after a 30-second stall or five-minute deadline. Removing a physical device mid-call still depends on the response of the host's Explorer driver. The controlled phone tests exercise two batches, temporary cleanup, partial transfer and digest-preserving exports. Physical MTP certification remains pending.
+
+The operational log retains three files of up to 1 MiB each. Event names, durations and numeric counts remain available. Runtime text operands and exception content are suppressed. Historical logs from older builds may contain paths or queries and require the operator's retention decision.

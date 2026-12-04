@@ -273,7 +273,7 @@ class EndToEndTest(unittest.TestCase):
         with patch.object(api, "_choose_local_folder", return_value=str(self.asset_dir)):
             selected = api.choose_folder()
         self.assertTrue(selected["selected"])
-        self.assertEqual(selected["root"]["path"], str(self.asset_dir.resolve()))
+        self.assertEqual(Path(selected["root"]["path"]), self.asset_dir.resolve())
         self.assertEqual(selected["root"]["kind"], "folder")
         with patch.object(api, "_choose_local_folder", return_value=None):
             self.assertEqual(api.choose_folder(), {"selected": False})

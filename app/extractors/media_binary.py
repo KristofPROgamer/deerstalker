@@ -259,6 +259,19 @@ def extract_any(
     for a larger model-ready image while leaving the default fast mode
     unchanged.
     """
+    if os.name == "nt" and record.ext.lower() in (
+        _IMAGE_EXTENSIONS | _AUDIO_EXTENSIONS | _VIDEO_EXTENSIONS | {".pdf", ".docx", ".xlsx", ".pptx"}
+    ):
+        from app.extractors.bounded_parser import parse
+        try:
+            return parse(record, settings, detail_level)
+        except Exception as exc:
+            reason = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
+            return _metadata_only_payload(record, f"Native decoder unavailable: {reason}")
+    return _extract_in_process(record, settings, detail_level)
+
+
+def _extract_in_process(record, settings, detail_level):
     try:
         payload = text_docs.extract(record, settings, detail_level=detail_level)
     except Exception as exc:
@@ -341,6 +354,8 @@ def _extract_image(record: FileRecord, settings: Settings, detail_level: str) ->
 
     try:
         with Image.open(record.path) as img:
+            if img.width * img.height > 32_000_000:
+                return _metadata_only_payload(record, "image exceeds decoded pixel limit")
             img.load()  # forces the actual pixel decode now, inside this try — this
             # is what surfaces "truncated image" errors; without it, Image.open()'s
             # lazy loading would let a corrupt file slip past unnoticed until some
