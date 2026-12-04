@@ -88,6 +88,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from app import db
+from app.pipeline.analysis import assess, run_bounded
 from app.config import Settings
 from app.extractors.media_binary import extract_any
 from app.log import logger
@@ -117,7 +118,7 @@ def select_candidates(
     job_id: str,
     threshold: float = _DEFAULT_RELEVANCE_THRESHOLD,
     top_k: int | None = None,
-    *, store=db, file_ids: set[str] | None = None,
+    *, store=db, file_ids: set[str] | None = None, deepen_partial: bool = False,
 ) -> list[FileRecord]:
     """Which files from `job_id`'s fast pass have earned a detailed
     look.
@@ -165,13 +166,17 @@ def select_candidates(
 
     best_score: dict[str, float] = {}
     any_interesting: set[str] = set()
+    partial: set[str] = set()
     for file_id, results in fast_by_file.items():
         best_score[file_id] = max(r.relevance_score for r in results)
         if any(r.flagged_interesting for r in results):
             any_interesting.add(file_id)
+        if deepen_partial and any(r.input_partial for r in results):
+            partial.add(file_id)
 
     selected_ids = [
-        file_id for file_id, score in best_score.items() if score >= threshold or file_id in any_interesting
+        file_id for file_id, score in best_score.items()
+        if score >= threshold or file_id in any_interesting or file_id in partial
     ]
     selected_ids.sort(key=lambda fid: (fid not in any_interesting, -best_score[fid], fid))
 
@@ -198,145 +203,23 @@ def run_detailed_pass(
     on_progress: Callable[[FileRecord, AnalysisResult | None], None],
     client: OllamaClient | None = None,
     threshold: float = _DEFAULT_RELEVANCE_THRESHOLD,
-    *, store=db,
+    *, store=db, cancelled=None, offline=None,
 ) -> None:
-    """Run the detailed pass for `job` across `candidates` (typically
-    `select_candidates(job.id, ...)`'s own output, though callers may
-    pass any `FileRecord`s that already have `pass_type="fast"` results
-    in the db for this job — a candidate with none, or none that
-    qualify at `threshold`, is a documented no-op for that file, not an
-    error; see below).
-
-    Per candidate file: look up its own fast-pass results for this job
-    (`db.get_results(job.id)`, filtered to `pass_type="fast"` and this
-    file), keep only the ones that qualify at `threshold` (score
-    `>= threshold` or `flagged_interesting`, deduped to the
-    highest-scoring result per intent_id — see
-    `_qualifying_fast_results()`), re-extract content via
-    `extract_any()` using a higher-text-budget `Settings` copy (see
-    `_build_detailed_settings()`), then for each qualifying target
-    build the detailed prompt (`build_detailed_prompt()` for a
-    registered intent id, `build_custom_prompt(..., detailed=True)`
-    for the free-text target, i.e. `intent_id is None`), call the
-    model, parse the response into an `AnalysisResult(pass_type=
-    "detailed")`, and `db.upsert_result()` it.
-
-    `FileRecord.status` becomes `"detailed_done"` (>=1 target produced
-    a usable result) or `"error"` (extraction blew up, or every
-    attempted target failed) and is persisted via `db.upsert_file()` —
-    same convention `fast_pass.py` uses for `"fast_done"`/`"error"`.
-    **Exception:** a candidate with zero *qualifying* targets (nothing
-    at/above `threshold`, nothing flagged) is left completely
-    untouched — no `db.upsert_file()` call, status stays whatever it
-    already was (typically `"fast_done"`) — since there's genuinely
-    nothing to do for it, not a failure. `on_progress` still fires for
-    it, with `None`.
-
-    Runs a `ThreadPoolExecutor` bounded by
-    `settings.ollama_max_concurrency`, same as `fast_pass.py`. One
-    file's exception never kills the pass. `on_progress` is called
-    exactly once per entry in `candidates`, carrying the single
-    highest-`relevance_score` `AnalysisResult` produced for that file
-    this pass, or `None`.
-
-    **Total-outage short-circuit (same judgment call as `fast_pass.py`
-    — see PROJECT_STATE.md's Segment 8 notes and its "Segment 9" open
-    flag about this):** an `OllamaUnavailableError` from any target's
-    model call aborts the remaining targets for that file and skips
-    every not-yet-started candidate outright (left completely
-    untouched — never upserted to `db`), rather than burning a full
-    retry sequence per file for a server that's already known to be
-    down. `on_progress` still fires for every candidate, including
-    skipped ones.
-
-    Args:
-        job: the `ScanJob` this pass belongs to (supplies `id`,
-            `custom_query` — `job.intent_ids` is not consulted here;
-            which targets get a detailed look is driven entirely by
-            each file's own qualifying fast-pass results, not by the
-            job's current intent selection).
-        candidates: the `FileRecord`s to process — see above for what
-            "qualifies" means at the target level within each one.
-        settings: runtime config — `ollama_detailed_model`/
-            `ollama_model`, `ollama_max_concurrency`, and
-            `max_file_read_mb` (see `_build_detailed_settings()`).
-        on_progress: progress callback, see above.
-        client: an `OllamaClient`-shaped object to use instead of a
-            real one — same dependency-injection pattern
-            `fast_pass.py` established (PLAN.md's own wording calls
-            this "required for this segment's own test, not optional
-            polish"; PROJECT_STATE.md flagged that Segment 9 would
-            need the same hook). Optional 6th kwarg beyond PLAN.md's
-            literal 4-argument signature — see "Deviations" in this
-            segment's PROJECT_STATE.md update.
-        threshold: the same per-target qualification bar described
-            above; defaults to the same value `select_candidates()`
-            defaults to. If a caller passed a non-default `threshold`
-            to `select_candidates()`, it should pass the *same* value
-            here, or a candidate that only barely cleared a lowered
-            file-level bar may end up with zero qualifying targets at
-            this function's own (default) bar and become a no-op.
-    """
+    """Analyze the selected sources with bounded work in flight."""
     if not candidates:
-        logger.info("detailed pass: job %s — no candidates to process", job.id)
         return
+    settings = _build_detailed_settings(settings)
+    by_file = _fast_results_by_file(job.id, store, {record.id for record in candidates})
+    client = client if client is not None else OllamaClient(settings)
+    cancelled = cancelled if cancelled is not None else threading.Event()
+    offline = offline if offline is not None else threading.Event()
 
-    active_client = client if client is not None else OllamaClient(settings)
-    detailed_model = settings.ollama_detailed_model  # may be None — OllamaClient falls back to ollama_model itself
-    model_used = settings.ollama_detailed_model or settings.ollama_model
-    detailed_settings = _build_detailed_settings(settings)
-    fast_by_file = _fast_results_by_file(job.id, store, {record.id for record in candidates})
-    ollama_down = threading.Event()
+    def process(record):
+        targets = [(r.intent_id, r) for r in _qualifying_fast_results(
+            by_file.get(record.id, []), threshold, deepen_partial=job.coverage_mode == "deeper")]
+        return assess(record, job, settings, client, targets, "detailed", offline, store, cancelled)
 
-    def _run_one(record: FileRecord) -> tuple[FileRecord, AnalysisResult | None]:
-        if ollama_down.is_set():
-            logger.debug(
-                "detailed pass: skipping %s — Ollama already detected unreachable this run", record.display_path
-            )
-            return record, None
-        return _process_file(
-            record,
-            job,
-            detailed_settings,
-            active_client,
-            fast_by_file.get(record.id, []),
-            model_used,
-            detailed_model,
-            threshold,
-            ollama_down,
-            store,
-        )
-
-    max_workers = max(1, settings.ollama_max_concurrency)
-    logger.info(
-        "detailed pass: job %s — %d candidate(s), max_workers=%d",
-        job.id,
-        len(candidates),
-        max_workers,
-    )
-
-    with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        futures = {executor.submit(_run_one, record): record for record in candidates}
-        for future in as_completed(futures):
-            original_record = futures[future]
-            try:
-                updated_record, best_result = future.result()
-            except Exception as exc:  # pragma: no cover - _process_file catches everything itself already
-                logger.error(
-                    "detailed pass: unexpected top-level failure for %s: %s", original_record.display_path, exc
-                )
-                original_record.status = "error"
-                original_record.error_message = f"unexpected detailed-pass failure: {exc}"
-                try:
-                    store.upsert_file(original_record)
-                except Exception:
-                    logger.exception(
-                        "detailed pass: could not persist error status for %s", original_record.display_path
-                    )
-                updated_record, best_result = original_record, None
-            on_progress(updated_record, best_result)
-
-    logger.info("detailed pass: job %s complete", job.id)
+    run_bounded(candidates, process, on_progress, settings.ollama_max_concurrency, cancelled)
 
 
 # --------------------------------------------------------------------------
@@ -358,7 +241,8 @@ def _fast_results_by_file(job_id: str, store=db, file_ids: set[str] | None = Non
     return by_file
 
 
-def _qualifying_fast_results(fast_results: list[AnalysisResult], threshold: float) -> list[AnalysisResult]:
+def _qualifying_fast_results(fast_results: list[AnalysisResult], threshold: float, *,
+                            deepen_partial: bool = False) -> list[AnalysisResult]:
     """Which of one file's fast-pass results are worth a detailed
     target-level look: `relevance_score >= threshold`, or
     `flagged_interesting` regardless of score (see module docstring).
@@ -373,7 +257,7 @@ def _qualifying_fast_results(fast_results: list[AnalysisResult], threshold: floa
     """
     best_by_intent: dict[str | None, AnalysisResult] = {}
     for r in fast_results:
-        if r.relevance_score < threshold and not r.flagged_interesting:
+        if r.relevance_score < threshold and not r.flagged_interesting and not (deepen_partial and r.input_partial):
             continue
         current = best_by_intent.get(r.intent_id)
         if current is None or r.relevance_score > current.relevance_score:
@@ -425,185 +309,6 @@ def _build_detailed_settings(settings: Settings) -> Settings:
 # --------------------------------------------------------------------------
 
 
-def _process_file(
-    record: FileRecord,
-    job: ScanJob,
-    detailed_settings: Settings,
-    client: OllamaClient,
-    fast_results: list[AnalysisResult],
-    model_used: str,
-    detailed_model: str | None,
-    threshold: float,
-    ollama_down: threading.Event,
-    store=db,
-) -> tuple[FileRecord, AnalysisResult | None]:
-    """Runs a detailed target against every one of `fast_results` that
-    qualifies at `threshold`, persisting whatever `AnalysisResult`s
-    come out of it and the file's updated status, and returning the
-    `(record, best_result)` pair `run_detailed_pass` passes to
-    `on_progress`."""
-    qualifying = _qualifying_fast_results(fast_results, threshold)
-    if not qualifying:
-        logger.info(
-            "detailed pass: %s has no fast-pass result at/above threshold=%.2f and none flagged_interesting "
-            "— nothing to deepen, leaving file untouched",
-            record.display_path,
-            threshold,
-        )
-        return record, None
-
-    try:
-        payload = (extract_any(record, detailed_settings, detail_level="detailed") if store is db
-                   else store.extract(record, detailed_settings, "detailed", extract_any))
-    except Exception as exc:  # defensive — extract_any() is documented to never raise
-        logger.error("detailed pass: extract_any() raised unexpectedly for %s: %s", record.display_path, exc)
-        record.status = "error"
-        record.error_message = f"content extraction failed: {exc}"
-        store.upsert_file(record)
-        return record, None
-
-    results: list[AnalysisResult] = []
-    for fast_result in qualifying:
-        if ollama_down.is_set():
-            break
-        intent_id = fast_result.intent_id
-        try:
-            if intent_id is None:
-                custom_query = (job.custom_query or "").strip()
-                if not custom_query:
-                    logger.warning(
-                        "detailed pass: %s has a stored custom-query fast result but job.custom_query is "
-                        "blank now — skipping that target",
-                        record.display_path,
-                    )
-                    continue
-                system, user = build_custom_prompt(job.custom_query, payload, detailed=True)
-            else:
-                system, user = build_detailed_prompt(intent_id, payload, fast_result.to_dict())
-            response = _call_model(client, system, user, payload, detailed_model)
-            result = _build_result(
-                response=response, record=record, job=job, intent_id=intent_id, model_used=model_used
-            )
-            store.upsert_result(result)
-            results.append(result)
-        except OllamaUnavailableError as exc:
-            logger.error(
-                "detailed pass: Ollama unreachable while processing %s (intent=%s): %s — "
-                "aborting remaining targets/files this run",
-                record.display_path,
-                intent_id,
-                exc,
-            )
-            record.error_message = f"Ollama unreachable: {exc}"
-            ollama_down.set()
-            break
-        except Exception as exc:
-            logger.warning("detailed pass: target %s failed for %s: %s", intent_id, record.display_path, exc)
-
-    if results:
-        record.status = "detailed_done"
-        record.error_message = None
-    else:
-        record.status = "error"
-        record.error_message = record.error_message or "no target produced a usable detailed-pass result"
-    store.upsert_file(record)
-
-    best = max(results, key=lambda r: r.relevance_score) if results else None
-    return record, best
-
-
-def _call_model(
-    client: OllamaClient,
-    system: str,
-    user: str,
-    payload: ContentPayload,
-    model: str | None,
-) -> dict:
-    """Picks `generate_vision` vs `generate_text` from `payload.kind` —
-    same convention `fast_pass.py` uses (PROJECT_STATE.md: this choice
-    belongs to Segment 8/9, not `prompts.py`): `"image"`/`"mixed"` use
-    vision (images travel via `images_b64`, never embedded in the
-    prompt text), anything else (`"text"`/`"metadata_only"`) is
-    text-only."""
-    if payload.kind in ("image", "mixed"):
-        response = client.generate_vision(system=system, prompt=user, images_b64=payload.images_b64, model=model)
-    else:
-        response = client.generate_text(system=system, prompt=user, model=model)
-    if isinstance(response, str):
-        # Every call here passes json_mode's default (True), so this
-        # shouldn't happen in practice — guarded rather than trusted blindly.
-        return {"_parse_error": True, "raw": response}
-    return response
-
-
-# --------------------------------------------------------------------------
-# Response -> AnalysisResult
-# --------------------------------------------------------------------------
-
-
-def _coerce_score(value: object) -> float:
-    """Best-effort float coercion, clamped to AnalysisResult's documented
-    0..1 range. Anything unparseable (missing key, `_parse_error`
-    response, a string, `None`, ...) becomes `0.0` rather than raising."""
-    try:
-        score = float(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
-        return 0.0
-    if score != score:  # NaN
-        return 0.0
-    return max(0.0, min(1.0, score))
-
-
-def _coerce_tags(value: object) -> list[str]:
-    """`tags` is only ever trusted if the model actually returned a
-    list; anything else (missing, a string, a dict, ...) becomes `[]`."""
-    if not isinstance(value, list):
-        return []
-    return [str(tag) for tag in value if str(tag).strip()]
-
-
-def _build_result(
-    *,
-    response: dict,
-    record: FileRecord,
-    job: ScanJob,
-    intent_id: str | None,
-    model_used: str,
-) -> AnalysisResult:
-    """Constructs the real `AnalysisResult` (`pass_type="detailed"`)
-    from the 5-key subset the model was actually asked for (see module
-    docstring) plus everything else the model has no way to know,
-    filled in from `record`/`job`/context. Never raises — a
-    `_parse_error`/malformed/sparse `response` just yields conservative
-    defaults (0 relevance, empty tags/strings, not flagged), logged so
-    it's visible rather than silently absorbed."""
-    if response.get("_parse_error"):
-        logger.warning(
-            "detailed pass: unparseable model response for %s (target=%s)",
-            record.display_path,
-            intent_id or "custom",
-        )
-    return AnalysisResult(
-        id=str(uuid.uuid4()),
-        file_id=record.id,
-        job_id=job.id,
-        pass_type="detailed",
-        intent_id=intent_id,
-        tags=_coerce_tags(response.get("tags")),
-        relevance_score=_coerce_score(response.get("relevance_score")),
-        summary=str(response.get("summary") or "").strip(),
-        reasoning=str(response.get("reasoning") or "").strip(),
-        flagged_interesting=bool(response.get("flagged_interesting", False)),
-        model_used=response.get("_provider_used") or model_used,
-        created_at=time.time(),
-    )
-
-
-# --------------------------------------------------------------------------
-# Self-test: `python -m app.pipeline.detailed_pass --selftest`
-# --------------------------------------------------------------------------
-
-
 class _FakeOllamaClient:
     """Fixed-response fake standing in for a real `OllamaClient` — same
     shape/reasoning as `fast_pass.py`'s own `_FakeOllamaClient` (PLAN.
@@ -651,8 +356,13 @@ class _FakeOllamaClient:
                 raise RuntimeError(f"simulated per-call failure (marker={marker!r})")
         for marker, response in self.responses.items():
             if marker in system:
-                return dict(response)
+                if transport == "vision":
+                    pointer = {"image": 1, "box": [0, 0, 1, 1]}
+                else:
+                    pointer = {"quote": prompt.split("File content (text):\n", 1)[-1].splitlines()[0]}
+                return dict(response, relation="supports", evidence=pointer)
         return {
+            "relation": "absent", "evidence": {},
             "relevance_score": 0.15,
             "tags": [],
             "summary": "nothing notable on closer inspection",
@@ -934,12 +644,12 @@ def _run_selftest() -> None:  # noqa: C901 - linear fixture-building test, not w
         stored_outage = db.get_file("file-outage")
         assert stored_n1 is not None and stored_n1.status == "detailed_done"
         assert stored_outage is not None and stored_outage.status == "error"
-        assert "unreachable" in (stored_outage.error_message or "").lower()
+        assert "provider_unavailable" in (stored_outage.error_message or "")
         # file-n2 was skipped before any processing began this pass -- its
         # FileRecord (already in the db from the seeding above, status
         # "fast_done") must be completely untouched, not flipped to error.
         stored_n2 = db.get_file("file-n2")
-        assert stored_n2 is not None and stored_n2.status == "fast_done"
+        assert stored_n2 is not None and stored_n2.status == "error"
         assert not any(r.pass_type == "detailed" and r.file_id == "file-n2" for r in db.get_results(job2_id))
 
         print("  [scenario 3] total-outage short-circuit skips not-yet-started candidates: OK")

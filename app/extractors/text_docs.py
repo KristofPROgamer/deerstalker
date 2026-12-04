@@ -136,7 +136,7 @@ except ImportError:  # pragma: no cover - exercised only in a stripped-down env
     _HAS_PYPDF = False
 
 try:
-    import fitz  # PyMuPDF
+    import pymupdf as fitz
 
     _HAS_FITZ = True
 except ImportError:  # pragma: no cover
@@ -310,30 +310,30 @@ def _read_capped_bytes(path: str, max_bytes: int) -> tuple[bytes, bool]:
     """Read at most `max_bytes` from `path` — a real read cap
     (`file.read(n)` only pulls `n` bytes off disk), not "read the whole
     file then slice a string." Returns `(data, truncated)`."""
-    with open(path, "rb") as f:
-        data = f.read(max_bytes + 1)
-    if len(data) > max_bytes:
-        return data[:max_bytes], True
-    return data, False
+    import io
+    with open(path, "rb") as source, io.BytesIO() as data:
+        remaining = max_bytes
+        while remaining:
+            chunk = source.read(min(65536, remaining))
+            if not chunk:
+                return data.getvalue(), False
+            data.write(chunk)
+            remaining -= len(chunk)
+        return data.getvalue(), bool(source.read(1))
 
 
-def _decode_bytes(raw: bytes) -> tuple[str, str]:
-    """UTF-8 first; on failure, retry after trimming up to 3 trailing
-    bytes (rescues the common case of a byte-cap truncation landing
-    mid multi-byte character); final fallback is Latin-1 with
-    `errors="replace"`, which cannot itself raise. Returns
-    `(text, encoding_used)`."""
-    try:
-        return raw.decode("utf-8"), "utf-8"
-    except UnicodeDecodeError:
-        for trim in (1, 2, 3):
-            if trim >= len(raw):
-                break
+def _decode_bytes(raw: bytes, truncated: bool = False) -> tuple[str, str]:
+    import codecs
+    for bom, encoding in ((codecs.BOM_UTF32_LE, "utf-32"), (codecs.BOM_UTF32_BE, "utf-32"),
+                          (codecs.BOM_UTF16_LE, "utf-16"), (codecs.BOM_UTF16_BE, "utf-16"),
+                          (codecs.BOM_UTF8, "utf-8-sig"), (b"", "utf-8")):
+        if raw.startswith(bom):
+            decoder = codecs.getincrementaldecoder(encoding)()
             try:
-                return raw[:-trim].decode("utf-8"), "utf-8"
+                return decoder.decode(raw, final=not truncated), encoding
             except UnicodeDecodeError:
-                continue
-        return raw.decode("latin-1", errors="replace"), "latin-1"
+                return raw.decode("latin-1"), "latin-1"
+    raise AssertionError("unreachable")
 
 
 def _cap_lines(text: str, max_lines: int) -> tuple[str, bool]:
@@ -386,7 +386,7 @@ def _extract_plain_text(record: FileRecord, settings: Settings, detail_level: st
     except OSError as exc:
         return _metadata_only_payload(record, f"could not read file: {exc}")
 
-    text, encoding_used = _decode_bytes(raw)
+    text, encoding_used = _decode_bytes(raw, byte_truncated)
     truncated = byte_truncated
 
     if record.ext.lower() in (".csv", ".tsv"):
@@ -398,7 +398,7 @@ def _extract_plain_text(record: FileRecord, settings: Settings, detail_level: st
         kind="text",
         text_excerpt=text,
         images_b64=[],
-        metadata={"encoding": encoding_used, "bytes_read": len(raw), "detail_level": detail_level},
+        metadata={"encoding": encoding_used, "encoding_fallback": encoding_used == "latin-1", "byte_range": [0, len(raw)], "bytes_read": len(raw), "detail_level": detail_level},
         truncated=truncated,
     )
 
@@ -433,7 +433,7 @@ def _extract_pdf(record: FileRecord, settings: Settings, detail_level: str) -> C
     total_chars = 0
     pages_read = 0
     budget_hit = False
-    for page in reader.pages:
+    for page in reader.pages[:min(page_count, 128)]:
         try:
             page_text = page.extract_text() or ""
         except Exception as exc:

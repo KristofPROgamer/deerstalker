@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
+import hashlib
+import tempfile
+from pathlib import Path
 import time
 from collections import defaultdict
 from typing import Any
@@ -13,131 +15,106 @@ from typing import Any
 from app import db
 from app.config import Settings
 from app.intents import INTENTS
-from app.log import logger
 from app.models import AnalysisResult, FileRecord, ScanJob
 
 
-_MATCH_THRESHOLD = 0.5
 _WINDOWS_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
-_STAGED_MATCH_MANIFEST = ".deerstalker-staged-matches.json"
 
 
-def preserve_staged_matches(job: ScanJob, file_ids: set[str], *, store=db) -> int:
-    """Copy final matches from one temporary staging batch before cleanup.
+def _copy_entries(job, store, verdicts, check):
+    entries = []
+    for result in verdicts:
+        if not result.is_match:
+            continue
+        check()
+        record = store.get_file(result.file_id)
+        label = _intent_label(result.intent_id)
+        directory = Path(job.output_folder) / _safe_directory_name(label)
+        copied_path, error = _copy_match(record, directory, check)
+        digest = record.observed_sha256 if copied_path else None
+        if store is not db:
+            store.record_export(result.file_id, result.intent_id, copied_path, digest, error)
+        entries.append({"analysis": result.to_dict(), "file": record.to_dict() if record else None,
+                        "intent_label": label, "copied_path": copied_path, "copy_error": error, "sha256": digest})
+    return entries
 
-    Phone batches are deliberately deleted before the next batch is copied.
-    This durable manifest lets :func:`finalize_output` compose the one final
-    report without trying to reopen those already-deleted temporary sources.
-    """
+
+def preserve_staged_matches(job, file_ids, *, store=db):
     if not file_ids:
         return 0
-    output_folder = os.path.abspath(job.output_folder)
-    os.makedirs(output_folder, exist_ok=True)
-    existing = _load_staged_manifest(output_folder)
-    by_key = {_result_key(entry["analysis"]): entry for entry in existing if isinstance(entry, dict) and "analysis" in entry}
+    selected = (r for r in _preferred_results(store.get_results(job.id)) if r.file_id in file_ids)
+    entries = _copy_entries(job, store, selected, lambda: None)
+    return sum(bool(entry["copied_path"]) for entry in entries)
 
-    copied = 0
+
+def _publish(path, content):
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, encoding="utf-8", newline="\n",
+                                     prefix=".publishing-", delete=False) as handle:
+        scratch = Path(handle.name)
+        try:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        except BaseException:
+            handle.close()
+            scratch.unlink(missing_ok=True)
+            raise
+    try:
+        os.replace(scratch, path)
+    finally:
+        scratch.unlink(missing_ok=True)
+
+
+def finalize_output(job, settings, *, store=db, check=lambda: None, publish=None):
+    """Prepare verified copies, then publish the terminal view while the owner holds its lifecycle lock."""
+    if store is not db:
+        committed = store.get_job(job.id)
+        if committed.report_path and Path(committed.report_path).is_file():
+            return committed.report_path
+    folder = Path(job.output_folder)
+    folder.mkdir(parents=True, exist_ok=True)
     verdicts = _preferred_results(store.get_results(job.id))
+    prior = {(x["file_id"], x["intent_id"]): x for x in store.get_exports()} if store is not db else {}
+    entries = []
     for result in verdicts:
-        if result.file_id not in file_ids:
+        if not result.is_match:
             continue
-        if result.relevance_score < _MATCH_THRESHOLD and not result.flagged_interesting:
-            continue
-        key = _result_key(result.to_dict())
-        if key in by_key:
-            continue
-        record = store.get_file(result.file_id)
-        destination_folder = os.path.join(output_folder, _safe_directory_name(_intent_label(result.intent_id)))
-        os.makedirs(destination_folder, exist_ok=True)
-        copied_path, copy_error = _copy_match(record, destination_folder)
-        entry = {
-            "analysis": result.to_dict(),
-            "file": record.to_dict() if record is not None else None,
-            "intent_label": _intent_label(result.intent_id),
-            "copied_path": copied_path,
-            "copy_error": copy_error,
-        }
-        existing.append(entry)
-        by_key[key] = entry
-        copied += 1
-
-    if copied:
-        _save_staged_manifest(output_folder, existing)
-        logger.info("output: preserved %d match(es) from temporary phone staging for job %s", copied, job.id)
-    return copied
-
-
-def finalize_output(job: ScanJob, settings: Settings, *, store=db) -> str:
-    """Copy matched files and write ``REPORT.md`` plus ``results.json``.
-
-    The destination is ``job.output_folder`` (created by Segment 10 as
-    ``{APP_DATA_DIR}/output/{job_id}``).  Every qualifying result is copied
-    into its intent-label directory.  A file matching more than one intent is
-    therefore represented in each relevant folder; source files are never
-    moved or deleted.  Returns the absolute ``REPORT.md`` path.
-
-    Fast results are used until a detailed result exists for the same
-    ``(file_id, intent_id)`` pair, at which point the detailed result is the
-    final verdict.  A verdict matches at relevance >= 0.5 or when
-    ``flagged_interesting`` is true, mirroring Segment 9's candidate threshold.
-    """
-    del settings  # The contract accepts Settings; output location is stored on the job itself.
-
-    output_folder = os.path.abspath(job.output_folder)
-    os.makedirs(output_folder, exist_ok=True)
-
-    verdicts = _preferred_results(store.get_results(job.id))
-    matches = [
-        result
-        for result in verdicts
-        if result.relevance_score >= _MATCH_THRESHOLD or result.flagged_interesting
-    ]
-    matches.sort(key=lambda result: (_intent_label(result.intent_id).casefold(), result.file_id, result.created_at))
-
-    records: dict[str, FileRecord | None] = {}
-    copied_entries: list[dict[str, Any]] = []
-    staged_entries = _load_staged_manifest(output_folder)
-    staged_by_key = {
-        _result_key(entry["analysis"]): entry
-        for entry in staged_entries
-        if isinstance(entry, dict) and isinstance(entry.get("analysis"), dict)
-    }
-    for result in matches:
-        staged = staged_by_key.get(_result_key(result.to_dict()))
-        if staged is not None:
-            copied_entries.append(staged)
-            continue
-        record = records.setdefault(result.file_id, store.get_file(result.file_id))
-        destination_folder = os.path.join(output_folder, _safe_directory_name(_intent_label(result.intent_id)))
-        os.makedirs(destination_folder, exist_ok=True)
-        copied_path, copy_error = _copy_match(record, destination_folder)
-        copied_entries.append(
-            {
-                "analysis": result.to_dict(),
-                "file": record.to_dict() if record is not None else None,
-                "intent_label": _intent_label(result.intent_id),
-                "copied_path": copied_path,
-                "copy_error": copy_error,
-            }
-        )
-
-    machine_report = {
-        "job": job.to_dict(),
-        "generated_at": time.time(),
-        "match_threshold": _MATCH_THRESHOLD,
-        "matches": copied_entries,
-    }
-    results_path = os.path.join(output_folder, "results.json")
-    with open(results_path, "w", encoding="utf-8") as handle:
-        json.dump(machine_report, handle, indent=2, ensure_ascii=False)
-        handle.write("\n")
-
-    report_path = os.path.join(output_folder, "REPORT.md")
-    with open(report_path, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(_render_report(job, copied_entries))
-
-    logger.info("output finalized for job %s: %s", job.id, report_path)
-    return report_path
+        check()
+        previous = prior.get((result.file_id, result.intent_id))
+        if previous and previous["path"] and previous["sha256"] and _has_digest(previous["path"], previous["sha256"]):
+            record = store.get_file(result.file_id)
+            entries.append({"analysis": result.to_dict(), "file": record.to_dict(),
+                            "intent_label": _intent_label(result.intent_id), "copied_path": previous["path"],
+                            "copy_error": None, "sha256": previous["sha256"]})
+        else:
+            entries.extend(_copy_entries(job, store, [result], check))
+    attempts = store.get_attempts() if store is not db else []
+    gaps = [a for a in attempts if a["outcome"] not in {"explicit_negative", "verified_match"} or a["details"].get("truncated")]
+    copy_errors = sum(entry["copy_error"] is not None for entry in entries)
+    job.counts.update(copy_errors=copy_errors, copied=len(entries)-copy_errors, attempt_gaps=len(gaps),
+                      assessed_targets=sum("result_id" in a["details"] for a in attempts))
+    status = "complete_with_gaps" if gaps or copy_errors or job.counts.get("errored") else "done"
+    if attempts and not verdicts and all(a["outcome"] in ("provider_failure", "provider_unavailable") for a in attempts):
+        status = "failed"
+    report = folder / "REPORT.md"
+    final_job = job.model_copy(update={"status": status, "report_path": str(report)})
+    machine = {"job": final_job.to_dict(), "generated_at": time.time(), "matches": entries,
+               "preferred": [r.to_dict() for r in verdicts], "attempts": attempts}
+    markdown = _render_report(final_job, entries)
+    if gaps:
+        markdown += "\n## Coverage gaps\n\n" + "\n".join(
+            f"- Source {a['file_id']}, {a['intent_id'] or 'Custom Search'}, {a['pass_type']}: {a['outcome']}"
+            for a in gaps)
+    def commit_files():
+        _publish(folder / "manifest.json", json.dumps(entries, ensure_ascii=False, indent=2))
+        _publish(folder / "results.json", json.dumps(machine, ensure_ascii=False, indent=2))
+        _publish(report, markdown)
+    if publish:
+        publish(final_job, commit_files)
+    else:
+        check()
+        commit_files()
+    return str(report)
 
 
 def _preferred_results(results: list[AnalysisResult]) -> list[AnalysisResult]:
@@ -151,36 +128,8 @@ def _preferred_results(results: list[AnalysisResult]) -> list[AnalysisResult]:
     return list(selected.values())
 
 
-def _result_key(analysis: AnalysisResult | dict[str, Any]) -> str:
-    if isinstance(analysis, AnalysisResult):
-        return f"{analysis.file_id}::{analysis.intent_id!r}"
-    return f"{analysis.get('file_id')}::{analysis.get('intent_id')!r}"
-
-
-def _load_staged_manifest(output_folder: str) -> list[dict[str, Any]]:
-    path = os.path.join(output_folder, _STAGED_MATCH_MANIFEST)
-    try:
-        with open(path, "r", encoding="utf-8") as handle:
-            data = json.load(handle)
-        return data if isinstance(data, list) else []
-    except FileNotFoundError:
-        return []
-    except (OSError, json.JSONDecodeError) as exc:
-        logger.warning("output: could not read temporary-match manifest %s: %s", path, exc)
-        return []
-
-
-def _save_staged_manifest(output_folder: str, entries: list[dict[str, Any]]) -> None:
-    path = os.path.join(output_folder, _STAGED_MATCH_MANIFEST)
-    temporary_path = f"{path}.tmp"
-    with open(temporary_path, "w", encoding="utf-8") as handle:
-        json.dump(entries, handle, indent=2, ensure_ascii=False)
-        handle.write("\n")
-    os.replace(temporary_path, path)
-
-
-def _result_rank(result: AnalysisResult) -> tuple[int, float]:
-    return (1 if result.pass_type == "detailed" else 0, result.created_at)
+def _result_rank(result: AnalysisResult) -> tuple[int, float, str]:
+    return (1 if result.pass_type == "detailed" else 0, result.created_at, result.id)
 
 
 def _intent_label(intent_id: str | None) -> str:
@@ -198,36 +147,53 @@ def _safe_directory_name(label: str) -> str:
     return name
 
 
-def _copy_match(record: FileRecord | None, destination_folder: str) -> tuple[str | None, str | None]:
-    if record is None:
-        return None, "file record is unavailable"
-    if not os.path.isfile(record.path):
-        message = "source file is no longer available"
-        logger.warning("output: %s for %s", message, record.display_path)
-        return None, message
-
-    filename = os.path.basename(record.path) or record.id
-    destination = _deduplicated_destination(destination_folder, filename)
+def _has_digest(path, expected):
     try:
-        shutil.copy2(record.path, destination)
+        candidate = Path(path)
+        if candidate.absolute() != candidate.resolve():
+            return False
+        with open(path, "rb") as handle:
+            return hashlib.file_digest(handle, "sha256").hexdigest() == expected
+    except OSError:
+        return False
+
+
+def _copy_match(record, destination_folder, check=lambda: None):
+    if not record or not record.observed_sha256:
+        return None, "analyzed revision has no verified full digest"
+    name = _safe_directory_name(os.path.basename(record.display_path))[:96]
+    destination = Path(destination_folder) / (record.id[:24] + "-" + name)
+    expected = record.observed_sha256
+    scratch = None
+    try:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if destination.exists():
+            if _has_digest(destination, expected):
+                return str(destination), None
+            return None, "existing output differs from analyzed revision"
+        source_path = Path(record.path)
+        if source_path.absolute() != source_path.resolve() or not source_path.is_file():
+            return None, "source path is no longer a regular in-scope file"
+        digest = hashlib.sha256()
+        with open(record.path, "rb") as source, tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as target:
+            scratch = Path(target.name)
+            size = 0
+            while chunk := source.read(65536):
+                check()
+                size += len(chunk)
+                if size > record.size_bytes:
+                    return None, "source grew since analysis"
+                target.write(chunk)
+                digest.update(chunk)
+        if digest.hexdigest() != expected or not _has_digest(scratch, expected):
+            return None, "source or copied bytes differ from analyzed revision"
+        os.replace(scratch, destination)
+        return str(destination), None
     except OSError as exc:
-        message = f"copy failed: {exc}"
-        logger.warning("output: could not copy %s: %s", record.display_path, exc)
-        return None, message
-    return destination, None
-
-
-def _deduplicated_destination(folder: str, filename: str) -> str:
-    candidate = os.path.join(folder, filename)
-    if not os.path.exists(candidate):
-        return candidate
-    stem, suffix = os.path.splitext(filename)
-    counter = 2
-    while True:
-        candidate = os.path.join(folder, f"{stem} ({counter}){suffix}")
-        if not os.path.exists(candidate):
-            return candidate
-        counter += 1
+        return None, "copy unavailable (" + type(exc).__name__ + ")"
+    finally:
+        if scratch is not None:
+            scratch.unlink(missing_ok=True)
 
 
 def _render_report(job: ScanJob, entries: list[dict[str, Any]]) -> str:
@@ -249,6 +215,8 @@ def _render_report(job: ScanJob, entries: list[dict[str, Any]]) -> str:
         "",
         "## Summary",
         "",
+        f"- Status: {job.status}",
+        f"- Copy errors: {job.counts.get('copy_errors', 0)}",
         f"- Files discovered: {job.counts.get('total', 0)}",
         f"- Files examined: {job.counts.get('scanned', 0)}",
         f"- Matched files: {len(unique_files)}",

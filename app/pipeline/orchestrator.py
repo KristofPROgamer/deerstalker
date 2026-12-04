@@ -18,7 +18,7 @@ import os
 import threading
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from contextlib import ExitStack
 from dataclasses import dataclass, field, replace
 
@@ -29,11 +29,12 @@ from app.models import AnalysisResult, FileRecord, ScanJob
 from app.output import finalize_output, preserve_staged_matches
 from app.pipeline.detailed_pass import run_detailed_pass, select_candidates
 from app.pipeline.fast_pass import run_fast_pass
+from app.destinations import Destination, case_policy
 from app.pipeline.worker_pool import MultiProviderClient, build_client
 
 
 _MATCH_THRESHOLD = 0.5
-_TERMINAL_STATUSES = {"done", "cancelled", "error"}
+_TERMINAL_STATUSES = {"done", "cancelled", "error", "interrupted", "complete_with_gaps", "failed"}
 
 
 class _JobCancelled(Exception):
@@ -45,6 +46,9 @@ class _LiveJob:
     """Non-persistent details for a job currently owned by this process."""
 
     cancel_event: threading.Event = field(default_factory=threading.Event)
+    offline: threading.Event = field(default_factory=threading.Event)
+    completed_sources: set[str] = field(default_factory=set)
+    archive_budget: archives.ExtractionBudget | None = None
     current_file: str | None = None
     thread: threading.Thread | None = None
 
@@ -87,6 +91,9 @@ class Orchestrator:
         intent_ids: list[str],
         custom_query: str | None,
         settings: Settings,
+        destination: Destination = "local",
+        coverage_mode: str = "bounded",
+        *, restart_of: str | None = None,
     ) -> ScanJob:
         """Create a durable job and begin its pipeline in a background thread.
 
@@ -94,6 +101,9 @@ class Orchestrator:
         returned status is normally ``"pending"``; callers should use
         :meth:`get_progress` for subsequent state.
         """
+        settings = replace(settings, google_api_keys=list(settings.google_api_keys),
+                           ollama_cloud_api_keys=list(settings.ollama_cloud_api_keys))
+        policy = case_policy(settings, destination)
         normalized_roots = self._normalize_roots(roots)
         normalized_intents = self._dedupe_strings(intent_ids)
         normalized_query = custom_query.strip() if isinstance(custom_query, str) and custom_query.strip() else None
@@ -102,6 +112,9 @@ class Orchestrator:
         job = ScanJob(
             id=job_id,
             roots=normalized_roots,
+            coverage_mode=coverage_mode,
+            restart_of=restart_of,
+            destination_policy=policy.to_dict(),
             intent_ids=normalized_intents,
             custom_query=normalized_query,
             status="pending",
@@ -112,11 +125,9 @@ class Orchestrator:
         )
 
         store = self.store_for_settings(settings).for_case(job.id)
-        store.create_job(job)
-        with self._lock:
-            self._case_stores[job.id] = store
-
-        live = _LiveJob()
+        exclusions = self._completed_sources(restart_of) if restart_of else set()
+        live = _LiveJob(completed_sources=exclusions,
+                        archive_budget=archives.ExtractionBudget(settings.max_archive_total_mb * 1024**2))
         thread = threading.Thread(
             target=self._run_job,
             args=(job, settings, live),
@@ -124,19 +135,66 @@ class Orchestrator:
             name=f"deerstalker-scan-{job_id[:8]}",
         )
         live.thread = thread
+        receipt = job.model_copy(deep=True)
         with self._lock:
+            store.create_job(job)
+            self._case_stores[job.id] = store
             self._jobs[job_id] = live
-        thread.start()
-        return job
+            thread.start()
+        return receipt
+
+    def _completed_sources(self, job_id):
+        """Only skip occurrences with a final, fully examined outcome for every lead."""
+        case = self.store_for(job_id)
+        prior = case.get_job(job_id)
+        if prior.status not in {"interrupted", "cancelled", "error", "failed", "complete_with_gaps"}:
+            raise ValueError("This case has no restartable terminal state")
+        leads = set(prior.intent_ids)
+        if prior.custom_query:
+            leads.add(None)
+        attempts = {(a["file_id"], a["intent_id"], a["pass_type"]): a for a in case.get_attempts()}
+        exports = {(x["file_id"], x["intent_id"]): x for x in case.get_exports()}
+        results = {(r.file_id, r.intent_id, r.pass_type): r for r in case.get_results(job_id)}
+
+        def finished(fid, lead):
+            fast = results.get((fid, lead, "fast"))
+            if not fast:
+                return False
+            deepen = fast.relevance_score >= 0.5 or fast.flagged_interesting or (
+                prior.coverage_mode == "deeper" and fast.input_partial)
+            stage = "detailed" if deepen else "fast"
+            result = results.get((fid, lead, stage))
+            attempt = attempts.get((fid, lead, stage), {})
+            if not result or attempt.get("outcome") not in {"explicit_negative", "verified_match"}:
+                return False
+            if attempt.get("details", {}).get("truncated"):
+                return False
+            return not result.is_match or bool(exports.get((fid, lead), {}).get("sha256"))
+
+        return {r.id for r in case.get_files_for_job(job_id) if leads and all(finished(r.id, lead) for lead in leads)}
+
+    def restart(self, job_id, settings):
+        old = self.store_for(job_id).get_job(job_id)
+        if old is None:
+            raise KeyError(job_id)
+        destination = old.destination_policy.get("destination", "local")
+        if old.destination_policy and case_policy(settings, destination).to_dict() != old.destination_policy:
+            raise ValueError("Destination or model changed. Review the current settings in New investigation.")
+        return self.start_job(old.roots, old.intent_ids, old.custom_query, settings, destination,
+                              old.coverage_mode, restart_of=job_id)
+
+    def shutdown(self):
+        """Drain active workers before the desktop releases its exclusive store lock."""
+        with self._lock:
+            active = [(key, live.thread) for key, live in self._jobs.items() if live.thread is not None]
+        for key, thread in active:
+            self.cancel(key)
+        for key, thread in active:
+            if thread is not threading.current_thread():
+                thread.join()
 
     def get_progress(self, job_id: str) -> dict:
-        """Return a JSON-ready snapshot for the progress UI.
-
-        Raises ``KeyError`` for an unknown job.  Persisted jobs remain
-        observable after an application restart; their ephemeral
-        ``current_file``/``cancel_requested`` values then default to ``None``
-        and ``False`` respectively.
-        """
+        """Return durable progress plus the active item's label when available."""
         job = self.store_for(job_id).get_job(job_id)
         if job is None:
             raise KeyError(job_id)
@@ -151,50 +209,30 @@ class Orchestrator:
             "current_file": current_file,
             "output_folder": job.output_folder,
             "report_path": job.report_path,
-            "cancel_requested": cancel_requested,
+            "cancel_requested": job.status == "cancel_requested" or cancel_requested,
+            "discovery_complete": bool(job.counts.get("discovery_complete")),
         }
 
     def cancel(self, job_id: str) -> None:
-        """Request cancellation; the running pipeline stops between files.
-
-        Cancellation is idempotent.  A completed or failed job is left as-is;
-        a running job immediately becomes observable as ``"cancelled"`` while
-        its in-flight file is allowed to return before the worker exits.
-        """
+        """Persist the cancellation request and let the owner settle in-flight work."""
         with self._lock:
             job = self.store_for(job_id).get_job(job_id)
             if job is None:
                 raise KeyError(job_id)
-            if job.status in _TERMINAL_STATUSES:
+            if job.status in _TERMINAL_STATUSES or job.status == "cancel_requested":
                 return
             live = self._jobs.setdefault(job_id, _LiveJob())
             live.cancel_event.set()
-            job.status = "cancelled"
+            job.status = "cancel_requested"
             self.store_for(job.id).update_job(job)
 
     # ------------------------------------------------------------------
     # Worker-pool resolution (PLAN_v1_5.md §7 Segment 22)
     # ------------------------------------------------------------------
 
-    def _resolve_effective_client(self, settings: Settings) -> tuple[object | None, Settings]:
-        """Resolve the client and concurrency-adjusted ``Settings`` both pass
-        engines should use for this job. Called once per job (not once per
-        chunk/batch) so the resulting pool -- when one is built -- is the
-        single shared object Segment 21's own design assumes, per this
-        plan's exact resolution order:
-
-        An injected test client (``self._client``) always wins, matching
-        every pre-Segment-22 call site's existing behavior. Otherwise
-        ``worker_pool.build_client(settings)`` is used -- a real
-        ``MultiProviderClient`` when at least one Ollama Cloud/Gemini key is
-        configured, or ``None`` (today's single-local-Ollama default) when
-        none are, so nobody who hasn't configured ``api_keys.py`` sees any
-        behavior change. ``effective_concurrency`` mirrors the pool's real
-        post-cap slot count only when the pool is actually active;
-        otherwise it stays exactly ``settings.ollama_max_concurrency``,
-        unchanged from pre-v1.5.
-        """
-        effective_client = self._client if self._client is not None else build_client(settings)
+    def _resolve_effective_client(self, settings: Settings, destination: Destination = "local") -> tuple[object, Settings]:
+        """Build a provider restricted to the immutable recipient selected at admission."""
+        effective_client = self._client if self._client is not None else build_client(settings, destination)
         effective_concurrency = (
             effective_client.slot_count
             if isinstance(effective_client, MultiProviderClient)
@@ -211,12 +249,13 @@ class Orchestrator:
         """Run scan -> fast -> detailed -> output, persisting each transition."""
         try:
             self._set_status(job, live, "scanning")
-            effective_client, effective_settings = self._resolve_effective_client(settings)
+            effective_client, effective_settings = self._resolve_effective_client(settings, job.destination_policy["destination"])
+            if isinstance(effective_client, MultiProviderClient):
+                effective_client.cancelled = live.cancel_event
 
             if any(portable_devices.is_portable_root(root) for root in job.roots):
                 self._run_portable_batched_job(job, effective_settings, live, effective_client)
                 self._set_current_file(job.id, live, None)
-                self._set_status(job, live, "done")
                 logger.info("scan job %s completed", job.id)
                 return
 
@@ -235,50 +274,10 @@ class Orchestrator:
                 }
                 self._persist(job, live)
 
-                self._set_status(job, live, "fast_pass")
-                for chunk in self._chunk_records(records, effective_settings.ollama_max_concurrency):
-                    self._raise_if_cancelled(live)
-                    self._set_current_file(job.id, live, self._chunk_display(chunk))
-                    run_fast_pass(
-                        job,
-                        chunk,
-                        effective_settings,
-                        lambda updated, result: self._on_fast_progress(job, live, updated, result),
-                        client=effective_client,
-                        store=self.store_for(job.id),
-                    )
-                    self._raise_if_cancelled(live)
-
-                self._set_current_file(job.id, live, None)
-                self._set_status(job, live, "detailed_pass")
-                candidates = select_candidates(job.id, threshold=_MATCH_THRESHOLD, store=self.store_for(job.id))
-                for chunk in self._chunk_records(candidates, effective_settings.ollama_max_concurrency):
-                    self._raise_if_cancelled(live)
-                    self._set_current_file(job.id, live, self._chunk_display(chunk))
-                    run_detailed_pass(
-                        job,
-                        chunk,
-                        effective_settings,
-                        lambda updated, result: self._on_detailed_progress(job, live, updated, result),
-                        client=effective_client,
-                        store=self.store_for(job.id),
-                        threshold=_MATCH_THRESHOLD,
-                    )
-                    self._raise_if_cancelled(live)
-
-                self._set_current_file(job.id, live, None)
-                self._refresh_match_count(job)
-                self._persist(job, live)
-
-                # finalize_output copies archive-derived files before
-                # ExitStack removes their temporary extraction directories.
-                self._raise_if_cancelled(live)
-                report_path = finalize_output(job, settings, store=self.store_for(job.id))
-                self._raise_if_cancelled(live)
-                job.report_path = report_path
-
+                job.counts["discovery_complete"] = 1
+                self._analyze_batch(job, effective_settings, live, records, client=effective_client)
+                self._export(job, settings, live)
             self._set_current_file(job.id, live, None)
-            self._set_status(job, live, "done")
             logger.info("scan job %s completed", job.id)
         except _JobCancelled:
             self._set_current_file(job.id, live, None)
@@ -296,12 +295,8 @@ class Orchestrator:
                 job.counts["errored"] += 1
                 self._persist(job, live, allow_cancelled=True)
         finally:
-            # Keep the compact live state for API progress while the process is
-            # alive, but discard the Thread reference once it is no longer live.
             with self._lock:
-                tracked = self._jobs.get(job.id)
-                if tracked is live:
-                    live.thread = None
+                self._jobs.pop(job.id, None)
 
     def _discover_files(
         self,
@@ -325,7 +320,7 @@ class Orchestrator:
         """
         to_analyze: list[FileRecord] = []
         errors: list[FileRecord] = []
-        seen_ids: set[str] = set()
+        seen_ids: set[str] = set(live.completed_sources)
         discovered = 0
         _PERSIST_EVERY = 25
 
@@ -368,7 +363,7 @@ class Orchestrator:
         the right object for the ordinary scanner/staging calls below, not
         just the pass-engine calls inside ``_analyze_batch``.
         """
-        seen_ids: set[str] = set()
+        seen_ids: set[str] = set(live.completed_sources)
         with ExitStack() as regular_contexts:
             for root in (item for item in job.roots if not portable_devices.is_portable_root(item)):
                 records, errors = self._prepare_source_records(
@@ -382,6 +377,9 @@ class Orchestrator:
 
                 def on_stage_progress(event: str, display_path: str, batch_bytes: int, batch_limit: int) -> None:
                     self._raise_if_cancelled(live)
+                    job.counts["portable_" + event] = job.counts.get("portable_" + event, 0) + 1
+                    if event != "indexed":
+                        self._persist(job, live)
                     if event == "indexed":
                         counts = self._complete_counts(job.counts)
                         counts["total"] += 1
@@ -441,7 +439,30 @@ class Orchestrator:
             self._refresh_match_count(job)
             self._persist(job, live)
             self._raise_if_cancelled(live)
-            job.report_path = finalize_output(job, settings, store=self.store_for(job.id))
+            job.counts["discovery_complete"] = 1
+            self._export(job, settings, live)
+
+    def _export(self, job, settings, live):
+        saved = self.store_for(job.id).get_job(job.id)
+        for key in ("matched", "scanned", "errored", "source_errors", "observed_sources"):
+            if key in saved.counts:
+                job.counts[key] = saved.counts[key]
+        job.counts["total"] = max(job.counts["total"], saved.counts["total"])
+        self._set_status(job, live, "exporting")
+        store = self.store_for(job.id)
+        def publish(final_job, publish_files):
+            with self._lock:
+                self._raise_if_cancelled(live)
+                publish_files()
+                store.update_job(final_job)
+        finalize_output(job, settings, store=store, check=lambda: self._raise_if_cancelled(live), publish=publish)
+
+    def _record_discovery_gap(self, job, record):
+        store = self.store_for(job.id)
+        leads = job.intent_ids + ([None] if job.custom_query else [])
+        for lead in leads:
+            store.record_attempt(record.id, lead, "fast", "unreadable",
+                                 {"reason": record.error_message or "source unavailable", "dispatched": False})
 
     def _prepare_source_records(
         self,
@@ -473,10 +494,11 @@ class Orchestrator:
             seen_ids.add(record.id)
             self.store_for(job.id).upsert_file(record)
             if record.status == "error":
+                self._record_discovery_gap(job, record)
                 errors.append(record)
                 continue
             if archives.is_archive(record.path):
-                contents = archive_contexts.enter_context(archives.extract_archive(record, settings))
+                contents = archive_contexts.enter_context(archives.extract_archive(record, settings, budget=live.archive_budget))
                 if contents:
                     record.status = "skipped"
                     record.error_message = f"archive expanded into {len(contents)} file(s)"
@@ -487,6 +509,7 @@ class Orchestrator:
                         seen_ids.add(inner.id)
                         self.store_for(job.id).upsert_file(inner)
                         if inner.status == "error":
+                            self._record_discovery_gap(job, inner)
                             errors.append(inner)
                         else:
                             to_analyze.append(inner)
@@ -531,33 +554,15 @@ class Orchestrator:
         if not records:
             return
         self._set_status(job, live, "fast_pass")
-        for chunk in self._chunk_records(records, settings.ollama_max_concurrency):
-            self._raise_if_cancelled(live)
-            self._set_current_file(job.id, live, self._chunk_display(chunk))
-            run_fast_pass(
-                job,
-                chunk,
-                settings,
-                lambda updated, result: self._on_fast_progress(job, live, updated, result),
-                client=client,
-                store=self.store_for(job.id),
-            )
-        self._set_current_file(job.id, live, None)
+        store = self.store_for(job.id)
+        self._set_current_file(job.id, live, self._chunk_display(records))
+        run_fast_pass(job, records, settings, lambda source, result: self._on_fast_progress(job, live, source, result),
+                      client=client, store=store, cancelled=live.cancel_event, offline=live.offline)
         self._set_status(job, live, "detailed_pass")
-        record_ids = {record.id for record in records}
-        candidates = select_candidates(job.id, threshold=_MATCH_THRESHOLD, store=self.store_for(job.id), file_ids=record_ids)
-        for chunk in self._chunk_records(candidates, settings.ollama_max_concurrency):
-            self._raise_if_cancelled(live)
-            self._set_current_file(job.id, live, self._chunk_display(chunk))
-            run_detailed_pass(
-                job,
-                chunk,
-                settings,
-                lambda updated, result: self._on_detailed_progress(job, live, updated, result),
-                client=client,
-                store=self.store_for(job.id),
-                threshold=_MATCH_THRESHOLD,
-            )
+        candidates = select_candidates(job.id, threshold=_MATCH_THRESHOLD, store=store,
+                                       file_ids={r.id for r in records}, deepen_partial=job.coverage_mode == "deeper")
+        run_detailed_pass(job, candidates, settings, lambda source, result: self._on_detailed_progress(job, live, source, result),
+                          client=client, store=store, cancelled=live.cancel_event, offline=live.offline)
         self._set_current_file(job.id, live, None)
 
     # ------------------------------------------------------------------
@@ -571,26 +576,7 @@ class Orchestrator:
         record: FileRecord,
         _result: AnalysisResult | None,
     ) -> None:
-        if live.cancel_event.is_set():
-            return
-        # Segment 22 note: before this segment every chunk was a single
-        # record, so `run_fast_pass`'s internal `ThreadPoolExecutor` never
-        # had more than one task and this callback was always effectively
-        # serial. With real multi-file chunks, several worker threads now
-        # call this concurrently -- the counts read-modify-write below is
-        # not atomic on its own, so it must be locked or a concurrent
-        # `scanned`/`errored` increment can be silently lost (last writer
-        # wins on the whole `job.counts` dict). `self._lock` is an
-        # `RLock`, so nesting into `_persist`'s own `with self._lock:` is
-        # safe.
-        with self._lock:
-            counts = self._complete_counts(job.counts)
-            counts["scanned"] = min(counts["total"], counts["scanned"] + 1)
-            if record.status == "error":
-                counts["errored"] += 1
-            job.counts = counts
-            self._refresh_match_count(job)
-            self._persist(job, live)
+        self._set_current_file(job.id, live, record.display_path)
 
     def _on_detailed_progress(
         self,
@@ -599,29 +585,13 @@ class Orchestrator:
         record: FileRecord,
         _result: AnalysisResult | None,
     ) -> None:
-        if live.cancel_event.is_set():
-            return
-        # ``scanned`` counts files through their first-pass examination, not a
-        # second examination.  A detailed error is only counted if it was not
-        # already an error from fast pass. Same concurrency note as
-        # ``_on_fast_progress`` above -- locked for the same reason.
-        with self._lock:
-            counts = self._complete_counts(job.counts)
-            if record.status == "error":
-                counts["errored"] += 1
-            job.counts = counts
-            self._refresh_match_count(job)
-            self._persist(job, live)
+        self._set_current_file(job.id, live, record.display_path)
 
     def _refresh_match_count(self, job: ScanJob) -> None:
         """Use the latest result for each (file, intent) pair as the verdict."""
         counts = self._complete_counts(job.counts)
         counts["matched"] = self.store_for(job.id).matched_count()
         job.counts = counts
-
-    @staticmethod
-    def _result_rank(result: AnalysisResult) -> tuple[int, float]:
-        return (1 if result.pass_type == "detailed" else 0, result.created_at)
 
     def _set_status(self, job: ScanJob, live: _LiveJob, status: str) -> None:
         self._raise_if_cancelled(live)
@@ -638,31 +608,9 @@ class Orchestrator:
         if live.cancel_event.is_set() and not allow_cancelled:
             raise _JobCancelled()
         with self._lock:
-            persisted = self.store_for(job.id).get_job(job.id)
-            if persisted is not None and persisted.status == "cancelled" and not allow_cancelled:
-                live.cancel_event.set()
+            if live.cancel_event.is_set() and not allow_cancelled:
                 raise _JobCancelled()
             self.store_for(job.id).update_job(job)
-
-    @staticmethod
-    def _chunk_records(records: list[FileRecord], size: int) -> list[list[FileRecord]]:
-        """Split ``records`` into groups of ``size`` -- one
-        ``run_fast_pass``/``run_detailed_pass`` call per chunk, so that
-        call's own internal ``ThreadPoolExecutor(max_workers=
-        settings.ollama_max_concurrency)`` finally has more than one file to
-        parallelize at once (PLAN_v1_5.md §1/§7 Segment 22) instead of the
-        single-element lists every call site used before this segment.
-
-        ``size`` is floored to 1 here purely as a defensive guard against a
-        zero/negative value breaking this slicing (``range(..., 0)`` raises
-        ``ValueError``) -- it is not a hardcoded worker/slot count and does
-        not affect ``effective_concurrency``'s own value; a misconfigured
-        ``OLLAMA_MAX_CONCURRENCY`` of 0 already breaks the pass engines'
-        own ``ThreadPoolExecutor`` construction independently of this
-        segment's change.
-        """
-        step = max(1, size)
-        return [records[i : i + step] for i in range(0, len(records), step)]
 
     @staticmethod
     def _chunk_display(chunk: list[FileRecord]) -> str:
@@ -685,6 +633,7 @@ class Orchestrator:
     @staticmethod
     def _complete_counts(counts: dict) -> dict:
         return {
+            **counts,
             "total": int(counts.get("total", 0)),
             "scanned": int(counts.get("scanned", 0)),
             "matched": int(counts.get("matched", 0)),

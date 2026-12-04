@@ -198,46 +198,66 @@ def _supplementary_mount_points() -> list[dict]:
 
 
 def walk(root: str, settings: Settings) -> Iterator[FileRecord]:
-    """Recursively walk `root`, yielding one `FileRecord` per file found.
+    """Yield files inside the selected root, plus observations of unreadable subtrees."""
+    from pathlib import Path
+    root = Path(root).absolute()
+    owned = [Path(settings.app_data_dir).resolve()]
+    if settings.portable_stage_dir:
+        owned.append(Path(settings.portable_stage_dir).expanduser().resolve())
 
-    `settings` is accepted for interface symmetry with the rest of the
-    pipeline and future extensibility (e.g. skip patterns); this segment
-    doesn't currently branch on any of its fields — size/depth limits are
-    Segments 4-6's concern (archives, content extraction), not the walk
-    itself.
+    def excluded(path):
+        resolved = path.resolve()
+        return any(resolved.is_relative_to(directory) for directory in owned)
 
-    Behavior:
-      - `os.walk(followlinks=False)`: symlinked directories are listed
-        but never descended into (avoids infinite loops from a
-        self-referential symlink). Symlinked *files* are walked and
-        `stat()`'d like any other file.
-      - A directory Python can't even list (`PermissionError`, or similar
-        `OSError`) is logged and skipped — there's no filename to build a
-        `FileRecord` around, so nothing is yielded for it; the walk
-        continues with the rest of the tree.
-      - A file that's listed but can't be `stat()`'d (permission denied on
-        the file itself, or a broken symlink) still gets a `FileRecord`,
-        with `status="error"` and `error_message` explaining why, so it
-        doesn't just silently vanish from the caller's view of "what's
-        under this root."
-      - No content is read, which is what makes this safe for cloud-
-        placeholder files (OneDrive/iCloud/Dropbox "online-only" entries)
-        — local metadata (name/size/mtime) is available for a placeholder
-        without triggering a download; reading its actual bytes (later
-        segments' job) is what would hang. On Windows, a best-effort check
-        of the placeholder file-attribute bits logs a note when one is
-        spotted, purely so it's visible rather than silently
-        indistinguishable from a fully-synced file — see PROJECT_STATE.md,
-        this isn't modeled as a `FileRecord` field.
-    """
-    root = os.path.abspath(root)
+    def is_link(path):
+        info = path.lstat()
+        return path.is_symlink() or bool(getattr(info, "st_file_attributes", 0) & 0x400)
 
-    def _on_walk_error(exc: OSError) -> None:
-        logger.warning("skipping directory (cannot list): %s (%s)", exc.filename or root, exc)
+    def gap(path, reason):
+        return FileRecord(id=_stable_file_id(str(path)), path=str(path), display_path=str(path),
+                          ext="", source_archive_id=None, size_bytes=0, mime_type=None,
+                          mtime=0, is_from_archive=False, status="error", error_message=reason)
 
-    for dirpath, dirnames, filenames in os.walk(root, topdown=True, onerror=_on_walk_error, followlinks=False):
-        for filename in filenames:
-            yield _build_file_record(dirpath, filename)
+    try:
+        # A selected link or a link in its ancestors would expand scope implicitly.
+        if any(is_link(part) for part in (root, *root.parents)):
+            yield gap(root, "selected root crosses a link boundary")
+            return
+        if excluded(root):
+            yield gap(root, "selected root contains application-owned state")
+            return
+    except OSError:
+        yield gap(root, "selected root unavailable; subtree size unknown")
+        return
+
+    errors = []
+    def on_error(exc):
+        errors.append(gap(exc.filename or root, "directory unavailable; subtree size unknown"))
+
+    for dirpath, dirnames, filenames in os.walk(root, topdown=True, onerror=on_error, followlinks=False):
+        for name in list(dirnames):
+            path = Path(dirpath, name)
+            try:
+                if is_link(path) or excluded(path):
+                    dirnames.remove(name)
+            except OSError:
+                dirnames.remove(name)
+                yield gap(path, "directory unavailable; subtree size unknown")
+        for name in filenames:
+            path = Path(dirpath, name)
+            try:
+                if is_link(path) or excluded(path):
+                    continue
+                if not path.is_file():
+                    yield gap(path, "unsupported filesystem object")
+                    continue
+            except OSError:
+                yield gap(path, "source unavailable")
+                continue
+            yield _build_file_record(dirpath, name)
+        yield from errors
+        errors.clear()
+    yield from errors
 
 
 def _build_file_record(dirpath: str, filename: str) -> FileRecord:

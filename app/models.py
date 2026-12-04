@@ -100,18 +100,34 @@ class AnalysisResult(DeerstalkerModel):
     summary: str
     reasoning: str
     flagged_interesting: bool
+    affirmative: bool | None = None
+    relation: str | None = None
+    locator: dict = Field(default_factory=dict)
+    input_partial: bool = False
+    provider: str | None = None
+    model_digest: str | None = None
     model_used: str
     created_at: float
+
+
+    @property
+    def is_match(self) -> bool:
+        if self.affirmative is None:
+            return self.relevance_score >= 0.5 or self.flagged_interesting
+        return self.affirmative
 
 
 class ScanJob(DeerstalkerModel):
     """One end-to-end scan run."""
 
     id: str
+    restart_of: str | None = None
+    coverage_mode: Literal["bounded", "deeper"] = "bounded"
+    destination_policy: dict[str, str] = Field(default_factory=dict)  # legacy cases have unknown routing
     roots: list[str]
     intent_ids: list[str]
     custom_query: str | None
-    status: Literal["pending", "scanning", "fast_pass", "detailed_pass", "done", "cancelled", "error"]
+    status: Literal["pending", "scanning", "fast_pass", "detailed_pass", "done", "cancelled", "error", "cancel_requested", "interrupted", "complete_with_gaps", "exporting", "failed"]
     counts: dict = Field(default_factory=dict)  # total, scanned, matched, errored
     output_folder: str
     report_path: str | None
