@@ -247,7 +247,9 @@ class Orchestrator:
 
     def _run_job(self, job: ScanJob, settings: Settings, live: _LiveJob) -> None:
         """Run scan -> fast -> detailed -> output, persisting each transition."""
+        resources = ExitStack()
         try:
+            resources.enter_context(self.store_for(job.id).analysis_workspace(settings))
             self._set_status(job, live, "scanning")
             effective_client, effective_settings = self._resolve_effective_client(settings, job.destination_policy["destination"])
             if isinstance(effective_client, MultiProviderClient):
@@ -296,8 +298,11 @@ class Orchestrator:
                 job.counts["errored"] += 1
                 self._persist(job, live, allow_cancelled=True)
         finally:
-            with self._lock:
-                self._jobs.pop(job.id, None)
+            try:
+                resources.close()
+            finally:
+                with self._lock:
+                    self._jobs.pop(job.id, None)
 
     def _discover_files(
         self,

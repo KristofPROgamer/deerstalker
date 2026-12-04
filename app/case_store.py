@@ -7,7 +7,7 @@ import os
 import sqlite3
 import stat
 import uuid
-from contextlib import contextmanager, closing
+from contextlib import contextmanager, closing, nullcontext
 from pathlib import Path
 
 from app import scratch
@@ -216,6 +216,7 @@ class CaseStore:
     def __init__(self, store, job_id):
         self.store = store
         self.id = job_id
+        self._snapshot_root: Path | None = None
 
     def _check(self, job_id):
         if job_id != self.id:
@@ -451,21 +452,48 @@ class CaseStore:
                 "SELECT * FROM exports WHERE case_id=? ORDER BY seq", (self.id,))]
 
 
+    @contextmanager
+    def analysis_workspace(self, settings):
+        """One crash-recoverable scratch lease shared by the workers of this case."""
+        parent = self.store.path.parent / "tmp" / "analysis"
+        with scratch.directory(settings, parent, "analysis") as root:
+            self._snapshot_root = root
+            try:
+                yield root
+            finally:
+                self._snapshot_root = None
+
+    @contextmanager
+    def _snapshot(self, settings, suffix):
+        # Standalone extraction receives the same guarantees as an orchestrated pass.
+        scope = (nullcontext(self._snapshot_root) if self._snapshot_root is not None
+                 else scratch.directory(settings, self.store.path.parent / "tmp" / "analysis", "analysis"))
+        with scope as root:
+            snapshot = root / (uuid.uuid4().hex + suffix)
+            try:
+                yield snapshot
+            finally:
+                snapshot.unlink(missing_ok=True)
+
     def extract(self, record, settings, detail_level, extractor):
         """Hash and analyze the same private snapshot, with bounded scratch and chunk reads."""
-        scratch_parent = self.store.path.parent / "tmp" / "analysis"
         budget = settings.max_archive_total_mb * 1024 * 1024
         try:
             if record.size_bytes > budget:
                 raise ValueError("Source exceeds the configured snapshot byte limit")
-            with scratch.directory(settings, scratch_parent, "analysis") as root:
-                snapshot = Path(root) / ("source" + Path(record.path).suffix)
+            source_path = Path(record.path)
+            link_stat = source_path.lstat()
+            blocked_attributes = 0x400 | 0x1000 | 0x40000 | 0x400000
+            if (not stat.S_ISREG(link_stat.st_mode) or source_path.resolve() != source_path.absolute()
+                    or getattr(link_stat, "st_file_attributes", 0) & blocked_attributes):
+                raise ValueError("Source became a link, offline placeholder or unsupported object")
+            with self._snapshot(settings, source_path.suffix) as snapshot:
                 digest = hashlib.sha256()
                 count = 0
-                if Path(record.path).is_symlink():
-                    raise ValueError("Source was replaced with a link")
                 with open(record.path, "rb") as src, snapshot.open("xb") as dst:
                     before = os.fstat(src.fileno())
+                    if not os.path.samestat(link_stat, before) or getattr(before, "st_file_attributes", 0) & blocked_attributes:
+                        raise ValueError("Source changed during open")
                     if before.st_mtime != record.mtime:
                         raise ValueError("Source modification time changed since discovery")
                     if not stat.S_ISREG(before.st_mode) or before.st_size != record.size_bytes:
