@@ -226,6 +226,22 @@
       select.add(new Option(t,v));
     select.value=state.filter||"all"; filterLabel.append(select);
     form.append(label,filterLabel);
+    const makeFilter=(title, options, current)=>{
+      const wrapper=el("label",title), control=el("select");
+      for(const [value,text] of options) control.add(new Option(text,value));
+      control.value=current || "all";
+      wrapper.append(control);
+      form.append(wrapper);
+      control.addEventListener("change",changed);
+      return control;
+    };
+    const lead=makeFilter("Lead",[["all","All leads"]],null);
+    const depth=makeFilter("Pass",[["all","Both passes"],["fast","Fast"],["detailed","Detailed"]],state.depth);
+    const outcome=makeFilter("Outcome",[["all","All outcomes"],["verified_match","Verified match"],
+      ["explicit_negative","Explicit negative"],["partial","Partial input"],
+      ["unsupported","Unsupported"],["unreadable","Unreadable"],["provider_unavailable","Provider unavailable"],
+      ["provider_failure","Provider failure"],["invalid_response","Invalid response"],["cancelled","Cancelled"]],state.outcome);
+    let loadedLeads=false;
     const list=el("div"), pages=el("div"), summary=el("p");
     summary.setAttribute("role","status");
     summary.tabIndex=-1;
@@ -239,10 +255,19 @@
       if(state.revision!=null) args.set("revision",state.revision);
       if(state.filter==="matches") args.set("matched","true");
       if(state.filter==="error") args.set("status","error");
+      if(state.lead && state.lead!=="all") args.set("lead",state.lead==="custom" ? "" : state.lead);
+      if(state.depth && state.depth!=="all") args.set("analysis_pass",state.depth);
+      if(state.outcome && state.outcome!=="all") args.set("outcome",state.outcome);
       try {
         const data=demo ? {items:[sampleItem].filter(i=>i.file.display_path.toLowerCase().includes(input.value.toLowerCase()) && select.value !== "error"),
           revision:1, job:sample,next_cursor:null} : await json(base+"/sources?"+args);
         if(own!==seq) return;
+        if(!loadedLeads) {
+          for(const selectedLead of data.job.intent_ids || []) lead.add(new Option(prettyLead(selectedLead),selectedLead));
+          if(data.job.custom_query) lead.add(new Option("Custom search","custom"));
+          lead.value=state.lead || "all";
+          loadedLeads=true;
+        }
         state.revision=data.revision;
         sessionStorage.setItem(stateKey,JSON.stringify(state));
         summary.textContent=(data.total ?? data.items.length)+" sources in view · "+data.job.counts.matched+" matched in case · "+name(data.job.status);
@@ -257,7 +282,12 @@
         if(focusPage) summary.focus();
       } catch(e) { if(own===seq){notice(e.status===404?"Case unavailable.":"Evidence could not be loaded.");pages.replaceChildren(button("Retry evidence",refresh));} }
     }
-    function changed(){seq++;state={q:input.value,filter:select.value,cursor:0};clearTimeout(debounce);debounce=setTimeout(refresh,20);}
+    function changed(){
+      seq++;
+      state={q:input.value,filter:select.value,lead:lead.value,depth:depth.value,outcome:outcome.value,cursor:0};
+      clearTimeout(debounce);
+      debounce=setTimeout(refresh,20);
+    }
     input.addEventListener("input",changed);select.addEventListener("change",changed);
     form.addEventListener("submit",e=>{e.preventDefault();changed();});
     await refresh();

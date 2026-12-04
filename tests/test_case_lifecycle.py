@@ -166,6 +166,9 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(state["status"], "complete_with_gaps")
         self.assertEqual(state["counts"]["matched"], 5)
         self.assertEqual(sum(a["outcome"] == "invalid_response" for a in case.get_attempts()), 5)
+        self.assertEqual(case.page_sources(lead="legal", analysis_pass="fast", outcome="invalid_response")["total"], 5)
+        self.assertEqual(case.page_sources(lead="legal", analysis_pass="detailed")["total"], 0)
+        self.assertEqual(case.page_sources(lead="financial", analysis_pass="detailed")["total"], 5)
 
     @unittest.skipUnless(os.name == "nt", "Windows exclusive source handle")
     def test_unavailable_root_and_locked_source_keep_scope_and_reason(self):

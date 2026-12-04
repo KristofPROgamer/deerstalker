@@ -45,7 +45,7 @@ Branch `remediation/local-gate`. Audit comparator `8c39a5d8b1181506da3c4fd3dd2b8
 | 09, 10 | UI-08 · P1 | Revision pinned paging/search and bounded DOM | 2,500 initial rows, 226.8 ms synchronous clear → 100 initial rows and about 33 ms end-to-end search. Real API paged through all 2,500 IDs exactly once during writes. Store and browser receipts. Pass |
 | 09, 10 | UI-06 · P2 | Cases list and stable job links | No durable navigation → reopened case after restart; active and historical cases have separate links. Browser/native receipts. Pass |
 | 10 | UI-09 · P2 | Reflowing navigation and controls, semantic details | Narrow controls overlapped → measured 320, 390, 900 and 1280 px plus zoom/reflow and keyboard test. Browser receipt. Pass for sampled windows |
-| 10 | UI-10 · P1 | Setup and workspace text/state styles | Contrast below target → see browser accessibility receipt for measured samples. Maintainer owns manual screen-reader speech and wider assistive-technology qualification |
+| 10 | UI-10 · P1 | Setup and workspace text/state styles | Contrast below 4.5:1 → 7.32:1 to 14.54:1 across six sampled text states, with forced colors and visible keyboard focus. Browser receipt. Maintainer owns manual screen-reader speech and wider assistive-technology qualification |
 
 ## Release disposition
 

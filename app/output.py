@@ -15,7 +15,8 @@ from typing import Any
 from app import db
 from app.config import Settings
 from app.intents import INTENTS
-from app.models import AnalysisResult, FileRecord, ScanJob
+from app.models import AnalysisResult, ScanJob
+from app.scanner import _is_windows_cloud_placeholder
 
 
 _WINDOWS_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
@@ -172,7 +173,8 @@ def _copy_match(record, destination_folder, check=lambda: None):
                 return str(destination), None
             return None, "existing output differs from analyzed revision"
         source_path = Path(record.path)
-        if source_path.absolute() != source_path.resolve() or not source_path.is_file():
+        if (_is_windows_cloud_placeholder(source_path.lstat())
+                or source_path.absolute() != source_path.resolve() or not source_path.is_file()):
             return None, "source path is no longer a regular in-scope file"
         digest = hashlib.sha256()
         with open(record.path, "rb") as source, tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as target:

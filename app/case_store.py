@@ -535,7 +535,8 @@ class CaseStore:
         job = ScanJob.from_json(saved[0])
         return {"job": job.to_dict(), "revision": revision, "report_status": _report_status(job)}
 
-    def page_sources(self, *, limit=100, cursor=0, revision=None, q="", status=None, matched=None, sha256=None):
+    def page_sources(self, *, limit=100, cursor=0, revision=None, q="", status=None, matched=None,
+                     sha256=None, lead=None, analysis_pass=None, outcome=None):
         with self.store.transaction() as conn:
             header = self._page_header(conn, revision)
             rev = header["revision"]
@@ -556,6 +557,25 @@ class CaseStore:
             if matched is not None:
                 joins += " AND v.matched=?"
                 args.append(int(matched))
+            if lead is not None or analysis_pass or outcome:
+                attempts = "SELECT 1 FROM attempts a WHERE a.case_id=s.case_id AND a.file_id=s.file_id AND a.rev<=?"
+                args.append(rev)
+                for column, value in (("lead", lead), ("pass_type", analysis_pass), ("outcome", outcome)):
+                    if value is not None:
+                        attempts += f" AND a.{column}=?"
+                        args.append(value)
+                if outcome is None:
+                    artifacts = "SELECT 1 FROM artifacts r WHERE r.case_id=s.case_id AND r.file_id=s.file_id AND r.rev<=?"
+                    args.append(rev)
+                    if lead is not None:
+                        artifacts += " AND r.lead=?"
+                        args.append(lead)
+                    if analysis_pass is not None:
+                        artifacts += " AND r.rank=?"
+                        args.append(int(analysis_pass == "detailed"))
+                    joins += f" AND (EXISTS ({attempts}) OR EXISTS ({artifacts}))"
+                else:
+                    joins += f" AND EXISTS ({attempts})"
             total = conn.execute("SELECT count(*)"+joins, args).fetchone()[0]
             rows = conn.execute("SELECT s.seq,s.file_id,v.doc"+joins+" AND s.seq>? ORDER BY s.seq LIMIT ?",
                                 [*args,cursor,limit+1]).fetchall()

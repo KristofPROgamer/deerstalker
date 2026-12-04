@@ -47,6 +47,7 @@ _WIN_DRIVE_CDROM = 5
 # (OneDrive/iCloud/Dropbox "online-only" file — present on disk as a stub,
 # content not downloaded yet). Best-effort only; see `walk()` docstring.
 _FILE_ATTRIBUTE_OFFLINE = 0x1000
+_FILE_ATTRIBUTE_RECALL_ON_OPEN = 0x00040000
 _FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS = 0x00400000
 
 
@@ -211,7 +212,8 @@ def walk(root: str, settings: Settings) -> Iterator[FileRecord]:
 
     def is_link(path):
         info = path.lstat()
-        return path.is_symlink() or bool(getattr(info, "st_file_attributes", 0) & 0x400)
+        return (path.is_symlink() or bool(getattr(info, "st_file_attributes", 0) & 0x400)
+                or _is_windows_cloud_placeholder(info))
 
     def gap(path, reason):
         return FileRecord(id=_stable_file_id(str(path)), path=str(path), display_path=str(path),
@@ -327,7 +329,8 @@ def _is_windows_cloud_placeholder(stat_result: os.stat_result) -> bool:
         attrs = stat_result.st_file_attributes
     except AttributeError:
         return False
-    return bool(attrs & (_FILE_ATTRIBUTE_OFFLINE | _FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS))
+    remote = _FILE_ATTRIBUTE_OFFLINE | _FILE_ATTRIBUTE_RECALL_ON_OPEN | _FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS
+    return bool(attrs & remote)
 
 
 # --------------------------------------------------------------------------
