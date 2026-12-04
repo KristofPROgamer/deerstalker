@@ -48,3 +48,8 @@ A case shares MAX_ARCHIVE_TOTAL_MB between its simultaneously retained extractio
 Portable batches use PORTABLE_STAGE_BATCH_GIB and a separate temporary directory per batch. A file with an unavailable size or a size above the configured limit produces an explicit failed record. A transfer ends on an exact size match, or fails after a 30-second stall or five-minute deadline. Removing a physical device mid-call still depends on the response of the host's Explorer driver. The controlled phone tests exercise two batches, temporary cleanup, partial transfer and digest-preserving exports. Physical MTP certification remains pending.
 
 The operational log retains three files of up to 1 MiB each. Event names, durations and numeric counts remain available. Runtime text operands and exception content are suppressed. Historical logs from older builds may contain paths or queries and require the operator's retention decision.
+
+
+## Interrupted scratch recovery
+
+The desktop startup acquires its case-store ownership lock and checks scratch leases before marking interrupted investigations. Each active archive, phone batch and native-analysis snapshot has a unique directory, a matching ownership marker and a process-held OS lock. A new process can reclaim an abandoned allocation in the configured scratch roots after its creator exits. A changed root, an unmarked legacy folder, a mismatched marker or a live lease remains available for manual review.

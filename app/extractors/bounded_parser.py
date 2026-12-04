@@ -47,7 +47,7 @@ def parse(record, settings, detail_level):
 def expand(record, settings, directory, budget):
     from app.models import FileRecord
     request = {"archive": record.to_dict(), "directory": directory, "max_depth": settings.max_archive_depth,
-               "remaining": budget.remaining, "members": budget.members}
+               "remaining": budget.remaining, "members": budget.members, "observations": budget.observations}
     result = json.loads(_run(settings, request))
     rows = [FileRecord.model_validate(row) for row in result["records"]]
     budget.remaining = result["remaining"]
@@ -103,7 +103,7 @@ def _main():
     if "archive" in request:
         from app.archives import ExtractionBudget, _expand_one_archive
         source = FileRecord.model_validate(request["archive"])
-        budget = ExtractionBudget(request["remaining"])
+        budget = ExtractionBudget(request["remaining"], observations=request["observations"])
         budget.members = request["members"]
         records = []
         _expand_one_archive(archive_path=source.path, archive_display_path=source.display_path,

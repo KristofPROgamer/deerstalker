@@ -171,42 +171,45 @@ def extract_archive(
     """
     tmp_base = os.path.join(settings.app_data_dir, "tmp")
     os.makedirs(tmp_base, exist_ok=True)
-    extraction_root = tempfile.mkdtemp(dir=tmp_base, prefix="archive_")
-
-    if budget is None:
-        budget = ExtractionBudget(settings.max_archive_total_mb * 1024**2)
-    starting_bytes = budget.remaining
-    charged = 0
-    out: list[FileRecord] = []
-    try:
-        max_depth = max(1, settings.max_archive_depth)
+    from app.scratch import directory
+    with directory(settings, tmp_base, "archive") as owned:
+        # Worker failure may require discarding partial decoder output without
+        # removing the marker which identifies the surrounding allocation.
+        extraction_root = os.path.join(owned, "members")
+        os.mkdir(extraction_root)
+        if budget is None:
+            budget = ExtractionBudget(settings.max_archive_total_mb * 1024**2, observations=False)
+        starting_bytes = budget.remaining
+        charged = 0
+        out: list[FileRecord] = []
         try:
-            if os.name == "nt":
-                from app.extractors.bounded_parser import expand
-                out = expand(record, settings, extraction_root, budget)
-            else:
-                _expand_one_archive(
-                    archive_path=record.path,
-                    archive_display_path=record.display_path,
-                    extraction_root=extraction_root,
-                    depth=1,
-                    max_depth=max_depth,
-                    budget=budget,
-                    source_archive_id=record.id,
-                    out=out,
-                )
-        except Exception:
-            # A killed native worker can leave partial files behind. Remove
-            # those before yielding a gap or reusing its scratch reservation.
-            shutil.rmtree(extraction_root)
-            os.mkdir(extraction_root)
-            logger.exception("archive expansion interrupted")
-            out.append(_member_gap(_member_id(record.id, "gap"), record.id, record.display_path, "archive expansion incomplete"))
-        charged = starting_bytes - budget.remaining
-        yield out
-    finally:
-        shutil.rmtree(extraction_root)
-        budget.remaining += charged
+            max_depth = max(1, settings.max_archive_depth)
+            try:
+                if os.name == "nt":
+                    from app.extractors.bounded_parser import expand
+                    out = expand(record, settings, extraction_root, budget)
+                else:
+                    _expand_one_archive(
+                        archive_path=record.path,
+                        archive_display_path=record.display_path,
+                        extraction_root=extraction_root,
+                        depth=1,
+                        max_depth=max_depth,
+                        budget=budget,
+                        source_archive_id=record.id,
+                        out=out,
+                    )
+            except Exception:
+                # A killed native worker can leave partial files behind. Remove
+                # those before yielding a gap or reusing its scratch reservation.
+                shutil.rmtree(extraction_root)
+                os.mkdir(extraction_root)
+                logger.exception("archive expansion interrupted")
+                out.append(_member_gap(_member_id(record.id, "gap"), record.id, record.display_path, "archive expansion incomplete"))
+            charged = starting_bytes - budget.remaining
+            yield out
+        finally:
+            budget.remaining += charged
 
 
 
@@ -216,7 +219,8 @@ class ExtractionBudget:
     through the whole recursive expansion (top-level archive + everything
     nested under it), not reset per-archive."""
 
-    def __init__(self, max_bytes: int) -> None:
+    def __init__(self, max_bytes: int, observations: bool = True) -> None:
+        self.observations = observations
         self.remaining = max_bytes
         self.members = 0
 
@@ -296,6 +300,9 @@ def _expand_one_archive(
         return False
 
     if fmt == "rar" and not _HAVE_RARFILE:
+        if budget.observations:
+            out.append(_member_gap(_member_id(source_archive_id, "gap"), source_archive_id, archive_display_path, "RAR reader unavailable; members unexamined"))
+            return True
         logger.warning("archive type unsupported here (rarfile not installed): %s", archive_path)
         return False
 
@@ -305,6 +312,9 @@ def _expand_one_archive(
         out.append(_member_gap(_member_id(source_archive_id, "gap"), source_archive_id, archive_display_path, str(exc)))
         return True
     except Exception as exc:
+        if budget.observations:
+            out.append(_member_gap(_member_id(source_archive_id, "gap"), source_archive_id, archive_display_path, "archive unreadable; members unexamined"))
+            return True
         logger.warning("could not open/read archive %s (%s) — leaving unexpanded: %s", archive_path, fmt, exc)
         return False
 
@@ -322,6 +332,8 @@ def _expand_one_archive(
             if member.is_dir:
                 continue
             if member.is_symlink:
+                if budget.observations:
+                    out.append(_member_gap(identity, source_archive_id, f"{archive_display_path}/{member.name}", "archive link excluded"))
                 logger.debug("skipping symlink member (not followed): %s in %s", member.name, archive_path)
                 continue
 
@@ -331,6 +343,8 @@ def _expand_one_archive(
             member_display_path = f"{archive_display_path}/{internal_name}"
 
             if _safe_extract_target(dest_dir, member.name) is None:
+                if budget.observations:
+                    out.append(_member_gap(identity, source_archive_id, member_display_path, "member outside archive boundary"))
                 continue
             # The disk path depends only on the entry ordinal and a safe extension.
             # Display spelling, case folding and NTFS name normalization never select it.
@@ -345,7 +359,9 @@ def _expand_one_archive(
             except Exception as exc:
                 reason = str(exc) if isinstance(exc, ValueError) else "member extraction failed"
                 out.append(_member_gap(identity, source_archive_id, member_display_path, reason))
-                if budget.remaining == 0 or fmt == "tar":
+                if fmt == "tar":
+                    out.append(_member_gap(_member_id(source_archive_id, "tail"), source_archive_id,
+                                           archive_display_path, "stream stopped; remaining member count unknown"))
                     break
                 continue
 
@@ -390,7 +406,10 @@ def _process_extracted_member(
     an archive and we haven't hit `max_depth`, recurse into it (its
     contents get added to `out` instead of it); otherwise record it as a
     normal leaf `FileRecord`."""
+    record = _leaf_file_record(on_disk_path, display_path, source_archive_id)
+    record.id = identity
     if depth < max_depth and is_archive(on_disk_path):
+        first_child = len(out)
         expanded = _expand_one_archive(
             archive_path=on_disk_path,
             archive_display_path=display_path,
@@ -402,13 +421,20 @@ def _process_extracted_member(
             out=out,
         )
         if expanded:
+            if budget.observations:
+                record.status = "skipped"
+                record.read_status = "read"
+                with open(on_disk_path, "rb") as stream:
+                    record.observed_sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
+                record.digest_ranges = [{"start": 0, "end": record.size_bytes, "whole": True,
+                                         "sha256": record.observed_sha256}]
+                record.coverage["archive"] = {"role": "container", "expanded": True}
+                out.insert(first_child, record)
             return
         # Nested archive couldn't be opened (unsupported/corrupt) — fall
         # through and keep it as an ordinary opaque file instead, same as
         # the top-level equivalent of this situation.
 
-    record = _leaf_file_record(on_disk_path, display_path, source_archive_id)
-    record.id = identity
     out.append(record)
 
 
@@ -641,6 +667,9 @@ def _expand_7z(
     + budget pre-check), then extract only the names that passed, then
     walk the result the same way the generic loop would have."""
     if not _HAVE_PY7ZR:
+        if budget.observations:
+            out.append(_member_gap(_member_id(source_archive_id, "gap"), source_archive_id, archive_display_path, "7z reader unavailable; members unexamined"))
+            return True
         logger.warning("archive type unsupported here (py7zr not installed): %s", archive_path)
         return False
 

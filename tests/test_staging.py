@@ -4,6 +4,9 @@ import contextlib
 import hashlib
 import json
 import logging
+import os
+import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import threading
@@ -119,6 +122,19 @@ class StagingTest(unittest.TestCase):
             self.assertEqual(row["sha256"], hashlib.sha256(value).hexdigest())
             self.assertIsNone(row["copy_error"])
 
+        # Reopen the store with the original archive gone. No path, including
+        # an offline or disconnected original, is reopened by evidence paging.
+        from app.case_store import Store
+        archive_path.unlink()
+        fresh = Store(self.store / "deerstalker.db").for_case(job.id)
+        with patch("builtins.open", side_effect=AssertionError("unexpected source open")), \
+             patch("io.open", side_effect=AssertionError("unexpected source open")):
+            retained = fresh.page_sources()
+        saved = {entry["file"]["id"]: entry for entry in retained["items"]}
+        for fid, match in by_id.items():
+            self.assertEqual(saved[fid]["file"]["observed_sha256"], match["sha256"])
+            self.assertTrue(saved[fid]["preferred"])
+
     def test_phone_partial_and_oversize_never_become_inputs(self):
         items = [Item("partial.txt", b"four", 10), Item("huge.txt", b"", 40), Item("ok.txt", b"valid")]
         shell = Shell(items)
@@ -197,6 +213,102 @@ class StagingTest(unittest.TestCase):
             self.assertEqual(match["sha256"], hashlib.sha256(content[name]).hexdigest())
             seen.add(name)
         self.assertEqual(seen, set(content))
+
+    def test_nested_parent_and_unexamined_member_records(self):
+        import io
+        nested = io.BytesIO()
+        with zipfile.ZipFile(nested, "w") as archive:
+            archive.writestr("note.txt", "safe evidence")
+        source = self.root / "source.zip"
+        link = zipfile.ZipInfo("shortcut")
+        link.create_system = 3
+        link.external_attr = 0o120777 << 16
+        with zipfile.ZipFile(source, "w") as archive:
+            archive.writestr("nested.zip", nested.getvalue())
+            archive.writestr("../blocked.txt", "blocked")
+            archive.writestr(link, "../elsewhere")
+        with archives.extract_archive(record(source), self.settings, budget=archives.ExtractionBudget(32768)) as rows:
+            self.assertEqual(len(rows), 4)
+            parent, child, traversal, symlink = rows
+            self.assertEqual(parent.status, "skipped")
+            self.assertEqual(parent.observed_sha256, hashlib.sha256(nested.getvalue()).hexdigest())
+            self.assertEqual(child.source_archive_id, parent.id)
+            self.assertEqual(parent.source_archive_id, record(source).id)
+            self.assertEqual([r.status for r in (traversal, symlink)], ["error", "error"])
+            self.assertIn("boundary", traversal.error_message)
+            self.assertIn("link", symlink.error_message)
+            self.assertFalse(traversal.path or symlink.path)
+        corrupt = self.root / "broken.zip"
+        corrupt.write_bytes(b"synthetic unreadable archive")
+        with archives.extract_archive(record(corrupt), self.settings, budget=archives.ExtractionBudget(1024)) as rows:
+            self.assertEqual(len(rows), 1)
+            self.assertIn("members unexamined", rows[0].error_message)
+            self.assertEqual(rows[0].source_archive_id, record(corrupt).id)
+
+    @unittest.skipUnless(os.name == "nt", "Windows junctions")
+    def test_junction_outside_root_never_becomes_normal_source(self):
+        import _winapi
+        from app import scanner
+        inputs = self.root / "scope"
+        inputs.mkdir()
+        (inputs / "included.txt").write_text("inside", encoding="utf-8")
+        outside = self.root / "outside"
+        outside.mkdir()
+        (outside / "never_read.txt").write_text("outside", encoding="utf-8")
+        link = inputs / "junction"
+        _winapi.CreateJunction(str(outside), str(link))
+        try:
+            rows = list(scanner.walk(str(inputs), self.settings))
+            self.assertEqual([Path(r.path).name for r in rows if r.status == "pending"], ["included.txt"])
+            self.assertTrue(any("link" in (r.error_message or "") for r in rows))
+            root_gap = list(scanner.walk(str(link), self.settings))
+            self.assertEqual(len(root_gap), 1)
+            self.assertEqual(root_gap[0].status, "error")
+        finally:
+            link.rmdir()
+
+    @unittest.skipUnless(os.name == "nt", "Windows file attributes")
+    def test_offline_file_is_excluded_before_open(self):
+        import win32api
+        import win32con
+        from app import scanner
+        inputs = self.root / "offline-check"
+        inputs.mkdir()
+        source = inputs / "sample.txt"
+        source.write_text("synthetic cloud placeholder", encoding="utf-8")
+        original = win32api.GetFileAttributes(str(source))
+        try:
+            win32api.SetFileAttributes(str(source), original | win32con.FILE_ATTRIBUTE_OFFLINE)
+            self.assertTrue(win32api.GetFileAttributes(str(source)) & win32con.FILE_ATTRIBUTE_OFFLINE)
+            with patch("builtins.open", side_effect=AssertionError("unexpected source read")), \
+                 patch("io.open", side_effect=AssertionError("unexpected source read")):
+                rows = list(scanner.walk(str(inputs), self.settings))
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0].status, "error")
+            self.assertIn("excluded", rows[0].error_message)
+        finally:
+            win32api.SetFileAttributes(str(source), original)
+
+    def test_restart_reclaims_only_abandoned_owned_scratch(self):
+        from app.scratch import directory, recover
+        fake_user_dir = self.staging / "deerstalker-work-unrelated"
+        fake_user_dir.mkdir()
+        marker = fake_user_dir / "private"
+        marker.write_text("protected", encoding="ascii")
+        program = (
+            "from app.scratch import directory; from app.config import Settings; import os, sys; "
+            "s=Settings.load(None); ctx=directory(s, sys.argv[1], 'phone'); p=ctx.__enter__(); "
+            "(p/'partial.txt').write_text('partial'); os._exit(23)"
+        )
+        with directory(self.settings, self.staging, "phone") as live:
+            child = subprocess.run([sys.executable, "-c", program, str(self.staging)],
+                                   env=dict(os.environ, APP_DATA_DIR=str(self.store)), timeout=20)
+            self.assertEqual(child.returncode, 23)
+            self.assertEqual(recover(self.settings), 1)
+            self.assertTrue(live.exists())
+            self.assertEqual(marker.read_text(encoding="ascii"), "protected")
+        self.assertEqual(recover(self.settings), 0)
+        self.assertEqual(list(self.staging.iterdir()), [fake_user_dir])
 
     def test_native_decoder_deadline_and_retry(self):
         from app.extractors import bounded_parser

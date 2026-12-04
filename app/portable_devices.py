@@ -173,7 +173,7 @@ def staged_batches(
             raise PortableDeviceError("phone storage is no longer available; reconnect and unlock the device")
         title = str(getattr(source_folder, "Title", "Phone storage")).strip() or "Phone storage"
         logger.info("portable staging: reopened '%s', beginning batch enumeration", title)
-        with contextlib.closing(_stage_batches(shell, source_folder, root, title, staging_parent, batch_limit, on_progress, single_batch=single_batch)) as batches:
+        with contextlib.closing(_stage_batches(shell, source_folder, root, title, staging_parent, batch_limit, on_progress, single_batch=single_batch, settings=settings)) as batches:
             yield batches
 
 
@@ -266,7 +266,7 @@ def _stage_batches(
     staging_parent: Path,
     batch_limit: int,
     on_progress: Callable[[str, str, int, int], None] | None,
-    *, single_batch: bool = False,
+    *, single_batch: bool = False, settings: Settings | None = None,
 ) -> Iterator[StagedBatch]:
     """Copy source files in bounded batches and remove each after yielding."""
     batch_index = 1
@@ -279,11 +279,16 @@ def _stage_batches(
     total_bytes = 0
     total_errors = 0
 
+    from app.scratch import directory
+    allocation = contextlib.ExitStack()
     occurrence_counts: dict[str, int] = {}
 
     def open_batch() -> Path:
         nonlocal batch_directory, batch_started
-        batch_directory = Path(tempfile.mkdtemp(prefix=f"portable-batch-{batch_index:04d}-", dir=staging_parent))
+        if settings is None:
+            batch_directory = Path(allocation.enter_context(tempfile.TemporaryDirectory(dir=staging_parent)))
+        else:
+            batch_directory = allocation.enter_context(directory(settings, staging_parent, "phone"))
         batch_started = time.monotonic()
         logger.info("portable batch %d: staging into %s", batch_index, batch_directory)
         return batch_directory
@@ -305,7 +310,7 @@ def _stage_batches(
             if records and size is not None and batch_bytes + size > batch_limit and not single_batch:
                 yield StagedBatch(batch_index, records, batch_bytes)
                 close_batch()
-                shutil.rmtree(batch_directory)
+                allocation.close()
                 batch_index += 1
                 batch_directory, records, batch_bytes = None, [], 0
             if batch_directory is None:
@@ -359,7 +364,7 @@ def _stage_batches(
             if not single_batch and (batch_bytes >= batch_limit or len(records) >= 2_000):
                 yield StagedBatch(batch_index, records, batch_bytes)
                 close_batch()
-                shutil.rmtree(batch_directory)
+                allocation.close()
                 batch_index += 1
                 batch_directory = None
                 records = []
@@ -381,7 +386,7 @@ def _stage_batches(
         )
     finally:
         if batch_directory is not None:
-            shutil.rmtree(batch_directory)
+            allocation.close()
 
 
 def _iter_source_files(shell: Any, folder: Any, title: str, relative_path: str) -> Iterator[tuple[Any, str, str]]:
