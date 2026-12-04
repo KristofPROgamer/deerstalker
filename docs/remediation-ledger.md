@@ -35,9 +35,9 @@ Branch `remediation/local-gate`. Audit comparator `8c39a5d8b1181506da3c4fd3dd2b8
 | 06, 10 | UI-03 · P1 | Activity polling and stale state | Poll 503 became job failure → retains last counts and reconnects. Separate unknown-case state. Browser receipt. Pass |
 | 06, 09, 10 | UI-04 · P1 | Case source API and independent Report tab | Missing report hid evidence → direct and cancelled-case review tests preserve evidence. Browser and native receipts. Pass |
 | 06, 10 | UI-05 · P1 | Activity phase controls and durable discovery flags | Premature completion and terminal cancel button → durable status labels, cancel hidden after request/terminal, incomplete discovery counts identified. Browser and lifecycle suites. Pass |
-| 07 | RUN-05 · P1 | Recipient admission and bounded file scheduling | Caps were per job → two overlapping 24-file cases peak at one call with capacity one. `qualification/release-medians.json`. Pass for tested workload |
+| 07 | RUN-05 · P1 | Recipient admission and bounded file scheduling | Caps were per job → two overlapping 24-file cases peak at one call with capacity one. `qualification/release-final-medians.json`. Pass for tested workload |
 | 07 | RUN-06 · P1 | Bounded pool wait and cancellation | Healthy busy slot reported exhausted → waits and succeeds after release, or cancels within deadline. Policy suite. Pass |
-| 07, 09 | RUN-07 · P1 | Incremental SQLite counters and indexed history | 137,488 rows at 384 files → 960 rows with same preferred decisions and export digests. Median 12-file elapsed +6.07%, first commit faster. `qualification/release-medians.json`. Pass on frozen benchmark |
+| 07, 09 | RUN-07 · P1 | Incremental SQLite counters and indexed history | 137,488 rows at 384 files → 960 rows with same preferred decisions and export digests. Median 12-file elapsed fell 17%, and first commit came 46 ms earlier. `qualification/release-final-medians.json`. Pass on frozen benchmark |
 | 07 | RUN-11 · P1 | Bounded chunks for capped text | Small file reserved full cap → 512 bytes at 100 MiB cap stays below 1 MiB traced peak. Lifecycle suite. Pass |
 | 08 | ACC-05 · P1 | Bounded excerpts and opt-in head/tail review | Late evidence missed → separately labelled holdout recovers both late text positives in deeper mode. Non-exhaustive ranges remain visible. `qualification/holdout-final.json`. Pass for holdout, residual format coverage owned by maintainer |
 | 08 | ACC-11 · P2 | Full digest groups, source mtime in prompt and review | Duplicate/age heuristics without measured identity → two identical origins visible in frozen revision, same name alone insufficient. Store suite. Pass |
@@ -49,6 +49,16 @@ Branch `remediation/local-gate`. Audit comparator `8c39a5d8b1181506da3c4fd3dd2b8
 
 ## Release disposition
 
-WP-11 qualifies a local Windows candidate against synthetic fixtures. The 31-leaf corpus and the six-file local model run are independent checks. The larger corpus retains eight known false negatives across formats. The pinned small model has one negative image abstention. Broad compatibility remains open pending a second hardware class, a representative physical MTP device, and a live, owner-authorized commercial-provider run if that scope is claimed. Binary redistribution requires a final build-specific notice review. These checks are owned by the project maintainer.
+WP-11 passed the controlled local Windows checks for the two documented runtime profiles. All 14 P0 findings have controlled receipts above. The integrated suites and migration rollback passed. The application candidate is local to the implementation worktree.
+
+The benchmark used 512-byte synthetic text files, a deterministic in-process provider, and five runs per size. The final candidate and baseline measurements used separate wall-clock windows on the same host and audit interpreter. Installation and concurrency qualification separately used vendor-fixed SQLite 3.54.1. Normalized source decisions and copy hashes agree across revisions. Within each candidate size, normalized reports agree across all five repeats.
+
+| Files | Median elapsed baseline → candidate | Peak RSS baseline → candidate | First commit baseline → candidate |
+|---:|---:|---:|---:|
+| 12 | 0.423 → 0.350 s | 238.45 → 104.84 MiB | 0.132 → 0.086 s |
+| 96 | 2.923 → 2.190 s | 294.88 → 106.59 MiB | 0.771 → 0.427 s |
+| 384 | 12.673 → 8.939 s | 305.62 → 111.59 MiB | 3.106 → 1.756 s |
+
+The 31-leaf corpus and the six-file local model run are independent checks. The final 31-leaf repeats retained eight known false negatives across formats and all 16 exported digests matched. The pinned model has one negative image abstention. Broad compatibility remains open pending a second hardware class, a representative physical MTP device, and a live, owner-authorized commercial-provider run if that scope is claimed. Manual screen-reader speech verification and binary redistribution notice review also remain open. These checks are owned by the project maintainer.
 
 WP-12 is gated on local release sign-off and a trusted LAN worker with an approved synthetic workload. The worker experiment remains in the roadmap.

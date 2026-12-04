@@ -38,7 +38,9 @@ Receipts live in `D:\AI\Deepstalker\audit-work\remediation-20261203`. All 41 int
 
 The deterministic 31-leaf corpus improved from 15 to 16 true positives and from one false positive to zero. The 16 copied matches all passed byte checks in both runs. In the independent six-file Gemma 3 4B comparison, cold and warm runs found all three positives and rejected the explicit negation. A negative image abstained because the model returned an unsupported evidence pointer. On the 18-source holdout, deeper mode recovered both late text positives and kept all 11 negatives. This is measured on synthetic inputs with a fixed detector, plus the separate pinned real model run.
 
-The candidate remains local pending release sign-off. The open qualifications are a representative physical phone with known sizes and hashes, a second hardware class, manual screen-reader speech verification, and build-specific review before redistributing native components or weights. A live commercial check requires a separately authorized synthetic run and provider credentials. WP-12 additionally requires the local sign-off and a trusted LAN worker for an approved synthetic workload.
+The controlled local gate passed for the two qualified profiles. The final five-run benchmark and 31-leaf rerun are tied to the application commit `b7e10b5`. See `qualification/release-final-medians.json` and `qualification/quality-release-runs.json`. Benchmark medians and tested limits appear in the ledger.
+
+The candidate stays local. Broader qualification needs a representative physical phone with known sizes and hashes, a second hardware class, manual screen-reader speech verification, and build-specific review before redistributing native components or weights. A live commercial check requires a separately authorized synthetic run and provider credentials. WP-12 remains conditional on a trusted LAN worker and approved synthetic workload.
 
 ## Historical state at the audit baseline
 
