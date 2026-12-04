@@ -200,8 +200,7 @@ class Orchestrator:
             raise KeyError(job_id)
         with self._lock:
             live = self._jobs.get(job_id)
-            current_file = live.current_file if live is not None else None
-            cancel_requested = live.cancel_event.is_set() if live is not None else False
+            current_file = live.current_file if live is not None and job.status not in _TERMINAL_STATUSES else None
         return {
             "job_id": job.id,
             "status": job.status,
@@ -209,8 +208,9 @@ class Orchestrator:
             "current_file": current_file,
             "output_folder": job.output_folder,
             "report_path": job.report_path,
-            "cancel_requested": job.status == "cancel_requested" or cancel_requested,
+            "cancel_requested": job.status in {"cancel_requested", "cancelled"},
             "discovery_complete": bool(job.counts.get("discovery_complete")),
+            "unknown_subtrees": int(job.counts.get("unknown_subtrees", 0)),
         }
 
     def cancel(self, job_id: str) -> None:
@@ -271,6 +271,7 @@ class Orchestrator:
                     "scanned": 0,
                     "matched": 0,
                     "errored": len(preexisting_errors),
+                    "unknown_subtrees": job.counts.get("unknown_subtrees", 0),
                 }
                 self._persist(job, live)
 
@@ -423,7 +424,9 @@ class Orchestrator:
                                 )
                                 self._analyze_batch(job, settings, live, records, client=client)
                                 self._raise_if_cancelled(live)
-                                preserved = preserve_staged_matches(job, {record.id for record in records}, store=self.store_for(job.id))
+                                preserved = preserve_staged_matches(
+                                    job, {record.id for record in records}, store=self.store_for(job.id),
+                                    check=lambda: self._raise_if_cancelled(live))
                                 logger.info("portable batch %d: preserved %d matching file(s)", batch.index, preserved)
                                 self._refresh_match_count(job)
                                 self._persist(job, live)
@@ -459,6 +462,8 @@ class Orchestrator:
 
     def _record_discovery_gap(self, job, record):
         store = self.store_for(job.id)
+        if "subtree size unknown" in (record.error_message or ""):
+            job.counts["unknown_subtrees"] = job.counts.get("unknown_subtrees", 0) + 1
         leads = job.intent_ids + ([None] if job.custom_query else [])
         for lead in leads:
             store.record_attempt(record.id, lead, "fast", "unreadable",
@@ -511,7 +516,7 @@ class Orchestrator:
                         if inner.status == "error":
                             self._record_discovery_gap(job, inner)
                             errors.append(inner)
-                        else:
+                        elif inner.status != "skipped":
                             to_analyze.append(inner)
                     continue
             to_analyze.append(record)

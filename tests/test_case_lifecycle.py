@@ -167,6 +167,53 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(state["counts"]["matched"], 5)
         self.assertEqual(sum(a["outcome"] == "invalid_response" for a in case.get_attempts()), 5)
 
+    @unittest.skipUnless(os.name == "nt", "Windows exclusive source handle")
+    def test_unavailable_root_and_locked_source_keep_scope_and_reason(self):
+        import win32con
+        import win32file
+
+        locked = self.sources / "locked.txt"
+        locked.write_text("fixture marker", encoding="utf-8")
+        missing = self.root / "unavailable-tree"
+        handle = win32file.CreateFile(str(locked), win32con.GENERIC_READ, 0, None,
+                                      win32con.OPEN_EXISTING, win32con.FILE_ATTRIBUTE_NORMAL, None)
+        try:
+            orchestrator = Orchestrator(client=FixtureModel())
+            job = orchestrator.start_job([str(self.sources), str(missing)], ["financial"], None, self.settings)
+            state = self.poll(orchestrator, job)
+        finally:
+            handle.Close()
+        case = orchestrator.store_for(job.id)
+        self.assertEqual(state["status"], "complete_with_gaps")
+        self.assertEqual(state["unknown_subtrees"], 1)
+        self.assertEqual(state["counts"]["matched"], 1)
+        attempts = case.get_attempts()
+        self.assertEqual(sum(a["outcome"] == "unreadable" for a in attempts), 2)
+        machine = json.loads((Path(job.output_folder) / "results.json").read_text(encoding="utf-8"))
+        self.assertEqual(machine["attempts"], attempts)
+
+    def test_restart_reuses_scope_and_omits_finished_sources(self):
+        (self.sources / "failed.txt").write_text("unfinished fixture marker", encoding="utf-8")
+
+        class Intermittent(FixtureModel):
+            failed = True
+            def generate_text(self, *, system, prompt, model):
+                if self.failed and "unfinished fixture" in prompt:
+                    return {"_parse_error": True}
+                return match()
+
+        model = Intermittent()
+        orchestrator, job, case = self.start(model)
+        self.assertEqual(self.poll(orchestrator, job)["status"], "complete_with_gaps")
+        original = case.page_sources()
+        model.failed = False
+        restarted = orchestrator.restart(job.id, self.settings)
+        self.assertEqual(restarted.restart_of, job.id)
+        self.assertEqual(self.poll(orchestrator, restarted)["status"], "done")
+        resumed_case = orchestrator.store_for(restarted.id).page_sources()
+        self.assertEqual([Path(item["file"]["display_path"]).name for item in resumed_case["items"]], ["failed.txt"])
+        self.assertEqual(case.page_sources(), original)
+
     def test_changed_source_agrees_in_store_report_and_copy_manifest(self):
         for replacement in ("fixture chnged", "longer changed fixture"):
             self.source.write_text("fixture marker", encoding="utf-8")

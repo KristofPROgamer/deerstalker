@@ -39,11 +39,11 @@ def _copy_entries(job, store, verdicts, check):
     return entries
 
 
-def preserve_staged_matches(job, file_ids, *, store=db):
+def preserve_staged_matches(job, file_ids, *, store=db, check=lambda: None):
     if not file_ids:
         return 0
     selected = (r for r in _preferred_results(store.get_results(job.id)) if r.file_id in file_ids)
-    entries = _copy_entries(job, store, selected, lambda: None)
+    entries = _copy_entries(job, store, selected, check)
     return sum(bool(entry["copied_path"]) for entry in entries)
 
 
@@ -217,7 +217,8 @@ def _render_report(job: ScanJob, entries: list[dict[str, Any]]) -> str:
         "",
         f"- Status: {job.status}",
         f"- Copy errors: {job.counts.get('copy_errors', 0)}",
-        f"- Files discovered: {job.counts.get('total', 0)}",
+        f"- Observed sources: {job.counts.get('total', 0)}",
+        f"- Subtrees of unknown size: {job.counts.get('unknown_subtrees', 0)}",
         f"- Files examined: {job.counts.get('scanned', 0)}",
         f"- Matched files: {len(unique_files)}",
         f"- Matching verdicts: {len(entries)}",

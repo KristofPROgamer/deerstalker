@@ -221,7 +221,7 @@ def walk(root: str, settings: Settings) -> Iterator[FileRecord]:
     try:
         # A selected link or a link in its ancestors would expand scope implicitly.
         if any(is_link(part) for part in (root, *root.parents)):
-            yield gap(root, "selected root crosses a link boundary")
+            yield gap(root, "selected root crosses a link boundary; subtree size unknown")
             return
         if excluded(root):
             yield gap(root, "selected root contains application-owned state")
@@ -238,7 +238,10 @@ def walk(root: str, settings: Settings) -> Iterator[FileRecord]:
         for name in list(dirnames):
             path = Path(dirpath, name)
             try:
-                if is_link(path) or excluded(path):
+                if is_link(path):
+                    dirnames.remove(name)
+                    yield gap(path, "linked directory excluded; subtree size unknown")
+                elif excluded(path):
                     dirnames.remove(name)
             except OSError:
                 dirnames.remove(name)
@@ -246,7 +249,10 @@ def walk(root: str, settings: Settings) -> Iterator[FileRecord]:
         for name in filenames:
             path = Path(dirpath, name)
             try:
-                if is_link(path) or excluded(path):
+                if is_link(path):
+                    yield gap(path, "linked or remote placeholder file excluded")
+                    continue
+                if excluded(path):
                     continue
                 if not path.is_file():
                     yield gap(path, "unsupported filesystem object")
@@ -285,7 +291,9 @@ def _build_file_record(dirpath: str, filename: str) -> FileRecord:
         )
 
     if sys.platform == "win32" and _is_windows_cloud_placeholder(st):
-        logger.info("possible cloud-placeholder (not fully synced locally): %s", abs_path)
+        status, error = "error", "remote placeholder file excluded"
+    else:
+        status, error = "pending", None
 
     return FileRecord(
         id=file_id,
@@ -297,8 +305,8 @@ def _build_file_record(dirpath: str, filename: str) -> FileRecord:
         mime_type=mimetypes.guess_type(full_path)[0],
         mtime=st.st_mtime,
         is_from_archive=False,
-        status="pending",
-        error_message=None,
+        status=status,
+        error_message=error,
     )
 
 

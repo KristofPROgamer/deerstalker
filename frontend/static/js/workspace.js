@@ -45,6 +45,13 @@
     return res;
   }
   async function json(path, options) { return (await get(path,options)).json(); }
+  async function openFolder() {
+    try {
+      const result=await json("/api/open-folder",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({job_id:id})});
+      notice(result.opened?"Opened the case folder.":"The case folder could not be opened.");
+    } catch {notice("The case folder is unavailable.");}
+  }
   function caseUrl(view, job = id) {
     const args = new URLSearchParams({job_id:job});
     if (demo) args.set("demo","1");
@@ -100,7 +107,8 @@
         const dl = $("counts");
         dl.replaceChildren();
         const c = data.counts;
-        detail(dl,data.discovery_complete ? "Sources discovered" : "Discovered so far",c.total);
+        detail(dl,data.discovery_complete ? "Observed sources" : "Discovered so far",c.total);
+        if(data.unknown_subtrees) detail(dl,"Subtrees of unknown size",data.unknown_subtrees);
         detail(dl,"Examined",c.scanned);
         detail(dl,"Matched files",c.matched);
         detail(dl,"Source errors",c.source_errors ?? c.errored);
@@ -194,6 +202,7 @@
         a.outcome.replaceAll("_"," ")+(a.details.reason ? " — "+a.details.reason : "")+
         (a.details.truncated ? " · partial input" : "")));
       for(const exp of item.exports) body.append(el("p",exp.error ? "Copy issue — "+exp.error : "Verified copy — "+exp.path));
+      if(!demo && item.exports.some(exp=>exp.path && !exp.error)) body.append(button("Open case folder",openFolder));
       if(coverage && f.coverage) body.append(el("pre",JSON.stringify(f.coverage,null,2)));
       row.append(body);
     }
@@ -266,11 +275,6 @@
           const a=link("Download",object);a.download="REPORT.md";a.click();setTimeout(()=>URL.revokeObjectURL(object),1000);
         });
         preview.replaceChildren(el("pre",text),download);
-        if(!demo) preview.append(button("Open case folder",async()=>{
-          try {const result=await json("/api/open-folder",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({job_id:id})});
-            notice(result.opened?"Opened the case folder.":"The case folder could not be opened.");}
-          catch {notice("The case folder could not be opened.");}
-        }));
         notice("");
       } catch {
         notice("Report unavailable. Committed evidence is available separately.");
@@ -282,6 +286,7 @@
       const tools=el("section");
       tools.setAttribute("aria-label","Case retention");
       panel.append(tools);
+      panel.append(button("Open case folder",openFolder));
       const showPreview=button("Preview case removal",async()=>{
         try {
           const plan=await json(base+"/retention");

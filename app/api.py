@@ -23,12 +23,14 @@ from app.config import get_settings
 from app.intents import INTENTS
 from app.output import _preferred_results
 from app.pipeline.orchestrator import Orchestrator
+from app.scratch import recover
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     store = orchestrator.store_for_settings(settings)
     with store.desktop_owner():
+        recover(settings)
         store.reconcile_interrupted()
         try:
             yield
