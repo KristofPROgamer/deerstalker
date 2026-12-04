@@ -78,12 +78,15 @@ this parsing logic in sync across both copies by hand.
 
 from __future__ import annotations
 
+from app.provider_reply import AdapterReply
+
 import json
 import time
 from typing import Any
 
 import requests
 
+from app.destinations import GEMINI, model_name, request_direct
 from app.log import logger
 from app.provider_errors import ProviderRateLimitedError, ProviderUnavailableError
 
@@ -125,7 +128,7 @@ class GeminiClient:
         slot a given log line/error came from without ever printing the
         key itself."""
         self._api_key = api_key
-        self._model = model
+        self._model = model_name(model)
         self._timeout_seconds = timeout_seconds
         self._label = label
 
@@ -180,8 +183,8 @@ class GeminiClient:
         (independent of `timeout_seconds`, which governs generation calls)
         so a bad key/dead network doesn't stall a startup check."""
         try:
-            response = requests.get(
-                f"{_API_BASE}/models/{self._model}",
+            response = request_direct(
+                "GET", GEMINI, f"/v1beta/models/{self._model}",
                 timeout=_HEALTH_CHECK_TIMEOUT_SECONDS,
                 headers=self._headers(),
             )
@@ -218,7 +221,8 @@ class GeminiClient:
         text = _extract_text(response_body, label=self._label)
 
         if json_mode:
-            return _parse_json_response(text)
+            return AdapterReply(_parse_json_response(text), provider=GEMINI,
+                                model=response_body.get("modelVersion") or model or self._model)
         return text
 
     def _post_with_retry(self, model: str, payload: dict) -> dict:
@@ -232,13 +236,14 @@ class GeminiClient:
         fail; raises `ProviderRateLimitedError` immediately (unretried
         here) on HTTP 429; lets any other `requests.HTTPError` propagate
         as-is, unretried."""
+        model_name(model)
         url = f"{_API_BASE}/models/{model}:generateContent"
         last_error: Exception | None = None
 
         for attempt in range(1, _MAX_ATTEMPTS + 1):
             try:
-                response = requests.post(
-                    url,
+                response = request_direct(
+                    "POST", GEMINI, f"/v1beta/models/{model}:generateContent",
                     json=payload,
                     headers=self._headers(),
                     timeout=self._timeout_seconds,

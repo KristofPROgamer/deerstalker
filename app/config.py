@@ -1,32 +1,7 @@
-"""Deerstalker configuration.
-
-Loads environment variables (via python-dotenv) into a single `Settings`
-dataclass. Every later segment should accept a `Settings` instance as a
-constructor/function parameter (dependency injection) rather than reading
-os.environ directly — that's what keeps each segment unit-testable in
-isolation with a throwaway Settings object.
-
-Field-name convention: each `.env` var (SCREAMING_SNAKE_CASE, see
-.env.example) maps to a lower snake_case attribute of the same name, e.g.
-OLLAMA_HOST -> Settings.ollama_host. Later segments should rely on this
-mapping rather than re-deriving their own names for the same values.
-
-v1.5 addition (see DEERSTALKER_PLAN_v1_5.md): the multi-provider worker
-pool's two API key lists (`google_apikeys`, `ollama_apikeys`) are secrets,
-not config values, so they deliberately do NOT live in `.env` -- they come
-from `api_keys.py` at the project root instead (gitignored, imported by
-`_load_api_keys()` below). Every other new v1.5 field is a normal `.env`
-var like any other. Both key lists default to `[]` and every new field
-defaults to "off" if neither `.env` nor `api_keys.py` mention it, so
-existing single-local-Ollama setups are unaffected. No slot/worker COUNT
-is ever hardcoded here or anywhere downstream -- it's always `len()` of
-whichever list `api_keys.py` actually provided, read fresh on each
-`Settings.load()` call.
-"""
+"""Desktop settings loaded from the process environment and an optional .env file."""
 
 from __future__ import annotations
 
-import logging
 import os
 from dataclasses import dataclass, field
 
@@ -37,73 +12,21 @@ except ImportError:  # pragma: no cover - normal installs use python-dotenv
         """Keep local CLI tools usable if the optional .env helper is absent."""
         return False
 
-# NOTE: this session didn't have `app/log.py` on disk to confirm its exact
-# interface (PROJECT_STATE.md references a shared `app.log.logger`, but the
-# file itself wasn't attached), so this module uses a plain stdlib logger
-# instead of guessing at that module's export shape. A child logger like
-# this still feeds into whatever handlers/formatters a central `app.log`
-# setup installs on the root logger, so this should already be compatible
-# -- but flagged in PROJECT_STATE.md for confirmation once reunited with
-# the rest of the codebase.
-logger = logging.getLogger(__name__)
+from app.destinations import OLLAMA_CLOUD, local_origin, model_name
 
 
-def _coerce_key_list(value: object) -> list[str]:
-    """Turn whatever `api_keys.py` actually defined for one list name into
-    a clean `list[str]`.
-
-    Anything that isn't a `list` (missing attribute, wrong type, a typo'd
-    single string, etc.) becomes `[]` rather than raising -- one malformed
-    list must never crash startup or take down the *other* provider's
-    list. Entries are coerced to `str`, stripped, and blanks/duplicates are
-    dropped while preserving first-seen order.
-    """
-    if not isinstance(value, list):
-        return []
-    seen: set[str] = set()
-    result: list[str] = []
-    for entry in value:
-        candidate = str(entry).strip()
-        if not candidate or candidate in seen:
-            continue
-        seen.add(candidate)
-        result.append(candidate)
-    return result
-
-
-def _load_api_keys() -> tuple[list[str], list[str]]:
-    """Load (google_api_keys, ollama_cloud_api_keys) from `api_keys.py` at
-    the project root, if present. Returns `([], [])` -- zero worker slots
-    for both providers, no crash -- when the file is absent.
-
-    Deliberately does NOT do `from api_keys import google_apikeys,
-    ollama_apikeys`: that form fails the whole statement if either name is
-    missing, which would let a typo in one list silently disable the
-    *other* provider too. Importing the module once and then reading each
-    name with its own `getattr(..., [])` keeps the two lists fully
-    independent, per DEERSTALKER_PLAN_v1_5.md §7 (Segment 18).
-
-    Never logs key values, truncated or otherwise -- only the fact that
-    the file was or wasn't found.
-    """
+def _integer(name: str, default: int | None, *, optional: bool = False) -> int | None:
+    value = os.getenv(name)
+    if value is None or (optional and not value.strip()):
+        return default
     try:
-        import api_keys as _api_keys_module  # project-root api_keys.py, gitignored
-    except (ImportError, ModuleNotFoundError):
-        logger.info(
-            "api_keys.py not found — Ollama Cloud and Gemini worker slots disabled"
-        )
-        return [], []
-
-    google_api_keys = _coerce_key_list(getattr(_api_keys_module, "google_apikeys", []))
-    ollama_cloud_api_keys = _coerce_key_list(getattr(_api_keys_module, "ollama_apikeys", []))
-    return google_api_keys, ollama_cloud_api_keys
+        return int(value)
+    except ValueError:
+        raise ValueError(f"{name} must be an integer") from None
 
 
-def _parse_optional_int(raw: str | None) -> int | None:
-    """Parse an optional-int env var: unset or blank -> None (uncapped)."""
-    if raw is None or raw.strip() == "":
-        return None
-    return int(raw)
+def _keys(name: str) -> list[str]:
+    return list(dict.fromkeys(key.strip() for key in os.getenv(name, "").split(",") if key.strip()))
 
 
 @dataclass
@@ -129,19 +52,41 @@ class Settings:
     portable_stage_dir: str | None = None
     portable_stage_batch_gib: int = 5
 
-    # v1.5 multi-provider worker pool. Entirely optional/additive -- every
-    # field here defaults to "off." The two key lists are NOT read from
-    # .env; see `_load_api_keys()` and the module docstring above.
+    # Each key authorizes availability of one explicitly selectable destination.
     ollama_cloud_host: str = "https://ollama.com"
-    ollama_cloud_api_keys: list[str] = field(default_factory=list)
+    ollama_cloud_api_keys: list[str] = field(default_factory=list, repr=False)
     gemini_model: str = "gemini-flash-latest"
     gemini_timeout_seconds: int = 120
-    google_api_keys: list[str] = field(default_factory=list)
+    google_api_keys: list[str] = field(default_factory=list, repr=False)
     # Optional hard cap on total slots (Ollama Cloud + Gemini combined).
     # None = uncapped. This is the only place a slot COUNT is ever capped
     # by a literal anywhere in v1.5 -- slot counts themselves are always
     # len(ollama_cloud_api_keys) + len(google_api_keys).
     worker_pool_max_slots: int | None = None
+
+    def __post_init__(self) -> None:
+        for name in ("ollama_timeout_seconds", "gemini_timeout_seconds", "ollama_max_concurrency",
+                     "max_archive_total_mb", "max_file_read_mb", "portable_stage_batch_gib"):
+            if getattr(self, name) < 1:
+                raise ValueError(f"{name.upper()} must be positive")
+        if not 1 <= self.app_port <= 65535:
+            raise ValueError("APP_PORT must be between 1 and 65535")
+        if self.max_archive_depth < 0:
+            raise ValueError("MAX_ARCHIVE_DEPTH must be nonnegative")
+        if self.worker_pool_max_slots is not None and self.worker_pool_max_slots < 0:
+            raise ValueError("WORKER_POOL_MAX_SLOTS must be nonnegative")
+        if not self.app_data_dir.strip():
+            raise ValueError("APP_DATA_DIR must be a nonempty directory")
+        self.ollama_host = local_origin(self.ollama_host)
+        if self.ollama_cloud_host.rstrip("/") != OLLAMA_CLOUD:
+            raise ValueError("OLLAMA_CLOUD_HOST must identify the approved Ollama Cloud origin")
+        for name in ("ollama_model", "ollama_fast_model", "ollama_detailed_model", "gemini_model"):
+            value = getattr(self, name)
+            if value is not None:
+                try:
+                    model_name(value)
+                except ValueError:
+                    raise ValueError(f"{name.upper()} must be a valid model name") from None
 
     @classmethod
     def load(cls, env_file: str | None = ".env") -> Settings:
@@ -159,28 +104,27 @@ class Settings:
         if env_file is not None and os.path.exists(env_file):
             load_dotenv(env_file, override=False)
 
-        google_api_keys, ollama_cloud_api_keys = _load_api_keys()
 
         settings = cls(
             ollama_host=os.getenv("OLLAMA_HOST", "http://localhost:11434"),
             ollama_model=os.getenv("OLLAMA_MODEL", "llama3.2-vision"),
             ollama_fast_model=os.getenv("OLLAMA_FAST_MODEL") or None,
             ollama_detailed_model=os.getenv("OLLAMA_DETAILED_MODEL") or None,
-            ollama_timeout_seconds=int(os.getenv("OLLAMA_TIMEOUT_SECONDS", "120")),
-            ollama_max_concurrency=int(os.getenv("OLLAMA_MAX_CONCURRENCY", "2")),
+            ollama_timeout_seconds=_integer("OLLAMA_TIMEOUT_SECONDS", 120),
+            ollama_max_concurrency=_integer("OLLAMA_MAX_CONCURRENCY", 2),
             app_data_dir=os.getenv("APP_DATA_DIR", "./data"),
-            max_archive_depth=int(os.getenv("MAX_ARCHIVE_DEPTH", "3")),
-            max_archive_total_mb=int(os.getenv("MAX_ARCHIVE_TOTAL_MB", "2000")),
-            max_file_read_mb=int(os.getenv("MAX_FILE_READ_MB", "25")),
-            app_port=int(os.getenv("APP_PORT", "8731")),
+            max_archive_depth=_integer("MAX_ARCHIVE_DEPTH", 3),
+            max_archive_total_mb=_integer("MAX_ARCHIVE_TOTAL_MB", 2000),
+            max_file_read_mb=_integer("MAX_FILE_READ_MB", 25),
+            app_port=_integer("APP_PORT", 8731),
             portable_stage_dir=os.getenv("PORTABLE_STAGE_DIR") or None,
-            portable_stage_batch_gib=max(1, int(os.getenv("PORTABLE_STAGE_BATCH_GIB", "5"))),
+            portable_stage_batch_gib=_integer("PORTABLE_STAGE_BATCH_GIB", 5),
             ollama_cloud_host=os.getenv("OLLAMA_CLOUD_HOST", "https://ollama.com"),
-            ollama_cloud_api_keys=ollama_cloud_api_keys,
+            ollama_cloud_api_keys=_keys("OLLAMA_API_KEYS"),
             gemini_model=os.getenv("GEMINI_MODEL", "gemini-flash-latest"),
-            gemini_timeout_seconds=int(os.getenv("GEMINI_TIMEOUT_SECONDS", "120")),
-            google_api_keys=google_api_keys,
-            worker_pool_max_slots=_parse_optional_int(os.getenv("WORKER_POOL_MAX_SLOTS")),
+            gemini_timeout_seconds=_integer("GEMINI_TIMEOUT_SECONDS", 120),
+            google_api_keys=_keys("GOOGLE_API_KEYS"),
+            worker_pool_max_slots=_integer("WORKER_POOL_MAX_SLOTS", None, optional=True),
         )
         os.makedirs(settings.app_data_dir, exist_ok=True)
         return settings

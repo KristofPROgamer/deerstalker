@@ -339,3 +339,17 @@ textarea.form-control { min-height: 108px; resize: vertical; line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
+
+.scope-review { overflow-wrap: anywhere; }
+.scope-review h3 { margin-bottom: .35rem; font-size: .95rem; }
+.scope-review ul { margin-top: 0; padding-inline-start: 1.15rem; }
+#scan-form .case-rail { order: initial; }
+#scan-form [id$="-status"] button, #service-status button { margin: .4rem; }
+
+.case-rail .eyebrow { color: #ead9b8; }
+.case-rail .alert { color: #5b1520; background: #ffe4dc; border-color: #9c3d36; }
+.case-rail .form-help { color: #ead9b8; }
+@media (forced-colors: active) {
+  .intent-card[aria-pressed="true"], input:checked { outline: 2px solid Highlight; }
+  :focus-visible { outline: 3px solid Highlight; }
+}

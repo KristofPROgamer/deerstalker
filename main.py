@@ -6,10 +6,7 @@ window. Run ``python main.py`` after installing ``requirements.txt``.
 
 from __future__ import annotations
 
-import ctypes
-import os
-import subprocess
-import sys
+import socket
 import threading
 import time
 import urllib.error
@@ -17,6 +14,7 @@ import urllib.request
 
 import uvicorn
 
+from app.desktop_session import OwnedDesktop
 from app.config import Settings, get_settings
 from app.log import logger
 
@@ -26,76 +24,61 @@ _READINESS_TIMEOUT_SECONDS = 15.0
 _WINDOW_TITLE = "Deerstalker - Local File Investigation"
 
 
-def ensure_elevated() -> bool:
-    """Re-launch the desktop app with Windows administrator approval.
-
-    ``starter.bat`` already does this for the normal one-click path.  Keeping
-    the same safeguard here also covers people who start ``python main.py``
-    directly, so connected storage and protected folders receive the same
-    access attempt either way.  The original, unelevated process returns
-    after it successfully launches its elevated replacement.
-    """
-    if sys.platform != "win32":
-        return True
-    try:
-        if ctypes.windll.shell32.IsUserAnAdmin():
-            return True
-        arguments = subprocess.list2cmdline([os.path.abspath(__file__), *sys.argv[1:]])
-        result = ctypes.windll.shell32.ShellExecuteW(
-            None,
-            "runas",
-            sys.executable,
-            arguments,
-            os.getcwd(),
-            1,
-        )
-    except Exception as exc:  # pragma: no cover - Windows integration path
-        raise RuntimeError("Deerstalker needs administrator approval to start.") from exc
-    if result <= 32:  # User cancelled UAC or Windows could not start Python.
-        raise RuntimeError("Administrator approval was not granted; Deerstalker did not start.")
-    return False
+_sessions: dict[int, OwnedDesktop] = {}
 
 
 def start_backend(settings: Settings) -> tuple[uvicorn.Server, threading.Thread]:
-    """Start the local FastAPI server in a daemon thread."""
-    config = uvicorn.Config(
-        "app.api:app",
-        host=_HOST,
-        port=settings.app_port,
-        log_level="warning",
-        access_log=False,
-    )
+    """Bind before starting the server so readiness cannot attach to another process."""
+    from app.api import app
+
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        listener.bind((_HOST, settings.app_port))
+        listener.listen()
+    except OSError:
+        listener.close()
+        raise RuntimeError(f"APP_PORT {settings.app_port} is unavailable. Choose a free port in .env.") from None
+    session = OwnedDesktop(app, settings.app_port)
+    config = uvicorn.Config(session, host=_HOST, port=settings.app_port, log_level="warning",
+                            access_log=False, proxy_headers=False)
     server = uvicorn.Server(config)
-    thread = threading.Thread(
-        target=server.run,
-        daemon=True,
-        name="deerstalker-api",
-    )
+    def serve() -> None:
+        try:
+            server.run(sockets=[listener])
+        finally:
+            listener.close()
+            _sessions.pop(settings.app_port, None)
+    thread = threading.Thread(target=serve, daemon=True, name="deerstalker-api")
+    _sessions[settings.app_port] = session
     thread.start()
     return server, thread
 
 
 def wait_for_backend(port: int, timeout_seconds: float = _READINESS_TIMEOUT_SECONDS) -> bool:
-    """Return whether the local API responds before ``timeout_seconds``."""
+    session = _sessions.get(port)
+    if session is None:
+        return False
     deadline = time.monotonic() + timeout_seconds
-    url = f"http://{_HOST}:{port}/api/roots"
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    request = urllib.request.Request(f"http://{_HOST}:{port}/api/health",
+                                     headers={"Authorization": "Bearer " + session.token})
     while time.monotonic() < deadline:
+        if _sessions.get(port) is not session:
+            return False
         try:
-            with urllib.request.urlopen(url, timeout=1.0) as response:
-                if 200 <= response.status < 300:
-                    return True
+            with opener.open(request, timeout=1.0) as response:
+                return response.status == 200 and response.read(64) == b'{"ready":true}'
         except (urllib.error.URLError, TimeoutError, OSError):
-            time.sleep(0.15)
+            time.sleep(0.1)
     return False
 
 
 def stop_backend(server: uvicorn.Server, thread: threading.Thread) -> None:
-    """Ask Uvicorn to stop and give its thread a short graceful window."""
+    """Release the session socket only after active jobs and their store writes drain."""
     server.should_exit = True
-    thread.join(timeout=5.0)
-    if thread.is_alive():
-        server.force_exit = True
-        thread.join(timeout=1.0)
+    thread.join()
 
 
 def run() -> None:
@@ -120,7 +103,7 @@ def run() -> None:
     try:
         window = webview.create_window(
             _WINDOW_TITLE,
-            f"http://localhost:{settings.app_port}",
+            f"http://{_HOST}:{settings.app_port}/cases.html#session={_sessions[settings.app_port].token}",
             min_size=(900, 650),
         )
         window.events.closed += on_window_closed
@@ -131,5 +114,4 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    if ensure_elevated():
-        run()
+    run()

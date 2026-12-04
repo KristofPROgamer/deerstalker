@@ -25,13 +25,11 @@ Copy-Item .env.example .env
 python main.py
 ```
 
-On Windows, `starter.bat` is the simplest option after cloning the project. It first requests Administrator approval, then creates `.venv` if needed, installs the declared dependencies, starts Ollama when it is not already running, verifies the already-pulled `gemma3:12b-it-qat` model, and opens Deerstalker with that model selected for both analysis passes.
-
-Administrator access lets Deerstalker inspect protected folders and attached storage Windows mounts with a drive letter, including USB storage. An unlocked Android or iPhone connected through MTP also appears as an **MTP** search location. Deerstalker temporarily stages accessible phone files locally for that scan only, then removes the staging area after report and match copying finish. Keep the phone connected and unlocked until its case completes; scanning a whole phone can require corresponding temporary local disk space.
+Run the launcher with your usual Windows account. The picker offers folders and attached storage accessible to this account. Keep selected phones connected and unlocked until staging completes.
 
 The desktop window opens at a local-only address. Use **Add a folder or drive** to open the operating-system picker, select exactly what Deerstalker may inspect, choose one or more investigation leads, and begin the case. Original files are never moved. Completed reports and copied matches are stored under `APP_DATA_DIR/output/`.
 
-If port 8731 is busy, change `APP_PORT` in `.env` and start the app again. `starter.bat` deliberately overrides the model settings for its own process to use `gemma3:12b-it-qat`; use `python main.py` directly if you want the model values from `.env` instead.
+If port 8731 is busy, change `APP_PORT` in `.env` and start the app again.
 
 ## How investigation leads work
 
@@ -41,47 +39,7 @@ Deerstalker supports text documents, common Office formats, PDFs, images, archiv
 
 ## Multi-provider worker pool (optional)
 
-By default Deerstalker talks to one local Ollama server, one call at a
-time (or `OLLAMA_MAX_CONCURRENCY` at a time). If you have Ollama Cloud
-and/or Google Gemini API keys, Deerstalker can fan work out across all of
-them at once instead — useful for large scans.
-
-This is entirely optional and additive: leave it unconfigured and nothing
-changes.
-
-To enable it, create `api_keys.py` in the project root (next to
-`main.py`) — a plain Python file with two lists:
-
-```python
-google_apikeys = ["key-1", "key-2", "..."]     # one Gemini worker slot per entry
-ollama_apikeys = ["key-1", "key-2", "..."]     # one Ollama Cloud worker slot per entry
-```
-
-`api_keys.py` is gitignored and should never be committed — it holds
-plaintext secrets. Both lists are optional and independent: a missing
-file, or either list left out or empty, just means zero worker slots for
-that provider (logged once at startup, not an error). Everything else
-about Ollama Cloud and Gemini (host, model, timeouts, an optional hard
-cap on total slots) is configured normally in `.env` — see
-`.env.example`.
-
-**The number of worker slots is never a fixed number anywhere in the
-app.** It's always `len(ollama_cloud_api_keys) + len(google_api_keys)`,
-computed fresh from `api_keys.py` at startup — whether that's 0 keys (the
-default, plain-local-Ollama behavior), 17, or 60. Add or remove keys and
-restart to change it; there's no other setting to keep in sync.
-
-If a worker slot's key stops working mid-scan (revoked, rate-limited,
-temporarily unreachable), Deerstalker logs it, retries the same request
-on a different slot, and keeps going — one bad key never stops a scan
-that has other working slots available.
-
-**Known limitation:** an Ollama Cloud slot always uses the plain
-`OLLAMA_MODEL`, not `OLLAMA_FAST_MODEL`/`OLLAMA_DETAILED_MODEL`, since a
-pooled slot has no way to know which pass is calling it. Local Ollama and
-Gemini slots are unaffected.
-
-
+Every new case defaults to local Ollama. A configured commercial adapter becomes available for explicit selection during setup. Read the current [destination and desktop guide](docs/desktop.md) for credential settings, scope and session access.
 
 ```powershell
 python -m unittest tests.test_end_to_end

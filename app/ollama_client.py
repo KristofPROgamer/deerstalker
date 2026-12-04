@@ -74,12 +74,15 @@ different failure mode, not a change to that one.
 
 from __future__ import annotations
 
+from app.provider_reply import AdapterReply
+
 import json
 import time
 from typing import Any
 
 import requests
 
+from app.destinations import OLLAMA_CLOUD, local_origin, model_name, request_direct
 from app.config import Settings, get_settings
 from app.log import logger
 from app.provider_errors import ProviderRateLimitedError, ProviderUnavailableError
@@ -124,7 +127,11 @@ class OllamaClient:
         .ollama_cloud_api_keys>`, `label=<something identifying that
         slot>`."""
         self._settings = settings
-        self._base_url = (host_override or settings.ollama_host).rstrip("/")
+        self._local = api_key is None
+        self._base_url = (local_origin(host_override or settings.ollama_host) if self._local
+                          else (host_override or settings.ollama_cloud_host).rstrip("/"))
+        if not self._local and self._base_url != OLLAMA_CLOUD:
+            raise ValueError("Unapproved Ollama Cloud recipient")
         self._api_key = api_key
         self._label = label
 
@@ -181,19 +188,52 @@ class OllamaClient:
         (independent of `OLLAMA_TIMEOUT_SECONDS`, which governs generation
         calls) so a dead host doesn't stall a startup check."""
         try:
-            response = requests.get(
-                f"{self._base_url}/api/tags",
+            response = request_direct(
+                "GET", self._base_url, "/api/tags",
                 timeout=_HEALTH_CHECK_TIMEOUT_SECONDS,
                 headers=self._headers(),
             )
-            return response.ok
-        except requests.exceptions.RequestException as exc:
+            response.raise_for_status()
+            if self._local:
+                for model in {self._settings.ollama_fast_model or self._settings.ollama_model,
+                              self._settings.ollama_detailed_model or self._settings.ollama_model}:
+                    self._installed_model(model, response.json())
+            return True
+        except (ValueError, requests.exceptions.RequestException) as exc:
             logger.debug("ollama health_check failed: %s", exc)
             return False
 
     # ----------------------------------------------------------------
     # Internals
     # ----------------------------------------------------------------
+
+    def _installed_model(self, model: str, tags: dict) -> dict:
+        model_name(model, local=True)
+        requested = model if ":" in model.rsplit("/", 1)[-1] else model + ":latest"
+        for entry in tags.get("models", []):
+            if entry.get("name") in {model, requested}:
+                if entry.get("remote_model") or entry.get("remote_host") or not entry.get("digest"):
+                    break
+                return entry
+        raise ValueError(f"Ollama requires an installed local model: {model}")
+
+    def _check_dispatch(self, model: str, vision: bool) -> str | None:
+        model_name(model, local=self._local)
+        if not self._local:
+            return None
+        timeout = min(self._settings.ollama_timeout_seconds, _HEALTH_CHECK_TIMEOUT_SECONDS)
+        tags = request_direct("GET", self._base_url, "/api/tags", timeout=timeout)
+        tags.raise_for_status()
+        installed = self._installed_model(model, tags.json())
+        show = request_direct("POST", self._base_url, "/api/show", json={"model": model}, timeout=timeout)
+        show.raise_for_status()
+        spec = show.json()
+        if spec.get("remote_model") or spec.get("remote_host") or not spec.get("model_info"):
+            raise ValueError(f"Ollama cannot verify local weights for {model}")
+        required = "vision" if vision else "completion"
+        if required not in spec.get("capabilities", []):
+            raise ValueError(f"Ollama model {model} lacks the required {required} capability")
+        return installed["digest"]
 
     def _generate(
         self,
@@ -219,7 +259,8 @@ class OllamaClient:
         text = response_body.get("response", "")
 
         if json_mode:
-            return _parse_json_response(text)
+            return AdapterReply(_parse_json_response(text), provider=self._base_url,
+                                model=payload["model"], digest=response_body.get("_executor_digest"))
         return text
 
     def _post_with_retry(self, path: str, payload: dict) -> dict:
@@ -239,8 +280,9 @@ class OllamaClient:
 
         for attempt in range(1, _MAX_ATTEMPTS + 1):
             try:
-                response = requests.post(
-                    url,
+                digest = self._check_dispatch(payload["model"], bool(payload.get("images")))
+                response = request_direct(
+                    "POST", self._base_url, path,
                     json=payload,
                     headers=self._headers(),
                     timeout=self._settings.ollama_timeout_seconds,
@@ -300,7 +342,9 @@ class OllamaClient:
                             f"HTTP {response.status_code} after {_MAX_ATTEMPTS} attempts"
                         ) from last_error
                 response.raise_for_status()
-                return response.json()
+                body = response.json()
+                body["_executor_digest"] = digest
+                return body
             except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as exc:
                 last_error = exc
                 if attempt < _MAX_ATTEMPTS:

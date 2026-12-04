@@ -15,37 +15,22 @@
   const counts = {
     roots: document.querySelector("#root-count"),
     intents: document.querySelector("#intent-count"),
-    custom: document.querySelector("#custom-status"),
+
   };
 
-  let apiAvailable = true;
+  const destination = document.querySelector("#destination");
+  const destinationNames = { local: "This computer · Ollama", "ollama-cloud": "Ollama Cloud", gemini: "Google Gemini" };
+  let serviceReady = false;
+  let submitting = false;
   let roots = [];
   let intents = [];
+  let destinations = [];
   let portableStageSettings = null;
   const selectedRootPaths = new Set();
   const selectedIntentIds = new Set();
 
-  const mockRoots = [
-    { path: "C:\\Users\\You\\Documents", label: "Documents", kind: "folder" },
-    { path: "C:\\Users\\You\\Pictures", label: "Pictures", kind: "folder" },
-    { path: "C:\\", label: "System drive", kind: "drive" },
-  ];
-
-  const mockIntents = [
-    { id: "sensitive_docs", label: "Sensitive documents", description: "IDs, medical records, and personal paperwork.", icon: "◫" },
-    { id: "financial", label: "Financial records", description: "Statements, receipts, budgets, and wallet information.", icon: "$" },
-    { id: "credentials", label: "Credentials", description: "Passwords, API keys, tokens, and secrets.", icon: "⌘" },
-    { id: "people_photos", label: "Photos of people", description: "Portraits, groups, selfies, and ID-style images.", icon: "◉" },
-    { id: "legal", label: "Legal & contracts", description: "Agreements, filings, and legal correspondence.", icon: "§" },
-    { id: "work_docs", label: "Work & professional", description: "Resumes, plans, presentations, and reports.", icon: "▤" },
-    { id: "memories", label: "Media & memories", description: "Events, screenshots, creative work, and personal media.", icon: "✦" },
-    { id: "cleanup", label: "Cleanup leads", description: "Large, temporary, or reclaimable files.", icon: "⌫" },
-    { id: "forgotten", label: "Old & forgotten", description: "Stale files and traces of retired software.", icon: "◌" },
-    { id: "interesting", label: "Interesting Things", description: "Anomalies, mismatches, and anything worth a closer look.", icon: "⌕" },
-  ];
-
   async function fetchJson(url) {
-    const response = await fetch(url, { headers: { Accept: "application/json" } });
+    const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10000) });
     if (!response.ok) throw new Error(await responseText(response));
     return response.json();
   }
@@ -59,28 +44,56 @@
     }
   }
 
-  async function loadChoices() {
+  async function loadResource(id, url, label, apply) {
+    const status = document.querySelector("#" + id + "-status");
+    status.replaceChildren();
     try {
-      const [rootResponse, intentResponse, stageResponse] = await Promise.all([
-        fetchJson("/api/roots"),
-        fetchJson("/api/intents"),
-        fetchJson("/api/portable-stage-settings"),
-      ]);
-      roots = Array.isArray(rootResponse.roots) ? rootResponse.roots : [];
-      intents = Array.isArray(intentResponse.intents) ? intentResponse.intents : [];
-      portableStageSettings = stageResponse;
-      if (!roots.length || !intents.length) throw new Error("The investigation desk returned no choices.");
-    } catch {
-      apiAvailable = false;
-      roots = mockRoots;
-      intents = mockIntents;
-      showToast("Showing a demonstration case. Start the app server to inspect your own files.");
+      apply(await fetchJson(url));
+    } catch (error) {
+      status.textContent = label + " unavailable. " + (error.message || "");
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "button button--secondary button--compact";
+      retry.textContent = "Retry " + label.toLowerCase();
+      retry.onclick = async () => {
+        await loadResource(id, url, label, apply);
+        if (!status.contains(document.activeElement)) {
+          (status.querySelector("button") || chooseRootButton).focus();
+        }
+      };
+      status.append(" ", retry);
     }
-    if (roots[0] && roots[0].path) selectedRootPaths.add(roots[0].path);
-    renderRoots();
-    renderIntents();
-    renderPortableStageSettings();
     updateSummary();
+  }
+
+  function loadChoices() {
+    loadResource("service", "/api/health", "Desktop service", data => {
+      if (!data.ready) throw new Error("Restart Deerstalker and retry.");
+      serviceReady = true;
+    });
+    loadResource("roots", "/api/roots", "Suggested locations", data => {
+      if (!Array.isArray(data.roots)) throw new Error("Invalid location list.");
+      roots = [...roots, ...data.roots.filter(item => !roots.some(known => samePath(known.path, item.path)))];
+      renderRoots();
+    });
+    loadResource("intents", "/api/intents", "Preset leads", data => {
+      if (!Array.isArray(data.intents) || !data.intents.length) throw new Error("Use a custom lead or retry.");
+      intents = data.intents;
+      renderIntents();
+    });
+    loadResource("staging", "/api/portable-stage-settings", "Phone staging", data => {
+      if (!data.directory || !data.batch_gib) throw new Error("Invalid staging settings.");
+      portableStageSettings = data;
+      renderPortableStageSettings();
+    });
+    loadResource("destinations", "/api/destinations", "Analysis destinations", data => {
+      if (!Array.isArray(data.destinations) || !data.destinations.length) throw new Error("Check the configured models.");
+      destinations = data.destinations;
+      destination.replaceChildren(new Option("Choose a destination", ""));
+      for (const policy of destinations) destination.add(new Option(destinationNames[policy.destination], policy.destination));
+      if (destinations.length === 1 && destinations[0].destination === "local") destination.value = "local";
+      destination.disabled = false;
+    });
   }
 
   function renderRoots() {
@@ -111,7 +124,7 @@
       card.type = "button";
       card.className = `intent-card${isInteresting ? " intent-card--interesting" : ""}`;
       card.dataset.intentId = intent.id;
-      card.setAttribute("aria-pressed", "false");
+      card.setAttribute("aria-pressed", String(selectedIntentIds.has(intent.id)));
       card.innerHTML = `
         <span class="intent-icon" aria-hidden="true">${escapeHtml(intent.icon || "•")}</span>
         <span class="selection-mark" aria-hidden="true">✓</span>
@@ -134,9 +147,28 @@
   }
 
   function updateSummary() {
-    counts.roots.textContent = String(selectedRoots().length);
-    counts.intents.textContent = String(selectedIntentIds.size);
-    counts.custom.textContent = customQuery.value.trim() ? "Yes" : "No";
+    const query = customQuery.value.trim();
+    const leads = intents.filter(i => selectedIntentIds.has(i.id)).map(i => i.label);
+    if (query) leads.push(query);
+    const paths = selectedRoots();
+    counts.roots.textContent = String(paths.length);
+    counts.intents.textContent = String(leads.length);
+    for (const [id, values] of [["review-roots", paths], ["review-leads", leads]]) {
+      const list = document.getElementById(id);
+      list.replaceChildren(...values.map(value => {
+        const item = document.createElement("li");
+        item.textContent = value;
+        return item;
+      }));
+    }
+    const policy = destinations.find(p => p.destination === destination.value);
+    const description = policy ? destinationNames[policy.destination] + " · " + policy.recipient +
+      " · Fast: " + policy.fast_model + " · Detailed: " + policy.detailed_model : "Choose the destination for this case.";
+    document.querySelector("#review-destination").textContent = description;
+    document.querySelector("#destination-description").textContent = !policy ? "" : policy.destination === "local"
+      ? "Both passes use an installed model on this computer."
+      : "Both passes may send extracted text, images, file metadata and investigation leads to this recipient.";
+    beginButton.disabled = submitting || !serviceReady || !policy;
   }
 
   function selectedRoots() {
@@ -190,8 +222,8 @@
 
   function renderPortableStageSettings() {
     if (!portableStageSettings) {
-      portableStageDirectory.textContent = "Start the local app to choose the phone staging folder.";
-      portableStageNote.textContent = "Connected-phone scans are unavailable in demonstration mode.";
+      portableStageDirectory.textContent = "Phone staging settings unavailable.";
+      portableStageNote.textContent = "Retry phone staging before starting a connected-phone scan.";
       choosePortableStageButton.disabled = true;
       return;
     }
@@ -242,26 +274,30 @@
     if (!rootsToScan.length) return showAlert("Mark at least one location before opening the case.");
     if (!selectedIntentIds.size && !query) return showAlert("Mark an investigation lead or write your own description.");
 
+    if (!serviceReady || !destination.value) return showAlert("Restore the desktop service and select an analysis destination.");
+    if (!portableStageSettings && roots.some(root => root.kind === "portable" && rootsToScan.includes(root.path))) {
+      return showAlert("Retry phone staging before starting this connected-phone scan.");
+    }
+    if (submitting) return;
+    submitting = true;
     beginButton.disabled = true;
     beginButton.textContent = "Opening the case…";
     try {
-      let jobId = "demo-case";
-      if (apiAvailable) {
-        const response = await fetch("/api/scan", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ roots: rootsToScan, intent_ids: [...selectedIntentIds], custom_query: query || null }),
-        });
-        if (!response.ok) throw new Error(await responseText(response));
-        const payload = await response.json();
-        if (!payload.job_id) throw new Error("The investigation did not return a case number.");
-        jobId = payload.job_id;
-      }
-      const demoFlag = apiAvailable ? "" : "&demo=1";
-      window.location.assign(`progress.html?job_id=${encodeURIComponent(jobId)}${demoFlag}`);
+      const response = await fetch("/api/scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ roots: rootsToScan, intent_ids: [...selectedIntentIds],
+          custom_query: query || null, destination: destination.value,
+          coverage_mode: document.querySelector("#coverage-mode").value }),
+      });
+      if (!response.ok) throw new Error(await responseText(response));
+      const payload = await response.json();
+      if (!payload.job_id) throw new Error("The investigation did not return a case number.");
+      window.location.assign(`progress.html?job_id=${encodeURIComponent(payload.job_id)}`);
     } catch (error) {
       showAlert(error instanceof Error ? error.message : "Could not open the case.");
-      beginButton.disabled = false;
+      submitting = false;
+      updateSummary();
       beginButton.innerHTML = '<span aria-hidden="true">⌕</span> Begin the investigation';
     }
   });
@@ -292,5 +328,8 @@
     return escapeHtml(value).replaceAll('"', "&quot;");
   }
 
+  renderRoots();
+  renderIntents();
+  renderPortableStageSettings();
   loadChoices();
 })();
