@@ -229,10 +229,11 @@ def case_index(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0
 @app.get("/api/cases/{job_id}/sources")
 def case_sources(job_id: str, limit: int = Query(100, ge=1, le=100), cursor: int = Query(0, ge=0),
                  revision: int | None = Query(None, ge=0), q: str = Query("", max_length=1024),
-                 status: str | None = None, matched: bool | None = None):
+                 status: str | None = None, matched: bool | None = None,
+                 sha256: str | None = Query(None, pattern=r"^[a-f0-9]{64}$")):
     try:
         return orchestrator.store_for(job_id).page_sources(limit=limit, cursor=cursor, revision=revision,
-                                                           q=q, status=status, matched=matched)
+                                                           q=q, status=status, matched=matched, sha256=sha256)
     except KeyError:
         _unknown_job(job_id)
     except ValueError as exc:

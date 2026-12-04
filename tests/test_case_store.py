@@ -164,6 +164,31 @@ class StoreChecks(unittest.TestCase):
         print(json.dumps({"frozen_revision":revision,"frozen_ids":len(ids),"first_page_bytes":first_bytes,
                           "new_matched":current["total"],"page_query_plan":plan}))
 
+    def test_exact_duplicates_are_case_owned_and_revision_pinned(self):
+        store = db.Store(self.root/"cases.db")
+        handle, job = case(store)
+        other, _ = case(store, "another")
+        data = b"frozen exact duplicate"
+        digest = hashlib.sha256(data).hexdigest()
+        records = [source(i) for i in range(3)]
+        for record in records:
+            record.size_bytes = len(data)
+            record.observed_sha256 = digest
+            record.digest_ranges = [{"start":0, "end":len(data), "sha256":digest, "whole":True}]
+        handle.upsert_file(records[0])
+        frozen = handle.page_sources(sha256=digest)
+        other.upsert_file(records[1].model_copy(deep=True))
+        handle.upsert_file(records[1])
+        records[2].digest_ranges[0]["whole"] = False
+        handle.upsert_file(records[2])
+        self.assertEqual(handle.page_sources(revision=frozen["revision"],sha256=digest),frozen)
+        self.assertIsNone(frozen["items"][0]["duplicate"])
+        self.assertIsNone(other.page_sources()["items"][0]["duplicate"])
+        current = handle.page_sources(sha256=digest)
+        self.assertEqual(current["total"],2)
+        self.assertEqual([x["file"]["id"] for x in current["items"]],[r.id for r in records[:2]])
+        self.assertTrue(all(x["duplicate"]=={"count":2,"sha256":digest} for x in current["items"]))
+
     def test_owner_crash_release_and_atomic_attempt(self):
         store = db.Store(self.root/"cases.db")
         handle, job = case(store)

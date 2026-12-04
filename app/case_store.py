@@ -8,13 +8,12 @@ import sqlite3
 import stat
 import tempfile
 import uuid
-from collections import defaultdict
 from contextlib import contextmanager, closing
 from pathlib import Path
 
 from app.models import AnalysisResult, FileRecord, ScanJob
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 TERMINAL = frozenset({"done", "cancelled", "error", "interrupted", "complete_with_gaps", "failed"})
 _SCHEMA = (
     """CREATE TABLE cases(id TEXT PRIMARY KEY, created_at REAL NOT NULL, status TEXT NOT NULL,
@@ -51,14 +50,16 @@ _SCHEMA = (
 )
 
 
+_IDENTITY_SCHEMA = (
+    """CREATE TABLE content_identity(case_id TEXT NOT NULL, file_id TEXT NOT NULL,
+       sha256 TEXT NOT NULL CHECK(length(sha256)=64), first_rev INTEGER NOT NULL,
+       PRIMARY KEY(case_id,file_id), FOREIGN KEY(case_id,file_id) REFERENCES sources(case_id,file_id) ON DELETE CASCADE)""",
+    "CREATE INDEX content_group ON content_identity(case_id,sha256,first_rev)",
+)
+
+
 def _occurrence(job_id, file_id):
     return uuid.uuid5(uuid.NAMESPACE_URL, job_id + "\0" + file_id).hex
-
-
-def _positive(result):
-    if hasattr(result, "is_match"):
-        return bool(result.is_match)
-    return result.relevance_score >= 0.5 or result.flagged_interesting
 
 
 def _report_status(job):
@@ -86,6 +87,16 @@ class Store:
                 version = conn.execute("PRAGMA user_version").fetchone()[0]
                 if version == SCHEMA_VERSION:
                     return
+                if version == 1:
+                    self._backup(2)
+                    for sql in _IDENTITY_SCHEMA:
+                        conn.execute(sql)
+                    conn.execute("""INSERT INTO content_identity SELECT case_id,file_id,
+                        json_extract(doc,'$.observed_sha256'),min(rev) FROM source_versions
+                        WHERE json_extract(doc,'$.observed_sha256') IS NOT NULL AND
+                        json_extract(doc,'$.digest_ranges[0].whole')=1 GROUP BY case_id,file_id""")
+                    conn.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
+                    return
                 if version != 0:
                     raise RuntimeError(f"Unknown evidence schema {version}")
                 names = {r[0] for r in conn.execute(
@@ -95,7 +106,7 @@ class Store:
                     raise RuntimeError("Unrecognized database layout; migration was stopped")
                 if names:
                     self._backup()
-                for sql in _SCHEMA:
+                for sql in _SCHEMA + _IDENTITY_SCHEMA:
                     conn.execute(sql)
                 if names:
                     self._migrate_legacy(conn)
@@ -115,9 +126,9 @@ class Store:
             conn.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             yield conn
 
-    def _backup(self):
+    def _backup(self, target_version=1):
         # A second reader includes committed WAL data without backing up from the writer transaction.
-        backup = self.path.with_name(self.path.name + ".pre-v1-" + uuid.uuid4().hex + ".bak")
+        backup = self.path.with_name(self.path.name + f".pre-v{target_version}-" + uuid.uuid4().hex + ".bak")
         partial = backup.with_suffix(".partial")
         try:
             with closing(self.connect()) as src, closing(sqlite3.connect(partial)) as dst:
@@ -251,6 +262,11 @@ class CaseStore:
             if hasattr(stored, field):
                 setattr(job, field, getattr(stored, field))
         job.counts = dict(job.counts, matched=old["matched"])
+        for name in ("scanned", "source_errors", "observed_sources"):
+            if name in stored.counts:
+                job.counts[name] = stored.counts[name]
+        job.counts["errored"] = max(job.counts.get("source_errors", 0), job.counts.get("errored", 0))
+        job.counts["total"] = max(job.counts.get("observed_sources", 0), job.counts.get("total", 0))
         rev = self._advance(conn)
         conn.execute("UPDATE cases SET doc=?,status=? WHERE id=?", (job.to_json(), job.status, self.id))
         conn.execute("INSERT INTO case_versions VALUES(?,?,?)", (job.id, rev, job.to_json()))
@@ -263,6 +279,18 @@ class CaseStore:
                 raise KeyError(job.id)
             if row["status"] not in TERMINAL:
                 self._update_job(conn, job, row)
+
+    def _save_count_changes(self, conn, revision, **changes):
+        row = self._row(conn)
+        job = self._job(row)
+        for key, delta in changes.items():
+            job.counts[key] = job.counts.get(key, 0) + delta
+        job.counts["total"] = max(job.counts.get("total", 0), job.counts.get("observed_sources", 0))
+        job.counts["errored"] = max(job.counts.get("errored", 0), job.counts.get("source_errors", 0))
+        doc = job.to_json()
+        conn.execute("UPDATE cases SET doc=? WHERE id=?", (doc, self.id))
+        conn.execute("""INSERT INTO case_versions VALUES(?,?,?) ON CONFLICT(case_id,rev)
+                        DO UPDATE SET doc=excluded.doc""", (self.id, revision, doc))
 
     def _latest(self, conn, file_id):
         return conn.execute("""SELECT * FROM source_versions WHERE case_id=? AND file_id=?
@@ -284,6 +312,25 @@ class CaseStore:
                 raise ValueError("An observed source digest cannot change")
         conn.execute("INSERT INTO source_versions VALUES(?,?,?,?,?,?)",
                      (self.id, record.id, rev, record.status, previous["matched"] if previous else 0, record.to_json()))
+
+        if record.observed_sha256 and not (previous and previous_doc.observed_sha256):
+            whole = any(r.get("whole") is True and r.get("start") == 0 and r.get("end") == record.size_bytes
+                        and r.get("sha256") == record.observed_sha256 for r in record.digest_ranges)
+            if whole:
+                conn.execute("INSERT INTO content_identity VALUES(?,?,?,?)", (self.id, record.id, record.observed_sha256, rev))
+
+        if rev > 0:
+            previous_status = previous["status"] if previous else None
+            first_completed = previous_status == "pending" and record.status in {"fast_done", "detailed_done", "error"}
+            first_error = False
+            if record.error_message and record.status != "skipped":
+                first_error = conn.execute("""SELECT 1 FROM source_versions WHERE case_id=? AND file_id=?
+                    AND rev<? AND status!='skipped' AND json_extract(doc,'$.error_message') IS NOT NULL LIMIT 1""",
+                    (self.id, record.id, rev)).fetchone() is None
+            added = int(previous is None and record.status != "skipped") - int(previous_status == "pending" and record.status == "skipped")
+            if added or first_completed or first_error:
+                self._save_count_changes(conn, rev, observed_sources=added, scanned=int(first_completed),
+                                         source_errors=int(first_error))
 
     def upsert_file(self, record):
         with self.store.transaction(write=True) as conn:
@@ -307,7 +354,7 @@ class CaseStore:
         self._check(result.job_id)
         lead = result.intent_id or ""
         rank = int(result.pass_type == "detailed")
-        positive = int(_positive(result))
+        positive = int(result.is_match)
         values = (self.id, result.file_id, result.id, lead, rank, result.created_at, rev, positive, result.to_json())
         conn.execute("INSERT INTO artifacts VALUES(?,?,?,?,?,?,?,?,?)", values)
         conn.execute("""INSERT INTO winners VALUES(?,?,?,?,?,?,?) ON CONFLICT(case_id,file_id,lead)
@@ -323,6 +370,7 @@ class CaseStore:
                             DO UPDATE SET matched=excluded.matched""",
                          (self.id, result.file_id, rev, source["status"], matched, source["doc"]))
             conn.execute("UPDATE cases SET matched=matched+? WHERE id=?", (matched-source["matched"], self.id))
+            self._save_count_changes(conn, rev)
 
     def upsert_result(self, result):
         self._check(result.job_id)
@@ -484,11 +532,9 @@ class CaseStore:
         saved = conn.execute("""SELECT doc FROM case_versions WHERE case_id=? AND rev<=?
                                 ORDER BY rev DESC LIMIT 1""", (self.id,revision)).fetchone()
         job = ScanJob.from_json(saved[0])
-        if revision == row["revision"]:
-            job.counts["matched"] = row["matched"]
         return {"job": job.to_dict(), "revision": revision, "report_status": _report_status(job)}
 
-    def page_sources(self, *, limit=100, cursor=0, revision=None, q="", status=None, matched=None):
+    def page_sources(self, *, limit=100, cursor=0, revision=None, q="", status=None, matched=None, sha256=None):
         with self.store.transaction() as conn:
             header = self._page_header(conn, revision)
             rev = header["revision"]
@@ -496,6 +542,10 @@ class CaseStore:
             joins = """ FROM sources s JOIN source_versions v ON v.case_id=s.case_id AND v.file_id=s.file_id
                 AND v.rev=(SELECT max(x.rev) FROM source_versions x WHERE x.case_id=s.case_id AND x.file_id=s.file_id
                            AND x.rev<=?) WHERE s.case_id=? AND s.first_rev<=?"""
+            if sha256:
+                joins += """ AND s.file_id IN (SELECT file_id FROM content_identity
+                            WHERE case_id=? AND sha256=? AND first_rev<=?)"""
+                args.extend([self.id,sha256,rev])
             if q:
                 joins += " AND instr(lower(s.display_path),lower(?))>0"
                 args.append(q)
@@ -510,10 +560,16 @@ class CaseStore:
                                 [*args,cursor,limit+1]).fetchall()
             batch = rows[:limit]
             ids = [row["file_id"] for row in batch]
-            details = {fid: {"preferred": [], "attempts": [], "exports": []} for fid in ids}
+            details = {fid: {"preferred": [], "attempts": [], "exports": [], "duplicate": None} for fid in ids}
             if ids:
                 slots = ",".join("?" for _ in ids)
                 args = [self.id,*ids,rev]
+                group_sql = f"""SELECT i.file_id,i.sha256,(SELECT count(*) FROM content_identity other
+                    WHERE other.case_id=i.case_id AND other.sha256=i.sha256 AND other.first_rev<=?) AS size
+                    FROM content_identity i WHERE i.case_id=? AND i.file_id IN ({slots}) AND i.first_rev<=?"""
+                for row in conn.execute(group_sql,[rev,*args]):
+                    if row["size"] > 1:
+                        details[row["file_id"]]["duplicate"] = {"sha256":row["sha256"],"count":row["size"]}
                 clause = f" WHERE case_id=? AND file_id IN ({slots}) AND rev<=?"
                 sql = ("SELECT file_id,doc FROM (SELECT file_id,doc,row_number() OVER "
                        "(PARTITION BY file_id,lead ORDER BY rank DESC,created DESC,id DESC) AS position "
@@ -547,6 +603,11 @@ class CaseStore:
         candidates = [folder / name for name in names]
         candidates.extend(Path(r[0]) for r in conn.execute(
             "SELECT path FROM exports WHERE case_id=? AND error IS NULL AND path IS NOT NULL", (self.id,)))
+        for row in conn.execute("""SELECT DISTINCT json_extract(doc,'$.locator.sha256') FROM artifacts
+                WHERE case_id=? AND json_extract(doc,'$.locator.kind')='image'""", (self.id,)):
+            digest = row[0]
+            if isinstance(digest, str) and len(digest) == 64 and all(c in "0123456789abcdef" for c in digest):
+                candidates.append(folder / "evidence-images" / (digest + ".jpg"))
         files = []
         for candidate in sorted(set(candidates)):
             if candidate.is_absolute() and candidate.is_relative_to(folder) and candidate.resolve() == candidate and candidate.is_file():
