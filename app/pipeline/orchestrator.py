@@ -247,39 +247,25 @@ class Orchestrator:
 
     def _run_job(self, job: ScanJob, settings: Settings, live: _LiveJob) -> None:
         """Run scan -> fast -> detailed -> output, persisting each transition."""
-        resources = ExitStack()
         try:
-            resources.enter_context(self.store_for(job.id).analysis_workspace(settings))
-            self._set_status(job, live, "scanning")
-            effective_client, effective_settings = self._resolve_effective_client(settings, job.destination_policy["destination"])
-            if isinstance(effective_client, MultiProviderClient):
-                effective_client.cancelled = live.cancel_event
-
-            if any(portable_devices.is_portable_root(root) for root in job.roots):
-                self._run_portable_batched_job(job, effective_settings, live, effective_client)
-                self._set_current_file(job.id, live, None)
-                logger.info("scan job %s completed", job.id)
-                return
-
-            # All analysis and copying are inside this block.  See the module
-            # docstring: extracted records are invalid as soon as their archive
-            # context exits.
-            with ExitStack() as archive_contexts:
-                records, preexisting_errors = self._discover_files(job, settings, live, archive_contexts)
+            store = self.store_for(job.id)
+            with ExitStack() as resources:
+                resources.enter_context(store.analysis_workspace(settings))
+                self._set_status(job, live, "scanning")
+                client, effective = self._resolve_effective_client(settings, job.destination_policy["destination"])
+                if isinstance(client, MultiProviderClient):
+                    client.cancelled = live.cancel_event
+                if any(portable_devices.is_portable_root(root) for root in job.roots):
+                    final_job, write_report = self._run_portable_batched_job(job, effective, live, client)
+                else:
+                    records, gaps = self._discover_files(job, settings, live, resources)
+                    job.counts.update(total=len(records)+len(gaps), errored=len(gaps), discovery_complete=1)
+                    self._analyze_batch(job, effective, live, records, client=client)
+                    final_job, write_report = self._prepare_export(job, settings, live)
+            with self._lock:
                 self._raise_if_cancelled(live)
-
-                job.counts = {
-                    "total": len(records) + len(preexisting_errors),
-                    "scanned": 0,
-                    "matched": 0,
-                    "errored": len(preexisting_errors),
-                    "unknown_subtrees": job.counts.get("unknown_subtrees", 0),
-                }
-                self._persist(job, live)
-
-                job.counts["discovery_complete"] = 1
-                self._analyze_batch(job, effective_settings, live, records, client=effective_client)
-                self._export(job, settings, live)
+                write_report()
+                store.update_job(final_job)
             self._set_current_file(job.id, live, None)
             logger.info("scan job %s completed", job.id)
         except _JobCancelled:
@@ -298,11 +284,8 @@ class Orchestrator:
                 job.counts["errored"] += 1
                 self._persist(job, live, allow_cancelled=True)
         finally:
-            try:
-                resources.close()
-            finally:
-                with self._lock:
-                    self._jobs.pop(job.id, None)
+            with self._lock:
+                self._jobs.pop(job.id, None)
 
     def _discover_files(
         self,
@@ -360,7 +343,7 @@ class Orchestrator:
 
     def _run_portable_batched_job(
         self, job: ScanJob, settings: Settings, live: _LiveJob, client: object | None
-    ) -> None:
+    ):
         """Process phone storage batch-by-batch so temporary space stays bounded.
 
         ``settings`` here is already the concurrency-adjusted copy from
@@ -448,9 +431,9 @@ class Orchestrator:
             self._persist(job, live)
             self._raise_if_cancelled(live)
             job.counts["discovery_complete"] = 1
-            self._export(job, settings, live)
+            return self._prepare_export(job, settings, live)
 
-    def _export(self, job, settings, live):
+    def _prepare_export(self, job, settings, live):
         saved = self.store_for(job.id).get_job(job.id)
         for key in ("matched", "scanned", "errored", "source_errors", "observed_sources"):
             if key in saved.counts:
@@ -458,12 +441,14 @@ class Orchestrator:
         job.counts["total"] = max(job.counts["total"], saved.counts["total"])
         self._set_status(job, live, "exporting")
         store = self.store_for(job.id)
-        def publish(final_job, publish_files):
-            with self._lock:
-                self._raise_if_cancelled(live)
-                publish_files()
-                store.update_job(final_job)
-        finalize_output(job, settings, store=store, check=lambda: self._raise_if_cancelled(live), publish=publish)
+        publication = None
+
+        def capture(final_job, write_report):
+            nonlocal publication
+            publication = final_job, write_report
+
+        finalize_output(job, settings, store=store, check=lambda: self._raise_if_cancelled(live), publish=capture)
+        return publication
 
     def _record_discovery_gap(self, job, record):
         store = self.store_for(job.id)

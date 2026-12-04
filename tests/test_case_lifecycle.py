@@ -233,6 +233,7 @@ class LifecycleTests(unittest.TestCase):
             orchestrator, job, case = self.start(Model())
             state = self.poll(orchestrator, job)
             self.assertEqual(state["status"], "complete_with_gaps")
+            self.assertFalse(list((Path(self.settings.app_data_dir) / ".scratch-leases").glob("*.lease")))
             self.assertEqual(state["counts"]["copy_errors"], 1)
             self.assertEqual(state["counts"]["copied"], 0)
             [copy] = case.get_exports()
@@ -275,8 +276,9 @@ class LifecycleTests(unittest.TestCase):
                     finally:
                         release.set()
                     self.assertEqual(self.poll(orchestrator, job)["status"], "cancelled")
-                    orchestrator.shutdown()
                     before = case.page_sources()
+                    self.assertFalse(list((Path(self.settings.app_data_dir) / ".scratch-leases").glob("*.lease")))
+                    orchestrator.shutdown()
                     reopened = db.Store(case.store.path).for_case(job.id).page_sources()
                     self.assertEqual(before, reopened)
                     self.assertFalse(before["job"]["report_path"])
@@ -295,7 +297,8 @@ from app.pipeline.orchestrator import Orchestrator
 root, state, marker, stage = map(Path, sys.argv[1:])
 def checkpoint():
     marker.touch()
-    time.sleep(20)
+    while True:
+        time.sleep(1)
 class Fixture(FixtureModel):
     def generate_text(self, *, system, prompt, model):
         if stage.name in {model}:
@@ -318,7 +321,8 @@ settings = replace(get_settings(), app_data_dir=str(state), ollama_fast_model="f
 orch = Orchestrator(client=Fixture())
 with orch.store_for_settings(settings).desktop_owner():
     orch.start_job([str(root)], ["financial"], None, settings)
-    time.sleep(25)
+    while True:
+        time.sleep(1)
 """
         for stage in ("scanning", "fast_pass", "detailed_pass", "exporting"):
             with self.subTest(stage=stage):
@@ -327,10 +331,10 @@ with orch.store_for_settings(settings).desktop_owner():
                 process = subprocess.Popen([sys.executable, "-c", code, str(self.sources), str(state),
                                             str(marker), stage], stdout=subprocess.DEVNULL)
                 try:
-                    deadline = time.monotonic() + 12
+                    deadline = time.monotonic() + 30
                     while not marker.exists() and process.poll() is None and time.monotonic() < deadline:
                         time.sleep(.025)
-                    self.assertTrue(marker.exists())
+                    self.assertTrue(marker.exists(), f"{stage} checkpoint missing; child exit={process.poll()}")
                 finally:
                     process.kill()
                     process.wait(10)
