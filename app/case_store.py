@@ -6,11 +6,11 @@ import json
 import os
 import sqlite3
 import stat
-import tempfile
 import uuid
 from contextlib import contextmanager, closing
 from pathlib import Path
 
+from app import scratch
 from app.models import AnalysisResult, FileRecord, ScanJob
 
 SCHEMA_VERSION = 2
@@ -453,13 +453,12 @@ class CaseStore:
 
     def extract(self, record, settings, detail_level, extractor):
         """Hash and analyze the same private snapshot, with bounded scratch and chunk reads."""
-        scratch = self.store.path.parent / "tmp" / "analysis"
-        scratch.mkdir(parents=True, exist_ok=True)
+        scratch_parent = self.store.path.parent / "tmp" / "analysis"
         budget = settings.max_archive_total_mb * 1024 * 1024
         try:
             if record.size_bytes > budget:
                 raise ValueError("Source exceeds the configured snapshot byte limit")
-            with tempfile.TemporaryDirectory(prefix=self.id[:8] + "-", dir=scratch) as root:
+            with scratch.directory(settings, scratch_parent, "analysis") as root:
                 snapshot = Path(root) / ("source" + Path(record.path).suffix)
                 digest = hashlib.sha256()
                 count = 0
@@ -467,6 +466,8 @@ class CaseStore:
                     raise ValueError("Source was replaced with a link")
                 with open(record.path, "rb") as src, snapshot.open("xb") as dst:
                     before = os.fstat(src.fileno())
+                    if before.st_mtime != record.mtime:
+                        raise ValueError("Source modification time changed since discovery")
                     if not stat.S_ISREG(before.st_mode) or before.st_size != record.size_bytes:
                         raise ValueError("Source changed since discovery")
                     while chunk := src.read(65536):

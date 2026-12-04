@@ -189,6 +189,45 @@ class StoreChecks(unittest.TestCase):
         self.assertEqual([x["file"]["id"] for x in current["items"]],[r.id for r in records[:2]])
         self.assertTrue(all(x["duplicate"]=={"count":2,"sha256":digest} for x in current["items"]))
 
+    def test_version_one_identity_upgrade_and_preupgrade_backup(self):
+        path = self.root/"cases.db"
+        store = db.Store(path)
+        handle, job = case(store)
+        record = source(9)
+        digest = hashlib.sha256(b"").hexdigest()
+        record.observed_sha256 = digest
+        record.digest_ranges = [{"start":0,"end":0,"whole":True,"sha256":digest}]
+        handle.upsert_file(record)
+        with store.transaction(write=True) as conn:
+            conn.execute("DROP TABLE content_identity")
+            conn.execute("PRAGMA user_version=1")
+        restored = db.Store(path).for_case(job.id)
+        self.assertEqual(restored.page_sources(sha256=digest)["total"],1)
+        backup = next(self.root.glob("cases.db.pre-v2-*.bak"))
+        with closing(sqlite3.connect(backup)) as conn:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0],1)
+            self.assertEqual(conn.execute("SELECT id FROM cases").fetchone()[0],job.id)
+            self.assertEqual(conn.execute("PRAGMA integrity_check").fetchone()[0],"ok")
+
+    def test_source_transition_and_counts_share_one_revision(self):
+        handle, job = case(db.Store(self.root/"cases.db"))
+        record = source(1)
+        handle.upsert_file(record)
+        revision = handle.page_sources()["revision"]
+        record.status = "fast_done"
+        record.error_message = "One selected lead was unavailable"
+        handle.upsert_file(record)
+        new = handle.page_sources()
+        self.assertEqual(new["job"]["counts"]["scanned"],1)
+        self.assertEqual(new["job"]["counts"]["source_errors"],1)
+        old = handle.page_sources(revision=revision)
+        self.assertEqual(old["items"][0]["file"]["status"],"pending")
+        self.assertEqual(old["job"]["counts"]["scanned"],0)
+        record.status = "error"
+        handle.upsert_file(record)
+        self.assertEqual(handle.get_job(job.id).counts["source_errors"],1)
+        self.assertEqual(handle.get_job(job.id).counts["scanned"],1)
+
     def test_owner_crash_release_and_atomic_attempt(self):
         store = db.Store(self.root/"cases.db")
         handle, job = case(store)
@@ -247,17 +286,30 @@ with Store(sys.argv[1]).desktop_owner():
             (Path(obj.output_folder)/"REPORT.md").write_text("synthetic")
         unrelated = Path(job.output_folder)/"keep.txt"
         unrelated.write_text("owner added after export")
+        derivative = b"synthetic reviewed image bytes"
+        digest = hashlib.sha256(derivative).hexdigest()
+        image_directory = Path(job.output_folder)/"evidence-images"
+        image_directory.mkdir()
+        tracked = image_directory/(digest+".jpg")
+        tracked.write_bytes(derivative)
+        untracked = image_directory/("0"*64+".jpg")
+        untracked.write_bytes(b"other artifact")
+        result = verdict(job.id,record)
+        result.locator = {"kind":"image","sha256":digest,"image":1,"box":[0,0,1,1]}
+        a.upsert_result(result)
         a.record_export(record.id,None,str(Path(other.output_folder)/"REPORT.md"),None,None)
         self.assertFalse(a.retention_preview()["eligible"])
         job.status = "done"
         a.update_job(job)
         preview = a.retention_preview()
-        self.assertEqual(preview["files"],[str(Path(job.output_folder)/"REPORT.md")])
+        self.assertEqual(set(preview["files"]),{str(Path(job.output_folder)/"REPORT.md"),str(tracked)})
         self.assertTrue(a.remove(preview["revision"])["removed"])
         with self.assertRaises(KeyError):
             a.page_sources(revision=preview["revision"])
         self.assertTrue((Path(other.output_folder)/"REPORT.md").is_file())
         self.assertTrue(unrelated.is_file())
+        self.assertTrue(untracked.is_file())
+        self.assertFalse(tracked.exists())
         self.assertEqual(b.get_file(record.id).id,record.id)
 
     def test_orchestrators_keep_changed_path_and_overlapping_stores_isolated(self):
