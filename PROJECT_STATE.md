@@ -2,7 +2,47 @@
 
 **Current workspace.** Use `D:\AI\Deepstalker` for implementation and follow its `AGENTS.md` and `audit\12_REMEDIATION_PLAN.md`. Run the app from the checkout being tested. The entries below record earlier implementation state. Verify them against the checked-out source and audit before basing new work on them.
 
-Last updated: after a post-v1.5 fix (retryable transient server errors, `app/ollama_client.py`/`app/gemini_client.py`) found from a real production run against real Ollama Cloud/Gemini credentials — v1.5 is complete
+## Local remediation candidate · December 4, 2026
+
+The implementation branch is `remediation/local-gate` at `D:\AI\Deepstalker\deerstalker-implementation`. The reference checkout remains the pinned source at `8c39a5d8b1181506da3c4fd3dd2b8930101e7398`. The [remediation ledger](docs/remediation-ledger.md) maps all 42 findings to code, receipts and release disposition.
+
+### Launch and verify
+
+Launch from the implementation checkout. Set up a private Windows x64 runtime using the [Windows runtime guide](WINDOWS_RUNTIME.md). Select existing local Ollama weights in the checkout's `.env` and keep Ollama cloud features disabled for the local workflow.
+
+```powershell
+Set-Location -LiteralPath 'D:\AI\Deepstalker\deerstalker-implementation'
+py -3.11 tools\prepare_windows_runtime.py .runtime
+.runtime\venv\Scripts\python.exe -m unittest discover -v
+.runtime\venv\Scripts\python.exe main.py
+```
+
+`starter.bat` is the standard-user launcher and prefers the same `.runtime` interpreter. The supported profiles in these receipts are x64 CPython 3.11.7 and 3.14.4, private SQLite 3.54.1 and Windows WebView2. Both installations used pinned package hashes and the vendor-verified SQLite binary.
+
+### Case and API contracts
+
+- The desktop opens Cases in an owned loopback session. New investigation starts with empty scope. Omitted destination means local-only. Commercial credentials enable an explicit choice. All production API calls from the owned desktop carry its per-launch session token. Existing progress, results, download and picker routes remain available to that session.
+- Each case has a separate source observation, stable logical source ID and case occurrence ID. A successful snapshot establishes the bytes supplied to extraction. A copied match must agree with the whole-file SHA-256. Checked excerpts include source-local extracted-text ranges. Image locators link to the supplied derivative when available. Coverage gaps and model abstentions remain visible beside findings.
+- The legacy results route includes preferred evidence, attempts and exports. The case source and attempt pages accept a revision and cursor, with up to 100 sources on one page. Report availability and copy errors are independent of evidence review. Case removal previews owned files and uses the preview revision.
+- Cancellation persists a request before settling once. Startup under the exclusive desktop lock reopens orphaned work as interrupted. Restart unfinished work creates a linked investigation with the saved scope and rechecks destination settings. Fully assessed occurrences with any required verified copies stay in the original case.
+
+### Migration and rollback
+
+The first writable open of a legacy store records a SQLite backup and migrates in a transaction. Preserve the pre-migration DB and old application checkout as a pair. With the desktop stopped, restore the backup to a separate disposable directory and launch the older revision against that copy. Keep the candidate DB and report folders until counts, known job/source/result IDs and report links reconcile. Historical observations with unavailable bytes remain explicitly unverified.
+
+The controlled migration used a copied legacy database. Forced termination rolled back the in-progress migration. A fresh migration kept known IDs, and restoring the original backup recovered the original rows. Store integrity and foreign-key checks passed. See the `wp03` and `wp09` receipts below.
+
+### Validation and release boundary
+
+Receipts live in `D:\AI\Deepstalker\audit-work\remediation-20261203`. The integrated suite covers source changes, cancellation in both passes and output, process termination in four phases, provider outage, verdict validation, two-store isolation and revision-pinned history. The native tests used a standard Windows user and verified the real folder picker. Edge reconciled all 2,500 query IDs with at most 100 source rows initially rendered. Report failure and reopen after restart have separate screenshots.
+
+The deterministic 31-leaf corpus improved from 15 to 16 true positives and from one false positive to zero. The 16 copied matches all passed byte checks in both runs. In the independent six-file Gemma 3 4B comparison, cold and warm runs found all three positives and rejected the explicit negation. A negative image abstained because the model returned an unsupported evidence pointer. On the 18-source holdout, deeper mode recovered both late text positives and kept all 11 negatives. This is measured on synthetic inputs with a fixed detector, plus the separate pinned real model run.
+
+The candidate remains local pending release sign-off. The open qualifications are a representative physical phone with known sizes and hashes, a second hardware class, manual screen-reader speech verification, and build-specific review before redistributing native components or weights. A live commercial check requires a separately authorized synthetic run and provider credentials. WP-12 additionally requires the local sign-off and a trusted LAN worker for an approved synthetic workload.
+
+## Historical state at the audit baseline
+
+The sections below describe the v1/v1.5 work that preceded the remediation candidate.
 
 ## Status
 
