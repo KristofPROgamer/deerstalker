@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import os
+import hashlib
+import re
+from contextlib import asynccontextmanager
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
@@ -18,10 +21,22 @@ from app.desktop_session import authorize_desktop
 from app.destinations import Destination, case_policy
 from app.config import get_settings
 from app.intents import INTENTS
+from app.output import _preferred_results
 from app.pipeline.orchestrator import Orchestrator
 
 
-app = FastAPI(title="Deerstalker", version="0.1.0")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    store = orchestrator.store_for_settings(settings)
+    with store.desktop_owner():
+        store.reconcile_interrupted()
+        try:
+            yield
+        finally:
+            orchestrator.shutdown()
+
+
+app = FastAPI(title="Deerstalker", version="0.2.0", lifespan=lifespan)
 app.middleware("http")(authorize_desktop)
 settings = get_settings()
 orchestrator = Orchestrator()
@@ -31,6 +46,8 @@ _FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 class ScanRequest(BaseModel):
     """``POST /api/scan`` request body."""
 
+    destination: Destination = "local"
+    coverage_mode: Literal["bounded", "deeper"] = "bounded"
     roots: list[str] = Field(min_length=1)
     intent_ids: list[str] = Field(default_factory=list)
     custom_query: str | None = None
@@ -55,7 +72,8 @@ class ScanRequest(BaseModel):
 class OpenFolderRequest(BaseModel):
     """``POST /api/open-folder`` request body."""
 
-    path: str = Field(min_length=1)
+    path: str | None = Field(default=None, min_length=1)
+    job_id: str | None = None
 
 
 class ChosenRoot(BaseModel):
@@ -64,6 +82,22 @@ class ChosenRoot(BaseModel):
     path: str
     label: str
     kind: str
+
+
+@app.get("/api/health")
+def health() -> dict:
+    return {"ready": True}
+
+
+@app.get("/api/destinations")
+def get_destinations() -> dict:
+    destinations = []
+    for destination in ("local", "ollama-cloud", "gemini"):
+        try:
+            destinations.append(case_policy(settings, destination).to_dict())
+        except ValueError:
+            continue
+    return {"destinations": destinations}
 
 
 @app.get("/api/roots")
@@ -147,7 +181,11 @@ def start_scan(request: ScanRequest) -> dict[str, str]:
     custom_query = request.custom_query.strip() if request.custom_query and request.custom_query.strip() else None
     if not request.intent_ids and custom_query is None:
         raise HTTPException(status_code=422, detail="select at least one intent or provide a custom_query")
-    job = orchestrator.start_job(request.roots, request.intent_ids, custom_query, settings)
+    try:
+        job = orchestrator.start_job(request.roots, request.intent_ids, custom_query, settings,
+                                     destination=request.destination, coverage_mode=request.coverage_mode)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"job_id": job.id}
 
 
@@ -174,14 +212,18 @@ def get_scan_results(job_id: str) -> dict[str, Any]:
     detailed verdicts; the frontend can prefer a detailed verdict for the same
     ``(file_id, intent_id)`` pair just as the output stage does.
     """
-    job = orchestrator.store_for(job_id).get_job(job_id)
+    store = orchestrator.store_for(job_id)
+    job = store.get_job(job_id)
     if job is None:
         _unknown_job(job_id)
-    results = orchestrator.store_for(job_id).get_results(job_id)
-    files = {record.id: record.to_dict() for record in orchestrator.store_for(job_id).get_files_for_job(job_id)}
+    results = store.get_results(job_id)
+    files = {record.id: record.to_dict() for record in store.get_files_for_job(job_id)}
     return {
         "job": job.to_dict(),
         "results": [result.to_dict() for result in results],
+        "preferred": [{**result.to_dict(), "affirmative": result.is_match} for result in _preferred_results(results)],
+        "attempts": store.get_attempts(),
+        "exports": store.get_exports(),
         "files": files,
     }
 
@@ -195,6 +237,39 @@ def cancel_scan(job_id: str) -> dict[str, str]:
     except KeyError:
         _unknown_job(job_id)
     return {"job_id": job_id, "status": status}
+
+
+@app.get("/api/cases/{job_id}/images/{digest}")
+def checked_image(job_id: str, digest: str):
+    if not re.fullmatch(r"[a-f0-9]{64}", digest):
+        raise HTTPException(404, "Unknown image")
+    case = orchestrator.store_for(job_id)
+    job = case.get_job(job_id)
+    if job is None or not any(r.locator.get("kind") == "image" and r.locator.get("sha256") == digest
+                              for r in case.get_results(job_id)):
+        raise HTTPException(404, "Unknown image")
+    path = Path(job.output_folder) / "evidence-images" / (digest + ".jpg")
+    try:
+        if path.resolve() != path or path.stat().st_size > 16 * 1024**2:
+            raise OSError()
+        with path.open("rb") as src:
+            content = src.read(16 * 1024**2 + 1)
+        if hashlib.sha256(content).hexdigest() != digest:
+            raise OSError()
+    except OSError:
+        raise HTTPException(404, "Checked image unavailable")
+    return Response(content, media_type="image/jpeg", headers={"X-Content-Type-Options": "nosniff"})
+
+
+@app.post("/api/scan/{job_id}/restart")
+def restart_unfinished(job_id: str) -> dict[str, str]:
+    try:
+        job = orchestrator.restart(job_id, settings)
+    except KeyError:
+        _unknown_job(job_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"job_id": job.id}
 
 
 @app.get("/api/scan/{job_id}/report")
@@ -211,7 +286,20 @@ def get_scan_report(job_id: str) -> FileResponse:
 @app.post("/api/open-folder")
 def open_folder(request: OpenFolderRequest) -> dict[str, Any]:
     """Ask the host desktop to open an existing local folder, best-effort."""
-    path = os.path.abspath(request.path)
+    supplied = Path(request.path).resolve() if request.path else None
+    job_id = request.job_id or (supplied.name if supplied else "")
+    if not job_id:
+        raise HTTPException(status_code=422, detail="A case ID or case output folder is required")
+    try:
+        job = orchestrator.store_for(job_id).get_job(job_id)
+    except KeyError:
+        job = None
+    if job is None:
+        _unknown_job(job_id)
+    path = str(Path(job.output_folder).resolve())
+    expected = Path(settings.app_data_dir).resolve() / "output" / job.id
+    if Path(path) != expected or (supplied is not None and Path(path) != supplied):
+        raise HTTPException(status_code=403, detail="Folder does not belong to this case")
     if not os.path.isdir(path):
         raise HTTPException(status_code=404, detail="folder does not exist")
     try:

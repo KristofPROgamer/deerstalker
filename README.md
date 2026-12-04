@@ -13,17 +13,15 @@ A local file-investigation workspace: scan folders you choose, extract file cont
 
 ## Getting started
 
-In the local `D:\AI\Deepstalker` workspace, the source checkout is `D:\AI\Deepstalker\deerstalker-reference`. To run the app from an implementation worktree, use that worktree root for the first command below. The app resolves `.env`, the default `./data` directory, and relative phone staging paths from the working directory.
+Run from the application checkout. Relative .env, data and phone staging paths resolve there. Prepare a qualified Windows x64 interpreter and hashed dependency set using the [Windows runtime guide](WINDOWS_RUNTIME.md).
 
 ```powershell
-Set-Location -LiteralPath 'D:\AI\Deepstalker\deerstalker-reference'
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-Copy-Item .env.example .env
-.venv\Scripts\python main.py
+Set-Location -LiteralPath 'D:\AI\Deepstalker\deerstalker-implementation'
+py -3.11 tools\prepare_windows_runtime.py .runtime
+.runtime\venv\Scripts\python.exe main.py
 ```
 
-Install Ollama and configure a compatible model as described in [the original setup guide](README.original.md). Local-only use needs no cloud credentials. For optional cloud workers, `api_keys.py` reads comma-separated `GOOGLE_API_KEYS` and `OLLAMA_API_KEYS` environment variables. Keep values in the untracked `.env` file or process environment.
+Install Ollama and configure a compatible model as described in [the original setup guide](README.original.md). Local-only use needs no cloud credentials. For an optional commercial destination, supply comma-separated `GOOGLE_API_KEYS` or `OLLAMA_API_KEYS` and select that recipient during setup. Keep values in the untracked `.env` file or process environment.
 
 ## Development roadmap — 2026-11-29
 
@@ -44,3 +42,5 @@ Real investigation cases, copied matches, cached documents, logs and credentials
 ## Preservation and checks
 
 This repository preserves a development snapshot, including incomplete work. See [PUBLICATION.md](PUBLICATION.md) for what was retained or excluded and [VALIDATION.md](VALIDATION.md) for the checks actually run. Original copyright and license notices take precedence over the repository’s display name.
+
+See [desktop access, scope and inference destinations](docs/desktop.md) for the API and session contract.
