@@ -1,0 +1,392 @@
+{
+  "audit/00_EXECUTIVE_SUMMARY.md": {
+    "sha256": "5fad7901e1e56a6a2892de383a4eac2f99842cbc0776dcb5fd503a2d7b1a0985",
+    "lines": 38,
+    "headings": [
+      "# Deerstalker engineering readiness assessment",
+      "## What to preserve",
+      "## What to do next",
+      "## Package guide"
+    ]
+  },
+  "audit/01_ARCHITECTURE_AND_DATA_FLOW.md": {
+    "sha256": "779bdf8741990a2f6cfba05d37bf27e7b21d59a8f4d367e6d9dbdb80adffebfa",
+    "lines": 45,
+    "headings": [
+      "# Architecture and data flow",
+      "## Historical claims reconciled"
+    ]
+  },
+  "audit/02_COMPREHENSIVE_TECHNICAL_AUDIT.md": {
+    "sha256": "15e2c029fdfbba90f699704df80d0317bc04d21755906c07e73e1ece1c51c651",
+    "lines": 40,
+    "headings": [
+      "# Comprehensive technical audit",
+      "## Architecture, reliability and correctness",
+      "## Investigation accuracy and attribution",
+      "## Providers, concurrency and performance",
+      "## Privacy, installation and security",
+      "## UI and operational decisions",
+      "## Verification and release judgment"
+    ]
+  },
+  "audit/03_ISSUE_REGISTER.md": {
+    "sha256": "440b8689354bc9d144a64666a2a565c307571bbc1f6cff2a20d11b09668b03dd",
+    "lines": 1480,
+    "headings": [
+      "# Prioritized issue register",
+      "## ACC-01 · Distinct archive members share staged bytes on Windows",
+      "## ACC-02 · A source can change between analysis and export",
+      "## ACC-03 · Malformed verdicts are persisted as successful findings or negatives",
+      "## ACC-04 · Coverage omissions disappear from case outcomes",
+      "## RUN-01 · A later scan changes an earlier case’s source record",
+      "## RUN-02 · Cancellation is terminal before active writes finish",
+      "## RUN-03 · Interrupted jobs remain active after restart",
+      "## RUN-04 · Total inference outage produces a completed case",
+      "## RUN-09 · Recorded model identity can come from generated output or a mutable slot label",
+      "## RUN-10 · Overlapping jobs with different data directories write to the wrong store",
+      "## SEC-01 · A local-looking investigation can dispatch content to a commercial provider",
+      "## SEC-02 · Normal launch gives a local HTTP service and its parsers administrator privileges",
+      "## UI-01 · Setup silently includes Home when a folder is added",
+      "## UI-02 · A setup service failure opens a demonstration investigation",
+      "## ACC-05 · Fast sampling hides evidence beyond the first view",
+      "## ACC-07 · Phone staging accepts an incomplete copy of known size",
+      "## ACC-08 · Findings lack source-local evidence anchors",
+      "## ACC-09 · Export completion and copy outcomes disagree with the final case",
+      "## ACC-10 · Scans include application-owned output inside a selected root",
+      "## DEP-02 · Both audited Python runtimes contain SQLite versions in an upstream WAL defect range",
+      "## RUN-05 · Scheduling caps and queue ownership stop at each job",
+      "## RUN-06 · A busy healthy slot can be reported exhausted",
+      "## RUN-07 · Per-completion refresh repeatedly materializes the entire case",
+      "## UI-03 · One failed status poll marks a job failed and stops observation",
+      "## UI-04 · Missing report suppresses durable results and cancelled-case review",
+      "## UI-07 · Findings omit source-level review and hide failed-file details in mixed cases",
+      "## ACC-06 · Text decoding silently changes complete input",
+      "## CFG-01 · Startup accepts invalid budgets and the credential template contradicts the published loader",
+      "## DEP-01 · An unpinned dependency set blocks non-Windows installation and expands the PDF footprint",
+      "## QA-01 · Published tests miss integrity regressions and an embedded self-test fails on Windows",
+      "## RUN-08 · Provider readiness does not establish model or modality support",
+      "## RUN-11 · Reading a tiny text file allocates up to the configured read limit",
+      "## SEC-03 · Local case artifacts and debug logs have no defined retention or cleanup boundary",
+      "## SEC-04 · Parsers can consume resources before evidence-size limits apply",
+      "## UI-05 · Phase progress reaches 100% early and cancellation controls contradict status",
+      "## UI-08 · Unbounded result loading and synchronous redraw block interaction on large cases",
+      "## UI-10 · Validation and status text have insufficient contrast on their actual backgrounds",
+      "## UI-11 · Setup describes an additional custom lead as a refinement",
+      "## ACC-11 · Duplicate and age-oriented leads lack cross-file facts",
+      "## APP-01 · Desktop readiness relies on device enumeration and does not establish server ownership",
+      "## UI-06 · A case cannot be rediscovered by navigating from the home screen",
+      "## UI-09 · The results toolbar overlaps the report and narrow setup changes the visual reading order"
+    ]
+  },
+  "audit/05_INVESTIGATION_ACCURACY.md": {
+    "sha256": "4f77f118023b0989d72f87c109660b44eac8698a8ea2a188ba0235ccf067d728",
+    "lines": 76,
+    "headings": [
+      "# Investigation accuracy and evidence integrity",
+      "## What was measured",
+      "## Live check with Gemma 3 4B",
+      "## Where evidence survived or disappeared",
+      "## Independent failure and control tests",
+      "## Acceptance sequence",
+      "## Repeat the controlled evaluation"
+    ]
+  },
+  "audit/06_PERFORMANCE_AND_BENCHMARKS.md": {
+    "sha256": "a07088bb7ca20aefc589834c015224cd633e89c44e02ea1c907a205a2b64d22e",
+    "lines": 91,
+    "headings": [
+      "# Runtime, inference and performance",
+      "## Reproduce the measurements",
+      "## Real local model",
+      "## Production pipeline with controlled inference",
+      "### Where the time and memory went",
+      "### Concurrency and time waiting for work",
+      "## Provider transport and failure checks",
+      "## Engineering decisions"
+    ]
+  },
+  "audit/07_SECURITY_AND_PRIVACY.md": {
+    "sha256": "99ced48991d338333a5762219c4966b142b1cdc17a45ef7a3723c4dfe80a97bf",
+    "lines": 17,
+    "headings": [
+      "# Security and privacy"
+    ]
+  },
+  "audit/08_UI_UX_REDESIGN.md": {
+    "sha256": "d1193d2cb08792903fd2e8d951a49ee42cd235a34eb81a5e08da683ce6a8e56a",
+    "lines": 119,
+    "headings": [
+      "# Investigation workspace and evidence review",
+      "## What the browser showed",
+      "## Proposed navigation",
+      "### Wireframes",
+      "## Interaction contracts",
+      "## Visual system and accessibility",
+      "## State and performance",
+      "## Delivery order",
+      "## Reproduction and limits"
+    ]
+  },
+  "audit/09_DEPENDENCIES_AND_ARCHITECTURE.md": {
+    "sha256": "39ca8495f4dff82bfec96137c8a5b42233d9c9ef95614fd3ae6a931b822f1763",
+    "lines": 22,
+    "headings": [
+      "# Architecture and dependency decisions",
+      "## What transfers from the reference projects"
+    ]
+  },
+  "audit/10_TESTING_AND_VALIDATION.md": {
+    "sha256": "3e5e37c76412628cbff247fba028a53c7e33b1c23d33ab225d28c794ffae631b",
+    "lines": 143,
+    "headings": [
+      "# Testing and validation",
+      "## What ran",
+      "### Published and embedded tests",
+      "### Investigation quality, source integrity and formats",
+      "### Scheduling, transport, performance and recovery",
+      "### Desktop, browser, installation and privacy",
+      "## Reproduction guide",
+      "# Replace the 3.11 interpreter if needed.",
+      "# Replace the 3.14 interpreter if needed.",
+      "# If a fresh optional archive target is needed, run the next two lines.",
+      "# $archiveModules = Join-Path $receipt 'optional-archive'",
+      "# & $auditPython311 -m pip install --target $archiveModules py7zr==1.1.4 rarfile==4.5",
+      "# If those imports fail, set $browserPython to the prepared browser-test interpreter."
+    ]
+  },
+  "audit/11_COMPONENT_SCORECARD.md": {
+    "sha256": "d3cfeb3926e8544801c035c4b44f4a85a522abe855c5499a3b69e8d2adb764a8",
+    "lines": 57,
+    "headings": [
+      "# Engineering quality scorecard",
+      "## Assessment method",
+      "## Project dimensions",
+      "## Component judgments",
+      "## Evidence and limits"
+    ]
+  },
+  "audit/12_REMEDIATION_PLAN.md": {
+    "sha256": "a361b7c1269a697ca28266eb74c6214ab2d48c4c8359b7cc7605340dfdd6d626",
+    "lines": 110,
+    "headings": [
+      "# Phased remediation plan",
+      "### WP-01 · Establish a repeatable, isolated release baseline",
+      "### WP-02 · Make scope, destination and desktop ownership explicit",
+      "### WP-03 · Separate case evidence from the mutable path catalog",
+      "### WP-04 · Bind staging and exports to verified bytes",
+      "### WP-05 · Record valid, grounded verdicts and accountable coverage",
+      "### WP-06 · Make cancellation, restart and partial results consistent",
+      "### WP-07 · Bound local execution and remove repeated case-wide work",
+      "### WP-08 · Improve evidence coverage and exact duplicate analysis",
+      "### WP-09 · Provide paged, consistent read APIs and retention controls",
+      "### WP-10 · Deliver the investigation and review interface",
+      "### WP-11 · Local release and rollback gate",
+      "### WP-12 · Conditional single-worker experiment and scale decision"
+    ]
+  },
+  "audit/13_REVISED_ROADMAP.md": {
+    "sha256": "c916f630f089279a5d07e4a82b3b6a7ac94e00548127763a61be4180eb7c6e55",
+    "lines": 26,
+    "headings": [
+      "# Revised development roadmap",
+      "## Decisions to leave open"
+    ]
+  },
+  "audit/14_LIMITATIONS_AND_UNVERIFIED_AREAS.md": {
+    "sha256": "9ed167906b95b73a28b069c5fe8cb95905c002d3133a398f4a475d935c478ed7",
+    "lines": 24,
+    "headings": [
+      "# Limitations and remaining verification"
+    ]
+  },
+  "audit/15_AUDIT_COVERAGE.md": {
+    "sha256": "53bb038aa6c3de046a88572d2fb43ad098c0b4e088c83decc1e37f6f3fbd4b97",
+    "lines": 92,
+    "headings": [
+      "# Audit coverage and verification history",
+      "## Baseline and exclusions",
+      "## Strength of verification",
+      "## Tracked-path ledger",
+      "## Review passes and closure"
+    ]
+  },
+  "IMPLEMENTATION_PROMPT.md": {
+    "sha256": "189117d7692cc21e94384d0c8edc07437d3cf6d0b77772114a685ed4c7d7e84d",
+    "lines": 74,
+    "headings": [
+      "# Deerstalker implementation prompt",
+      "## Establish the baseline",
+      "## Carry forward the application contracts",
+      "## Stage A · Stabilize cases and evidence",
+      "### WP-01 · Reproducible, isolated baseline",
+      "### WP-02 · Explicit scope, destination, and desktop ownership",
+      "### WP-03 · Case-owned observations and store isolation",
+      "### WP-04 · Verified staging and exports",
+      "### WP-05 · Grounded verdicts and explicit attempt outcomes",
+      "### WP-06 · Durable cancellation, interruption, and partial results",
+      "## Stage B · Scheduling, quality, and read APIs",
+      "## Stage C · Case workspace",
+      "## WP-11 · Local release and rollback",
+      "## WP-12 · Conditional worker pilot",
+      "## Delivery"
+    ]
+  },
+  "AGENTS.md": {
+    "sha256": "f450e3a839d39ae8fb9a3b89dba10d03dd64d1391304266e1e70ed779a1c026e",
+    "lines": 16,
+    "headings": [
+      "# Deerstalker workspace instructions",
+      "## Plan and working tree",
+      "## Run and validate"
+    ]
+  },
+  "deerstalker-implementation/PROJECT_STATE.md": {
+    "sha256": "5047b8558f4a37942541aea48066cdc0544408a15e89089aea0166fa4e65363d",
+    "lines": 1049,
+    "headings": [
+      "# Deerstalker - Project State",
+      "## Local remediation candidate · December 4, 2026",
+      "### Launch and verify",
+      "### Case and API contracts",
+      "### Migration and rollback",
+      "### Validation and release boundary",
+      "## Historical state at the audit baseline",
+      "## Status",
+      "## Post-v1.5 fix — Retryable Transient Server Errors (500/502/503/504) — DONE",
+      "## v1.5 — Segment 24: Docs, Env Finalization & End-to-End Verification — DONE",
+      "## v1.5 — Segment 23: `model_used` Provenance Patch — DONE",
+      "## v1.5 — Segment 22: Orchestrator: Real Batching + Pool Wiring — DONE",
+      "## v1.5 — Segment 21: Multi-Provider Worker Pool — DONE",
+      "## v1.5 — Segment 20: Gemini REST Client — DONE",
+      "## v1.5 — Segment 19: Ollama Cloud Support in OllamaClient — DONE",
+      "## v1.5 — Segment 18: Provider Foundations (Config & Shared Errors) — DONE",
+      "## Windows MTP support — batched staging (supersedes the original single-shot version)",
+      "## Segment 16 - Desktop app shell",
+      "## Segment 17 - Integration and docs",
+      "## Additive local integration",
+      "## Verification completed",
+      "## Intentional v1 boundaries"
+    ]
+  },
+  "deerstalker-implementation/DEERSTALKER_PLAN.md": {
+    "sha256": "606d5bb9e1a45923f9926538b2a40755a98626336e3d0613f50a44aead7ab156",
+    "lines": 425,
+    "headings": [
+      "# Deerstalker — Local File Investigation Tool",
+      "## 0. Assumptions (redirect me if you want something else)",
+      "## 1. How to use this plan (read this first)",
+      "## 2. Project file tree (target end state)",
+      "## 3. Core data contracts",
+      "## 4. Env vars (`.env.example`)",
+      "## 5. Predefined search intents",
+      "## 6. Segment map",
+      "## 7. Segment specs",
+      "### Segment 1 — Foundation & Contracts",
+      "### Segment 2 — Ollama Client",
+      "### Segment 3 — Drive/Folder Discovery & File Walker",
+      "### Segment 4 — Archive Handling",
+      "### Segment 5 — Content Extraction: Text & Documents",
+      "### Segment 6 — Content Extraction: Media, Images & Binary/Unknown",
+      "### Segment 7 — Search Intents & Prompt Library",
+      "### Segment 8 — Fast-Pass Engine",
+      "### Segment 9 — Detailed-Pass Engine",
+      "### Segment 10 — Pipeline Orchestrator",
+      "### Segment 11 — Output Stage",
+      "### Segment 12 — Backend API (FastAPI)",
+      "### Segment 13 — Frontend: Setup/Selection Screen + shared theme",
+      "### Segment 14 — Frontend: Investigation Progress Screen",
+      "### Segment 15 — Frontend: Case Results Screen",
+      "### Segment 16 — App Shell (pywebview) & Packaging",
+      "### Segment 17 — Integration Test Pass & Documentation",
+      "## 8. Future extensions (not part of v1 — don't build yet)"
+    ]
+  },
+  "deerstalker-implementation/DEERSTALKER_PLAN_v1.5.md": {
+    "sha256": "805ca9dae610c68667feee4034fb7feeea4a3ad97f429fcad50a2875386c37d3",
+    "lines": 490,
+    "headings": [
+      "# Deerstalker v1.5 — Multi-Provider Worker Pool (Ollama Cloud + Gemini)",
+      "## 0. What v1.5 actually is",
+      "## 1. Read this before touching anything — what's actually true today",
+      "## 2. Architecture, in one paragraph",
+      "## 3. New/changed env vars",
+      "# Multi-provider worker pool (v1.5) -- entirely optional, additive.",
+      "# Both providers' worker-slot API keys come from api_keys.py at the",
+      "# project root -- NOT .env, since these are lists of secrets and a",
+      "# comma-separated string in .env is an easy way for a key to end up in a",
+      "# process listing or shell history. api_keys.py is expected to be",
+      "# .gitignore'd, as a plain python file with two lists:",
+      "#   google_apikeys = [\"key-1\", \"key-2\", ...]   # one Gemini slot per entry",
+      "#   ollama_apikeys = [\"key-1\", \"key-2\", ...]   # one Ollama Cloud slot per entry",
+      "# Missing/absent file, or either list missing/empty, = zero slots for that",
+      "# provider -- no crash, no warning beyond one INFO log line.",
+      "# Ollama Cloud: hosted Ollama, same request/response shape as local Ollama,",
+      "# just a different host + a Bearer API key per entry in ollama_apikeys.",
+      "# Google Gemini: model/timeout are the only Gemini settings that stay in",
+      "# .env -- the keys themselves live in api_keys.py above.",
+      "# Optional hard cap on total slots (every Ollama Cloud key + every Gemini",
+      "# key combined). Blank = uncapped -- use every configured slot. This is the",
+      "# ONLY numeric worker-count setting anywhere in v1.5 -- everything else is",
+      "# derived from how many keys are actually configured, never a fixed number.",
+      "## 4. New/changed core interfaces",
+      "# app/provider_errors.py — new",
+      "# The duck-typed \"Provider\" contract every backend client must satisfy --",
+      "# OllamaClient already matches this; GeminiClient and MultiProviderClient",
+      "# are built to match it too. This is what lets any of them drop into",
+      "# fast_pass.py / detailed_pass.py's existing `client:` parameter.",
+      "# app/pipeline/worker_pool.py — new",
+      "## 5. New file tree additions",
+      "## 6. Segment map",
+      "## 7. Segment specs",
+      "### Segment 18 — Provider Foundations: Config & Shared Errors",
+      "### Segment 19 — Ollama Cloud Support in OllamaClient",
+      "### Segment 20 — Gemini REST Client",
+      "### Segment 21 — Multi-Provider Worker Pool",
+      "### Segment 22 — Orchestrator: Real Batching + Pool Wiring",
+      "### Segment 23 — `model_used` Provenance Patch",
+      "### Segment 24 — Docs, Env Finalization & End-to-End Verification",
+      "## 8. Explicitly out of scope for v1.5 (future extensions)"
+    ]
+  },
+  "deerstalker-implementation/docs/remediation-ledger.md": {
+    "sha256": "44f048dcbf9fa3a091852d02d6750fd1584d2dcada07ee208e43a249d6bb6298",
+    "lines": 64,
+    "headings": [
+      "# Local remediation ledger",
+      "## Release disposition"
+    ]
+  },
+  "deerstalker-implementation/WINDOWS_RUNTIME.md": {
+    "sha256": "ad21668fd0c0be28397220fd1900e92faa41b2a7bc2349f4a8614bbcd6a4c296",
+    "lines": 55,
+    "headings": [
+      "# Windows desktop runtime",
+      "## Native component manifest",
+      "## Distribution review",
+      "## Verification",
+      "## Local parser, staging and retention limits",
+      "## Interrupted scratch recovery"
+    ]
+  },
+  "deerstalker-implementation/README.md": {
+    "sha256": "69b5603473465cf331d885f7454f92a10db77a3af747c60b58184c2ba97e2134",
+    "lines": 46,
+    "headings": [
+      "# Deerstalker",
+      "## What is here",
+      "## Getting started",
+      "## Development roadmap — 2026-11-29",
+      "## Current boundaries",
+      "## Preservation and checks"
+    ]
+  },
+  "deerstalker-implementation/VALIDATION.md": {
+    "sha256": "474f556aa208e2b98261f2a4bf96d7b18cf623b248a76199e3d1c8a666a6c9ba",
+    "lines": 9,
+    "headings": [
+      "# Publication validation",
+      "## Publication checks"
+    ]
+  }
+}

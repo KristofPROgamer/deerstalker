@@ -1,5 +1,7 @@
 # Local remediation ledger
 
+**December 5 independent review: WP-11 is open.** ACC-04 and RUN-03 failed acceptance. RUN-04 and RUN-09 have partial support. The rows below preserve the December 4 implementer's dispositions. [Current release verdict](audits/2026-12-05/AUDIT.md)
+
 Branch `remediation/local-gate`. Audit comparator `8c39a5d8b1181506da3c4fd3dd2b8930101e7398`. Receipt names below are relative to the workspace's `audit-work/remediation-20261203`. Finding priority comes from `audit/04_ISSUE_REGISTER.json`. Pass refers to the controlled fixture described in the row.
 
 | Package | Finding | Implementation | Baseline → current evidence and disposition |

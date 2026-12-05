@@ -1,5 +1,9 @@
 # Deerstalker - Project State
 
+## Independent release decision · December 5, 2026
+
+The independent audit of `cda5d62` reopened WP-11. Ten of fourteen P0 findings passed their audited scope, two failed acceptance and two were partial. The 41-test suites passed on both qualified Windows profiles. The December 4 entries below record the earlier implementation assessment. [Independent audit](docs/audits/2026-12-05/AUDIT.md) · [P0 decisions and finding matrix](docs/audits/2026-12-05/REQUIREMENTS.md)
+
 **Current workspace.** Use `D:\AI\Deepstalker` for implementation and follow its `AGENTS.md` and `audit\12_REMEDIATION_PLAN.md`. Run the app from the checkout being tested. The entries below record earlier implementation state. Verify them against the checked-out source and audit before basing new work on them.
 
 ## Local remediation candidate · December 4, 2026

@@ -1,0 +1,73 @@
+{
+  "manifest.json": {
+    "exit": 79,
+    "startup_reconciliation": [
+      1,
+      0
+    ],
+    "db_status": "interrupted",
+    "case_report_status": "missing",
+    "attempts": 2,
+    "export_rows": 1,
+    "manifest": true,
+    "json_status": null,
+    "markdown_status": null
+  },
+  "results.json": {
+    "exit": 79,
+    "startup_reconciliation": [
+      1,
+      0
+    ],
+    "db_status": "interrupted",
+    "case_report_status": "missing",
+    "attempts": 2,
+    "export_rows": 1,
+    "manifest": true,
+    "json_status": "done",
+    "markdown_status": null
+  },
+  "REPORT.md": {
+    "exit": 79,
+    "startup_reconciliation": [
+      1,
+      0
+    ],
+    "db_status": "interrupted",
+    "case_report_status": "missing",
+    "attempts": 2,
+    "export_rows": 1,
+    "manifest": true,
+    "json_status": "done",
+    "markdown_status": "- Status: done"
+  },
+  "retention": {
+    "exit": 0,
+    "locked_copy_survived": true,
+    "api_remove_response": {
+      "case_id": "d2aa2357-5ee3-4e1b-b4c9-877bc13ee184",
+      "removed": true,
+      "cleanup_pending": [
+        "<workspace>\\audit-work\\independent-20261204\\control\\tmpdwlh65o7\\retention\\state\\output\\d2aa2357-5ee3-4e1b-b4c9-877bc13ee184\\Custom Search\\bff1ff9a90552b09b73c5620-one.txt"
+      ]
+    },
+    "can_refresh_preview": false,
+    "listed_after_open_reader": false,
+    "direct_api_retry": {
+      "case_id": "d2aa2357-5ee3-4e1b-b4c9-877bc13ee184",
+      "removed": true,
+      "cleanup_pending": []
+    },
+    "copy_after_retry": false
+  },
+  "restart": {
+    "exit": 0,
+    "old_status": "complete_with_gaps",
+    "old_copy_exists": false,
+    "new_status": "done",
+    "new_case_files": [
+      "two.txt"
+    ],
+    "new_export_count": 0
+  }
+}

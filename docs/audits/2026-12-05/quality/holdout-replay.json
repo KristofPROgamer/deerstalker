@@ -1,0 +1,1220 @@
+{
+  "fixture_hashes": {
+    "beyond.txt": "c17cad71d16ff282a71ef1653392c0b7f74508e59283e8546e2b684e931de975",
+    "early.txt": "684dc58a7c0fee74d4118b4788df4203586f5c01ca71682f090e7d24455a73cf",
+    "item-0.docx": "9583b55f9c28cb9a1f6fa58ea6266a52b99e0cd45865317aa0baa4ae1042ff3d",
+    "item-0.pdf": "1083fda8c201d10555076cd97f0bbb4c0cd6ee8ae43e701ddb7b2651c33abe16",
+    "item-0.png": "237008ec7f4f4e4cc301240fece712b86f02a18b31f0ef4ab1c9f8ee4668f3a4",
+    "item-0.txt": "5fc9fd9edd8921e278a7bf044484435a08ff7be3259249e3b2bfdcf01987cc47",
+    "item-1.docx": "dd0a1f20e613002ff4f3aa59d817c6230a2b622b617b32500694771e8d63e19c",
+    "item-1.pdf": "1d0d24e9879015eb3bf12bf1023236b1834e9bd88102b8b319169826448e10c1",
+    "item-1.png": "961640fb349b69aefe553b67cb63cc7ae6f4504d9df7943ab540cfcf2d3d3fed",
+    "item-1.txt": "637fe01b373c87d33a32017dd7c60460028417db218dba0fbabae26f6ca35d5a",
+    "item-2.docx": "9e23058336fa9ab32ef239a42d5af13dca4c448b859e226c292426e5b36e58a8",
+    "item-2.pdf": "a0c4ff44814155045e2ace16931c07c037117475bf3c8b89417bfb6130841376",
+    "item-2.txt": "72f344eb72bd960de73bb9e8cfd342c958fd2db7e711bc8f4046aa36105b4996",
+    "item-3.docx": "b428abc60e77c2a292bcbc9695ae1c80fb70dc744f2b5021ffd0114c55d755b2",
+    "item-3.pdf": "eb062c635550a73160662c0c695d2d8e71bda25a825a17676f997bde849a7125",
+    "item-3.png": "a5414744c7669a509214a79e0f6a7235857ca4a4b1349286f4c36f820f542e95",
+    "item-3.txt": "3243a39522e99561771b7ca0650b8d042a35e163ae96517d638758a09c887a3a",
+    "late.txt": "e785dae57567ea7767fade7bf4383c2741fcf4dd81f586f7e74709c0629476d9"
+  },
+  "cases": [
+    {
+      "mode": "bounded",
+      "signals": {
+        "beyond.txt": {
+          "truth": "supports",
+          "relations": [
+            "absent"
+          ],
+          "attempts": [
+            {
+              "outcome": "partial",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 3072,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 16049,
+                "truncated": true,
+                "images_supplied": 0,
+                "unexamined": "Extracted text exceeds the prompt budget",
+                "result_id": "a6030e76-e1fb-4a52-ae1c-c621d0fc5ab9"
+              }
+            }
+          ]
+        },
+        "early.txt": {
+          "truth": "supports",
+          "relations": [
+            "supports"
+          ],
+          "attempts": [
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 129,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 129,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "24c887cd-a3b7-4a7d-b1e5-6f59802139e2"
+              }
+            },
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 129,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 129,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "a079cc24-74f3-4ad6-8fd2-aa264563b0ed"
+              }
+            }
+          ]
+        },
+        "item-0.docx": {
+          "truth": "supports",
+          "relations": [
+            "supports"
+          ],
+          "attempts": [
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 47,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 47,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "5d4bd6b5-d472-4037-a960-61a7248a6bfd"
+              }
+            },
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 47,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 47,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "afbda1ea-9c50-4ca3-8dea-8dcb34658418"
+              }
+            }
+          ]
+        },
+        "item-0.pdf": {
+          "truth": "supports",
+          "relations": [
+            "supports"
+          ],
+          "attempts": [
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 47,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 47,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "de733ffe-1648-4550-8329-08c2ed22ced7"
+              }
+            },
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 47,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 47,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "04e54da2-4162-497f-b6f3-dbfec6c0d20e"
+              }
+            }
+          ]
+        },
+        "item-0.png": {
+          "truth": "supports",
+          "relations": [
+            "supports"
+          ],
+          "attempts": [
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "image",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 0,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 0,
+                "truncated": false,
+                "images_supplied": 1,
+                "result_id": "b953de7a-bf8f-4330-974d-892c5635fa54"
+              }
+            },
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "image",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 0,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 0,
+                "truncated": false,
+                "images_supplied": 1,
+                "result_id": "cd4d3f8d-3be1-4dd6-a630-b0deb5b7e907"
+              }
+            }
+          ]
+        },
+        "item-0.txt": {
+          "truth": "supports",
+          "relations": [
+            "supports"
+          ],
+          "attempts": [
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 47,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 47,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "041aab31-f679-4652-9a9c-9ec80f661d42"
+              }
+            },
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 47,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 47,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "5ae1f447-7f35-4c46-addd-b1d4dabc4f8b"
+              }
+            }
+          ]
+        },
+        "item-1.docx": {
+          "truth": "contradicts",
+          "relations": [
+            "contradicts"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 38,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 38,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "4ec9a884-712e-453b-8379-b867047c2e90"
+              }
+            }
+          ]
+        },
+        "item-1.pdf": {
+          "truth": "contradicts",
+          "relations": [
+            "contradicts"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 38,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 38,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "33e21633-7730-411e-924e-d3571bf800e8"
+              }
+            }
+          ]
+        },
+        "item-1.png": {
+          "truth": "contradicts",
+          "relations": [
+            "contradicts"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "image",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 0,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 0,
+                "truncated": false,
+                "images_supplied": 1,
+                "result_id": "8c0f3ca8-ee2e-48b8-9825-ca06e377bf8d"
+              }
+            }
+          ]
+        },
+        "item-1.txt": {
+          "truth": "contradicts",
+          "relations": [
+            "contradicts"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 38,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 38,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "3215702a-0a8a-4583-9695-c60266c0da35"
+              }
+            }
+          ]
+        },
+        "item-2.docx": {
+          "truth": "mentions",
+          "relations": [
+            "mentions"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 44,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 44,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "78602699-cf50-48cb-bc1a-af3199eae73d"
+              }
+            }
+          ]
+        },
+        "item-2.pdf": {
+          "truth": "mentions",
+          "relations": [
+            "mentions"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 44,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 44,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "bda5553b-1017-4e5c-93c7-71c8b7e8da7c"
+              }
+            }
+          ]
+        },
+        "item-2.txt": {
+          "truth": "mentions",
+          "relations": [
+            "mentions"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 44,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 44,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "1716f38c-acba-4a29-aa67-24a596104399"
+              }
+            }
+          ]
+        },
+        "item-3.docx": {
+          "truth": "absent",
+          "relations": [
+            "absent"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 38,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 38,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "602412ac-e735-4692-a42d-71f961cb7f23"
+              }
+            }
+          ]
+        },
+        "item-3.pdf": {
+          "truth": "absent",
+          "relations": [
+            "absent"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 38,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 38,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "01ba0ac6-348d-4704-9154-3a551f83e2fa"
+              }
+            }
+          ]
+        },
+        "item-3.png": {
+          "truth": "absent",
+          "relations": [
+            "absent"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "image",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 0,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 0,
+                "truncated": false,
+                "images_supplied": 1,
+                "result_id": "b7a9051d-6908-475f-b73d-38867c1f5c41"
+              }
+            }
+          ]
+        },
+        "item-3.txt": {
+          "truth": "absent",
+          "relations": [
+            "absent"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 38,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 38,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "75aa1234-538b-48e5-820c-ff39a642c223"
+              }
+            }
+          ]
+        },
+        "late.txt": {
+          "truth": "supports",
+          "relations": [
+            "absent"
+          ],
+          "attempts": [
+            {
+              "outcome": "partial",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 3072,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 4049,
+                "truncated": true,
+                "images_supplied": 0,
+                "unexamined": "Extracted text exceeds the prompt budget",
+                "result_id": "fc24dd6a-612d-45fb-9766-9b1229375c90"
+              }
+            }
+          ]
+        }
+      },
+      "exported_digests": {
+        "early.txt": "684dc58a7c0fee74d4118b4788df4203586f5c01ca71682f090e7d24455a73cf",
+        "item-0.docx": "9583b55f9c28cb9a1f6fa58ea6266a52b99e0cd45865317aa0baa4ae1042ff3d",
+        "item-0.pdf": "1083fda8c201d10555076cd97f0bbb4c0cd6ee8ae43e701ddb7b2651c33abe16",
+        "item-0.txt": "5fc9fd9edd8921e278a7bf044484435a08ff7be3259249e3b2bfdcf01987cc47",
+        "item-0.png": "237008ec7f4f4e4cc301240fece712b86f02a18b31f0ef4ab1c9f8ee4668f3a4"
+      },
+      "copies_checked": true,
+      "calls": 23,
+      "elapsed_s": 14.047,
+      "status": "complete_with_gaps"
+    },
+    {
+      "mode": "deeper",
+      "signals": {
+        "beyond.txt": {
+          "truth": "supports",
+          "relations": [
+            "supports"
+          ],
+          "attempts": [
+            {
+              "outcome": "partial",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 3072,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 16049,
+                "truncated": true,
+                "images_supplied": 0,
+                "unexamined": "Extracted text exceeds the prompt budget",
+                "result_id": "8bd301fe-e3f6-433d-b1e4-7fe11c36acfb"
+              }
+            },
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 4096,
+                    "prompt_start": 0
+                  },
+                  {
+                    "start": 12209,
+                    "end": 16049,
+                    "prompt_start": 4114
+                  }
+                ],
+                "extracted_chars": 16049,
+                "truncated": true,
+                "images_supplied": 0,
+                "unexamined": "Extracted text exceeds the prompt budget",
+                "result_id": "116b045b-466d-46a1-a654-57d9da74ee8b"
+              }
+            }
+          ]
+        },
+        "early.txt": {
+          "truth": "supports",
+          "relations": [
+            "supports"
+          ],
+          "attempts": [
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 129,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 129,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "e2cc682a-f2f3-4e28-b0f5-0bdcae05b3d8"
+              }
+            },
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 129,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 129,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "d2e90eb3-394e-49e9-939c-d0886d3e79cb"
+              }
+            }
+          ]
+        },
+        "item-0.docx": {
+          "truth": "supports",
+          "relations": [
+            "supports"
+          ],
+          "attempts": [
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 47,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 47,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "624b186c-61f2-40ad-b521-65bc3346f4c7"
+              }
+            },
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 47,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 47,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "4b1a2656-29a0-4f7c-acf5-98d51e0c93a6"
+              }
+            }
+          ]
+        },
+        "item-0.pdf": {
+          "truth": "supports",
+          "relations": [
+            "supports"
+          ],
+          "attempts": [
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 47,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 47,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "7512f282-0894-4e4d-8b97-ff519f37d410"
+              }
+            },
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 47,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 47,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "482fd866-b826-4cbe-a814-b8adc9707601"
+              }
+            }
+          ]
+        },
+        "item-0.png": {
+          "truth": "supports",
+          "relations": [
+            "supports"
+          ],
+          "attempts": [
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "image",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 0,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 0,
+                "truncated": false,
+                "images_supplied": 1,
+                "result_id": "d3a1fd7f-3aa9-4d1c-9d51-88c6d50eb704"
+              }
+            },
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "image",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 0,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 0,
+                "truncated": false,
+                "images_supplied": 1,
+                "result_id": "b8c638c1-421e-425d-8631-f0722b335f21"
+              }
+            }
+          ]
+        },
+        "item-0.txt": {
+          "truth": "supports",
+          "relations": [
+            "supports"
+          ],
+          "attempts": [
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 47,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 47,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "cc98907b-fdc4-4f33-9260-ef5ef98a2457"
+              }
+            },
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 47,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 47,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "78893dd9-7b6a-4088-af6c-f796c1acd191"
+              }
+            }
+          ]
+        },
+        "item-1.docx": {
+          "truth": "contradicts",
+          "relations": [
+            "contradicts"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 38,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 38,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "0d72dd6b-7909-4447-a6dd-5db20d8f7eea"
+              }
+            }
+          ]
+        },
+        "item-1.pdf": {
+          "truth": "contradicts",
+          "relations": [
+            "contradicts"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 38,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 38,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "3fe17ce5-5bf3-42e7-b6c2-90ce9d3bd123"
+              }
+            }
+          ]
+        },
+        "item-1.png": {
+          "truth": "contradicts",
+          "relations": [
+            "contradicts"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "image",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 0,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 0,
+                "truncated": false,
+                "images_supplied": 1,
+                "result_id": "6a6e0e0b-f27f-4023-835c-1cd1f64f75de"
+              }
+            }
+          ]
+        },
+        "item-1.txt": {
+          "truth": "contradicts",
+          "relations": [
+            "contradicts"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 38,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 38,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "6e15d3fb-3f64-4ec8-b4e2-10ad8760b51b"
+              }
+            }
+          ]
+        },
+        "item-2.docx": {
+          "truth": "mentions",
+          "relations": [
+            "mentions"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 44,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 44,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "48ab23ca-a703-4dca-9b1f-3baf86c9a143"
+              }
+            }
+          ]
+        },
+        "item-2.pdf": {
+          "truth": "mentions",
+          "relations": [
+            "mentions"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 44,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 44,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "eedfb2c1-b172-481d-92aa-dfdeecc5211a"
+              }
+            }
+          ]
+        },
+        "item-2.txt": {
+          "truth": "mentions",
+          "relations": [
+            "mentions"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 44,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 44,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "d4523bb2-0bb4-42ba-b189-45734fb8c98f"
+              }
+            }
+          ]
+        },
+        "item-3.docx": {
+          "truth": "absent",
+          "relations": [
+            "absent"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 38,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 38,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "3cd71447-8b4a-4048-bb05-c7ac88fcf71d"
+              }
+            }
+          ]
+        },
+        "item-3.pdf": {
+          "truth": "absent",
+          "relations": [
+            "absent"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 38,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 38,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "212cc531-977c-49f4-a7f8-0b6c2d2dbe23"
+              }
+            }
+          ]
+        },
+        "item-3.png": {
+          "truth": "absent",
+          "relations": [
+            "absent"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "image",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 0,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 0,
+                "truncated": false,
+                "images_supplied": 1,
+                "result_id": "7bc02ea7-e392-4063-8ea3-be5c60e1b8dd"
+              }
+            }
+          ]
+        },
+        "item-3.txt": {
+          "truth": "absent",
+          "relations": [
+            "absent"
+          ],
+          "attempts": [
+            {
+              "outcome": "explicit_negative",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 38,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 38,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "50a6206d-47eb-4cef-a15c-765e3f0bd4f6"
+              }
+            }
+          ]
+        },
+        "late.txt": {
+          "truth": "supports",
+          "relations": [
+            "supports"
+          ],
+          "attempts": [
+            {
+              "outcome": "partial",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 3072,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 4049,
+                "truncated": true,
+                "images_supplied": 0,
+                "unexamined": "Extracted text exceeds the prompt budget",
+                "result_id": "6400e19f-6b67-43e9-b99f-6cd5190357f0"
+              }
+            },
+            {
+              "outcome": "verified_match",
+              "details": {
+                "requested_model": "llama3.2-vision",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 4049,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 4049,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "c4356ed2-cdb1-4efb-9660-c2672bc2b98c"
+              }
+            }
+          ]
+        }
+      },
+      "exported_digests": {
+        "beyond.txt": "c17cad71d16ff282a71ef1653392c0b7f74508e59283e8546e2b684e931de975",
+        "early.txt": "684dc58a7c0fee74d4118b4788df4203586f5c01ca71682f090e7d24455a73cf",
+        "item-0.docx": "9583b55f9c28cb9a1f6fa58ea6266a52b99e0cd45865317aa0baa4ae1042ff3d",
+        "item-0.pdf": "1083fda8c201d10555076cd97f0bbb4c0cd6ee8ae43e701ddb7b2651c33abe16",
+        "item-0.txt": "5fc9fd9edd8921e278a7bf044484435a08ff7be3259249e3b2bfdcf01987cc47",
+        "item-0.png": "237008ec7f4f4e4cc301240fece712b86f02a18b31f0ef4ab1c9f8ee4668f3a4",
+        "late.txt": "e785dae57567ea7767fade7bf4383c2741fcf4dd81f586f7e74709c0629476d9"
+      },
+      "copies_checked": true,
+      "calls": 25,
+      "elapsed_s": 14.75,
+      "status": "complete_with_gaps"
+    }
+  ]
+}

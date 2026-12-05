@@ -1,0 +1,14 @@
+{
+  "mode": "clean",
+  "elevated": false,
+  "fixture": "Empty library; inference not requested",
+  "entered_window": true,
+  "static_cases_page": true,
+  "returned_to_shell": true,
+  "runtime_executable": true,
+  "seconds_to_window": 45.671,
+  "exit": 0,
+  "example_env_copied": true,
+  "sqlite_runtime_present": true,
+  "sqlite_manifest_incomplete": false
+}

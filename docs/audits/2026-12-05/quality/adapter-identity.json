@@ -1,0 +1,7 @@
+{
+  "request_field": "fixture-request:latest",
+  "generate_model_field": "fixture-response:latest",
+  "preflight_digest": "fixture-preflight",
+  "attested_model": "fixture-request:latest",
+  "attested_digest": "fixture-preflight"
+}

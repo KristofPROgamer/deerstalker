@@ -1,0 +1,18 @@
+{
+  "elevated": false,
+  "steps": [
+    "Case history",
+    "New investigation",
+    "One folder selected",
+    "Completed local case",
+    "Evidence for a completed case",
+    "Second investigation",
+    "Second scope",
+    "Cancel active job",
+    "Cancelled partial review",
+    "Partial case",
+    "Report failure",
+    "Offline recovery",
+    "Retry case history"
+  ]
+}

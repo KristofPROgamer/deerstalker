@@ -1,0 +1,19 @@
+{
+  "case_search_matches": {
+    "ÁRVÍZ": 1,
+    "árvíz": 0,
+    "ÁrVÍz": 1,
+    ".TXT": 1
+  },
+  "growing": {
+    "disk_bytes": 131073,
+    "returned": 131072,
+    "truncated": true,
+    "expected_prefix": true
+  },
+  "tiny": {
+    "size": 512,
+    "truncated": false,
+    "peak_python_bytes": 76028
+  }
+}

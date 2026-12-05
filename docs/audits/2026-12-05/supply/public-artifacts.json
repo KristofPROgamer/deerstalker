@@ -1,0 +1,679 @@
+{
+  "time_utc": "2026-12-05T14:45:17.898828+00:00",
+  "vendor_zip": {
+    "url": "https://www.sqlite.org/2026/sqlite-dll-win-x64-3540100.zip",
+    "length": 1450919,
+    "sha3_256": "c2d09c8babb9399277055c057c97a53f1ffd7c5f11d0c1f2118ffdfa39f2daa4",
+    "agrees_with_installer": true
+  },
+  "releases": [
+    {
+      "name": "annotated-doc",
+      "version": "0.0.7",
+      "url": "https://pypi.org/pypi/annotated-doc/0.0.7/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "annotated-types",
+      "version": "0.8.0",
+      "url": "https://pypi.org/pypi/annotated-types/0.8.0/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "anyio",
+      "version": "4.16.0",
+      "url": "https://pypi.org/pypi/anyio/4.16.0/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "bottle",
+      "version": "0.13.5",
+      "url": "https://pypi.org/pypi/bottle/0.13.5/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "certifi",
+      "version": "2026.11.20",
+      "url": "https://pypi.org/pypi/certifi/2026.11.20/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "cffi",
+      "version": "2.1.1",
+      "url": "https://pypi.org/pypi/cffi/2.1.1/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.5.3",
+      "url": "https://pypi.org/pypi/charset-normalizer/3.5.3/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "click",
+      "version": "8.5.1",
+      "url": "https://pypi.org/pypi/click/8.5.1/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "clr-loader",
+      "version": "0.3.1",
+      "url": "https://pypi.org/pypi/clr-loader/0.3.1/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "et-xmlfile",
+      "version": "2.0.0",
+      "url": "https://pypi.org/pypi/et-xmlfile/2.0.0/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "fastapi",
+      "version": "0.165.0",
+      "url": "https://pypi.org/pypi/fastapi/0.165.0/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "flatbuffers",
+      "version": "25.12.19",
+      "url": "https://pypi.org/pypi/flatbuffers/25.12.19/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "h11",
+      "version": "0.16.0",
+      "url": "https://pypi.org/pypi/h11/0.16.0/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "idna",
+      "version": "3.20",
+      "url": "https://pypi.org/pypi/idna/3.20/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "lxml",
+      "version": "6.2.1",
+      "url": "https://pypi.org/pypi/lxml/6.2.1/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "mutagen",
+      "version": "1.48.1",
+      "url": "https://pypi.org/pypi/mutagen/1.48.1/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "networkx",
+      "version": "3.6.1",
+      "url": "https://pypi.org/pypi/networkx/3.6.1/json",
+      "verified_profile_hashes": {
+        "311": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "networkx",
+      "version": "3.7",
+      "url": "https://pypi.org/pypi/networkx/3.7/json",
+      "verified_profile_hashes": {
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "numpy",
+      "version": "2.4.6",
+      "url": "https://pypi.org/pypi/numpy/2.4.6/json",
+      "verified_profile_hashes": {
+        "311": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "numpy",
+      "version": "2.5.5",
+      "url": "https://pypi.org/pypi/numpy/2.5.5/json",
+      "verified_profile_hashes": {
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "onnxruntime",
+      "version": "1.32.0",
+      "url": "https://pypi.org/pypi/onnxruntime/1.32.0/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "openpyxl",
+      "version": "3.1.5",
+      "url": "https://pypi.org/pypi/openpyxl/3.1.5/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "opentelemetry-api",
+      "version": "1.45.3",
+      "url": "https://pypi.org/pypi/opentelemetry-api/1.45.3/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "packaging",
+      "version": "26.4",
+      "url": "https://pypi.org/pypi/packaging/26.4/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "pillow",
+      "version": "13.0.0",
+      "url": "https://pypi.org/pypi/pillow/13.0.0/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "pillow-heif",
+      "version": "1.9.0",
+      "url": "https://pypi.org/pypi/pillow-heif/1.9.0/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "pip",
+      "version": "26.0.1",
+      "url": "https://pypi.org/pypi/pip/26.0.1/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": [
+        {
+          "id": "GHSA-58qw-9mgm-455v",
+          "aliases": [
+            "CVE-2026-3219",
+            "PYSEC-2026-2875"
+          ],
+          "fixed_in": [
+            "26.1"
+          ],
+          "link": "https://osv.dev/vulnerability/GHSA-58qw-9mgm-455v"
+        },
+        {
+          "id": "GHSA-jp4c-xjxw-mgf9",
+          "aliases": [
+            "CVE-2026-6357",
+            "PYSEC-2026-2876"
+          ],
+          "fixed_in": [
+            "26.1"
+          ],
+          "link": "https://osv.dev/vulnerability/GHSA-jp4c-xjxw-mgf9"
+        },
+        {
+          "id": "PYSEC-2026-196",
+          "aliases": [
+            "CVE-2026-8643",
+            "GHSA-wf93-45jw-7689"
+          ],
+          "fixed_in": [
+            "26.1.2"
+          ],
+          "link": "https://osv.dev/vulnerability/PYSEC-2026-196"
+        },
+        {
+          "id": "GHSA-wf93-45jw-7689",
+          "aliases": [
+            "CVE-2026-8643",
+            "PYSEC-2026-196"
+          ],
+          "fixed_in": [
+            "26.1.2"
+          ],
+          "link": "https://osv.dev/vulnerability/GHSA-wf93-45jw-7689"
+        },
+        {
+          "id": "PYSEC-2026-2875",
+          "aliases": [
+            "CVE-2026-3219",
+            "GHSA-58qw-9mgm-455v"
+          ],
+          "fixed_in": [
+            "26.1"
+          ],
+          "link": "https://osv.dev/vulnerability/PYSEC-2026-2875"
+        },
+        {
+          "id": "PYSEC-2026-2876",
+          "aliases": [
+            "CVE-2026-6357",
+            "GHSA-jp4c-xjxw-mgf9"
+          ],
+          "fixed_in": [
+            "26.1"
+          ],
+          "link": "https://osv.dev/vulnerability/PYSEC-2026-2876"
+        },
+        {
+          "id": "PYSEC-2026-3721",
+          "aliases": [
+            "CVE-2026-13346",
+            "GHSA-qwm4-qh6w-59xr"
+          ],
+          "fixed_in": [
+            "26.2"
+          ],
+          "link": "https://osv.dev/vulnerability/PYSEC-2026-3721"
+        },
+        {
+          "id": "GHSA-qwm4-qh6w-59xr",
+          "aliases": [
+            "CVE-2026-13346",
+            "PYSEC-2026-3721"
+          ],
+          "fixed_in": [
+            "26.2.0"
+          ],
+          "link": "https://osv.dev/vulnerability/GHSA-qwm4-qh6w-59xr"
+        }
+      ]
+    },
+    {
+      "name": "protobuf",
+      "version": "7.36.2",
+      "url": "https://pypi.org/pypi/protobuf/7.36.2/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "proxy-tools",
+      "version": "0.1.0",
+      "url": "https://pypi.org/pypi/proxy-tools/0.1.0/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "psutil",
+      "version": "7.2.2",
+      "url": "https://pypi.org/pypi/psutil/7.2.2/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "pycparser",
+      "version": "3.12",
+      "url": "https://pypi.org/pypi/pycparser/3.12/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "pydantic",
+      "version": "2.14.4",
+      "url": "https://pypi.org/pypi/pydantic/2.14.4/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "pydantic-core",
+      "version": "2.50.5",
+      "url": "https://pypi.org/pypi/pydantic-core/2.50.5/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "pymupdf",
+      "version": "2.2",
+      "url": "https://pypi.org/pypi/pymupdf/2.2/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "pymupdf-layout",
+      "version": "2.2",
+      "url": "https://pypi.org/pypi/pymupdf-layout/2.2/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "pymupdf4llm",
+      "version": "2.2",
+      "url": "https://pypi.org/pypi/pymupdf4llm/2.2/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "pypdf",
+      "version": "7.2.0",
+      "url": "https://pypi.org/pypi/pypdf/7.2.0/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "python-docx",
+      "version": "1.2.0",
+      "url": "https://pypi.org/pypi/python-docx/1.2.0/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "python-dotenv",
+      "version": "1.2.4",
+      "url": "https://pypi.org/pypi/python-dotenv/1.2.4/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "python-pptx",
+      "version": "1.0.2",
+      "url": "https://pypi.org/pypi/python-pptx/1.0.2/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "pythonnet",
+      "version": "3.2.1",
+      "url": "https://pypi.org/pypi/pythonnet/3.2.1/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "pywebview",
+      "version": "6.2.1",
+      "url": "https://pypi.org/pypi/pywebview/6.2.1/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "pywin32",
+      "version": "312",
+      "url": "https://pypi.org/pypi/pywin32/312/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "pyyaml",
+      "version": "6.0.4",
+      "url": "https://pypi.org/pypi/pyyaml/6.0.4/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "requests",
+      "version": "2.34.2",
+      "url": "https://pypi.org/pypi/requests/2.34.2/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "setuptools",
+      "version": "80.9.0",
+      "url": "https://pypi.org/pypi/setuptools/80.9.0/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": [
+        {
+          "id": "PYSEC-2026-3447",
+          "aliases": [
+            "CVE-2026-59890",
+            "GHSA-h35f-9h28-mq5c"
+          ],
+          "fixed_in": [
+            "83.0.0"
+          ],
+          "link": "https://osv.dev/vulnerability/PYSEC-2026-3447"
+        },
+        {
+          "id": "GHSA-h35f-9h28-mq5c",
+          "aliases": [
+            "BIT-setuptools-2026-59890",
+            "CVE-2026-59890",
+            "PYSEC-2026-3447"
+          ],
+          "fixed_in": [
+            "83.0.0"
+          ],
+          "link": "https://osv.dev/vulnerability/GHSA-h35f-9h28-mq5c"
+        },
+        {
+          "id": "GHSA-xmj3-9gf7-h52w",
+          "aliases": [],
+          "fixed_in": [
+            "84.1.0"
+          ],
+          "link": "https://osv.dev/vulnerability/GHSA-xmj3-9gf7-h52w"
+        }
+      ]
+    },
+    {
+      "name": "starlette",
+      "version": "1.10.0",
+      "url": "https://pypi.org/pypi/starlette/1.10.0/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "tabulate",
+      "version": "0.10.0",
+      "url": "https://pypi.org/pypi/tabulate/0.10.0/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "typing-extensions",
+      "version": "4.16.0",
+      "url": "https://pypi.org/pypi/typing-extensions/4.16.0/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "typing-inspection",
+      "version": "0.4.5",
+      "url": "https://pypi.org/pypi/typing-inspection/0.4.5/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "urllib3",
+      "version": "2.8.0",
+      "url": "https://pypi.org/pypi/urllib3/2.8.0/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "uvicorn",
+      "version": "0.55.0",
+      "url": "https://pypi.org/pypi/uvicorn/0.55.0/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    },
+    {
+      "name": "wheel",
+      "version": "0.45.1",
+      "url": "https://pypi.org/pypi/wheel/0.45.1/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": [
+        {
+          "id": "GHSA-8rrh-rw8j-w5fx",
+          "aliases": [
+            "CVE-2026-24049"
+          ],
+          "fixed_in": [
+            "0.46.2"
+          ],
+          "link": "https://osv.dev/vulnerability/GHSA-8rrh-rw8j-w5fx"
+        }
+      ]
+    },
+    {
+      "name": "xlsxwriter",
+      "version": "3.3.5",
+      "url": "https://pypi.org/pypi/xlsxwriter/3.3.5/json",
+      "verified_profile_hashes": {
+        "311": true,
+        "314": true
+      },
+      "advisory_groups": []
+    }
+  ]
+}

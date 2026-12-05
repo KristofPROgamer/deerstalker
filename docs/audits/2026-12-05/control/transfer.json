@@ -1,0 +1,9 @@
+{
+  "known_size": 24,
+  "observed_size": 24,
+  "record_status": "pending",
+  "known_sha256": "1c4378d309ec8b5090c77f0e6a88b4b1a51452a9f35cdd3ed957926c6bce02fe",
+  "sha256_at_return": "9d908ecfb6b256def8b49a7c504e6c889c4b0e41fe6ce3e01863dd7b61a20aa0",
+  "sha256_after_completion": "1c4378d309ec8b5090c77f0e6a88b4b1a51452a9f35cdd3ed957926c6bce02fe",
+  "simulated_shell": "allocates final file length, asynchronously writes data after caller has received a FileRecord"
+}

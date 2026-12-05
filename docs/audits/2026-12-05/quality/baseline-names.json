@@ -1,0 +1,22 @@
+{
+  ".env.example": {
+    "kind": "text",
+    "text": "VIOLET-ORCHID-91"
+  },
+  ".gitignore": {
+    "kind": "text",
+    "text": "VIOLET-ORCHID-91"
+  },
+  "Dockerfile": {
+    "kind": "text",
+    "text": "VIOLET-ORCHID-91"
+  },
+  "README": {
+    "kind": "text",
+    "text": "VIOLET-ORCHID-91"
+  },
+  "text.txt": {
+    "kind": "text",
+    "text": "VIOLET-ORCHID-91"
+  }
+}

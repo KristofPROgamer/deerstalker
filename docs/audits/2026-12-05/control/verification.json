@@ -1,0 +1,83 @@
+{
+  "head": "cda5d624d292b1d9d47db9f18bad53e5d3a1bbdb",
+  "branch": "remediation/local-gate",
+  "status": "",
+  "reference_status": "M DEERSTALKER_PLAN.md\n M DEERSTALKER_PLAN_v1.5.md\n M PROJECT_STATE.md\n M README.md\n M prompt.txt",
+  "tracked_count": 82,
+  "tracked_hash_changes": [],
+  "original_evidence_checked": 425,
+  "original_evidence_hash_changes": [],
+  "audit_zip_unchanged": true,
+  "freeze_comparison": {
+    "final": {
+      "declared_paths": 34,
+      "receipt_hash_mismatches": [],
+      "differs_from_HEAD_ignoring_CRLF": [
+        "app/api.py",
+        "app/archives.py",
+        "app/case_store.py",
+        "app/extractors/bounded_parser.py",
+        "app/output.py",
+        "app/pipeline/orchestrator.py",
+        "app/portable_devices.py",
+        "app/scanner.py",
+        "main.py"
+      ],
+      "declared_commit_or_parent": "14853616337ef0a1a9e39eb6ed5ccc1b40ac58e5"
+    },
+    "release": {
+      "declared_paths": 35,
+      "receipt_hash_mismatches": [],
+      "differs_from_HEAD_ignoring_CRLF": [],
+      "declared_commit_or_parent": "b7e10b50b798f03159c3b4f794b7528e45664f7f"
+    },
+    "review": {
+      "declared_paths": 33,
+      "receipt_hash_mismatches": [],
+      "differs_from_HEAD_ignoring_CRLF": [
+        "app/api.py",
+        "app/archives.py",
+        "app/case_store.py",
+        "app/extractors/bounded_parser.py",
+        "app/models.py",
+        "app/output.py",
+        "app/pipeline/analysis.py",
+        "app/pipeline/detailed_pass.py",
+        "app/pipeline/orchestrator.py",
+        "app/pipeline/verdicts.py",
+        "app/portable_devices.py",
+        "app/prompts.py",
+        "app/scanner.py",
+        "main.py"
+      ],
+      "declared_commit_or_parent": "161c335f53d5e7008d6c2b02e12383039c508295"
+    },
+    "journal": {
+      "declared_paths": 35,
+      "receipt_hash_mismatches": [],
+      "differs_from_HEAD_ignoring_CRLF": [
+        "app/api.py",
+        "app/case_store.py",
+        "app/output.py",
+        "app/pipeline/orchestrator.py",
+        "app/scanner.py",
+        "app/scratch.py"
+      ],
+      "declared_commit_or_parent": "fea803a19b33863ed510fb2e1015ea8d09501faa"
+    }
+  },
+  "tests_in_source": 41,
+  "register_summary": {
+    "all": {
+      "Verified on the stated scope": 24,
+      "Incorrect or acceptance contradicted": 6,
+      "Partially implemented": 7,
+      "Implemented, insufficiently verified": 5
+    },
+    "P0": {
+      "Verified on the stated scope": 10,
+      "Incorrect or acceptance contradicted": 2,
+      "Partially implemented": 2
+    }
+  }
+}

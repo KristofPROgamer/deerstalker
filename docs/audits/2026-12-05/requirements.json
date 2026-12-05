@@ -1,0 +1,1048 @@
+[
+  {
+    "id": "ACC-01",
+    "priority": "P0",
+    "title": "Distinct archive members share staged bytes on Windows",
+    "packages": [
+      "WP-04"
+    ],
+    "dependencies": [],
+    "audited_location": "app/archives.py:290–326 _expand_one_archive, :379–402 _leaf_file_record; app/output.py:201–215 _copy_match",
+    "baseline_observation": "Two ZIP entries differ by case. The negative member acquired the positive member’s bytes and a positive verdict. One of 16 copies failed comparison with its named original.",
+    "original_acceptance": "Both case variants, duplicate entry names and sanitized-name collisions retain separate identities with correct bytes or explicit unsupported outcomes. Nested lineage survives cleanup.",
+    "current_locations": [
+      "app/archives.py:239",
+      "app/output.py:25"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "control/suite-results.json",
+      "quality/replay.json"
+    ],
+    "assessment": "Windows ZIP collision, duplicate entry, sanitization and nested provenance cases pass. The 16 copied matched leaves agreed with their individual source hashes in both runs.",
+    "remaining_action": "Maintain per-reader conformance when adding optional formats."
+  },
+  {
+    "id": "ACC-02",
+    "priority": "P0",
+    "title": "A source can change between analysis and export",
+    "packages": [
+      "WP-03",
+      "WP-04"
+    ],
+    "dependencies": [],
+    "audited_location": "app/scanner.py:243–285 _build_file_record; app/pipeline/fast_pass.py:220–258 _process_file; app/pipeline/detailed_pass.py:424–471 _process_file; app/output.py:201–215 _copy_match",
+    "baseline_observation": "The test replaced an analyzed 16-byte source. The export held 37 bytes and reported no copy error.",
+    "original_acceptance": "Changed same-size/same-mtime and different-size sources are both detected. No exported match claims a digest or revision different from the one analyzed.",
+    "current_locations": [
+      "app/case_store.py:478",
+      "app/output.py:150"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "control/suite-results.json",
+      "quality/replay.json"
+    ],
+    "assessment": "Both original mutation tests detected a mismatch, including same size and timestamp. Copies in the independent corpus had verified content. This verifies the analyzed revision from the point of observation.",
+    "remaining_action": "Keep same-size and changed-size controls across every copy path."
+  },
+  {
+    "id": "ACC-03",
+    "priority": "P0",
+    "title": "Malformed verdicts are persisted as successful findings or negatives",
+    "packages": [
+      "WP-05"
+    ],
+    "dependencies": [],
+    "audited_location": "app/pipeline/fast_pass.py:285–368 _call_model/_build_result; app/pipeline/detailed_pass.py:509–592 _call_model/_build_result; app/output.py:143–152 _preferred_results",
+    "baseline_observation": "Invalid fast reply became score zero. Invalid detailed reply replaced a 0.9 preliminary match and removed it from the report. The string false was treated as true and exported a zero-score match.",
+    "original_acceptance": "Both passes reject nonfinite scores, missing required fields, textual booleans and parser-error envelopes. Invalid detailed attempts preserve visible preliminary evidence and failure history.",
+    "current_locations": [
+      "app/pipeline/verdicts.py:57",
+      "app/pipeline/analysis.py:48"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "control/suite-results.json",
+      "quality/semantic-checks.json",
+      "quality/live.json"
+    ],
+    "assessment": "Both passes reject invalid fields or fabricated locators. A failed detailed pass retained the good fast result. Real image abstention varied in reason. Semantic false confirmations are assessed separately under ACC-08.",
+    "remaining_action": "Keep protocol and entailment tests separate."
+  },
+  {
+    "id": "ACC-04",
+    "priority": "P0",
+    "title": "Coverage omissions disappear from case outcomes",
+    "packages": [
+      "WP-05"
+    ],
+    "dependencies": [],
+    "audited_location": "app/scanner.py:235–241 walk; app/archives.py:283–318 _expand_one_archive; app/extractors/text_docs.py:360–380 _metadata_only_payload; app/pipeline/fast_pass.py:230–280 _process_file",
+    "baseline_observation": "A missing root and an injected directory denial each returned done/zero errors. A locked file and corrupt PDF received fast_done. A three-member archive yielded one recorded member. A successful target masked a second target’s failure.",
+    "original_acceptance": "All sampled failure cases receive durable scoped outcomes in API and exports. Known skips reconcile with discovered counts. Unknown subtree counts stay unknown and a valid target remains visible.",
+    "current_locations": [
+      "app/output.py:101",
+      "app/case_store.py:478",
+      "app/pipeline/analysis.py:48"
+    ],
+    "status": "Incorrect or acceptance contradicted",
+    "evidence": [
+      "quality/standalone-export.json",
+      "quality/replay.json",
+      "runtime/runtime-probes.json"
+    ],
+    "assessment": "The DB/API preserve several failures, but exported gaps for two files had only opaque IDs and no source table. Four omitted positive signals produced explicit negatives without coverage warnings. An investigator cannot reconcile all selected sources from the exports.",
+    "remaining_action": "Publish a complete ID-to-source index, emit source-component coverage, and reconcile absent, failed and assessed inputs across every view."
+  },
+  {
+    "id": "RUN-01",
+    "priority": "P0",
+    "title": "A later scan changes an earlier case’s source record",
+    "packages": [
+      "WP-03"
+    ],
+    "dependencies": [],
+    "audited_location": "app/scanner.py:285 _stable_file_id; app/db.py:131 upsert_file, :217 get_files_for_job; app/api.py:166 get_scan_results",
+    "baseline_observation": "An earlier detailed_done record becomes fast_done with size 18. Its two original verdicts remain attached.",
+    "original_acceptance": "Reopening A before and after modifying, removing or rescanning its path in B yields the same A observation, digest if available, verdicts and counts. Concurrent jobs pass the same check.",
+    "current_locations": [
+      "app/case_store.py:300",
+      "app/case_store.py:554"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "control/suite-results.json",
+      "runtime/runtime-probes.json"
+    ],
+    "assessment": "Historical observations, digest, verdict and counts survived changed path, rescanning, deletion and reopening in the tested cases. Legacy sources are marked unverified. Distinct-case overlap and migration passed.",
+    "remaining_action": "Retain these controls alongside alias and restart regressions."
+  },
+  {
+    "id": "RUN-02",
+    "priority": "P0",
+    "title": "Cancellation is terminal before active writes finish",
+    "packages": [
+      "WP-06"
+    ],
+    "dependencies": [],
+    "audited_location": "app/pipeline/orchestrator.py:140 cancel, :548 _on_fast_progress, :623 _mark_cancelled; app/pipeline/fast_pass.py:220 _process_file",
+    "baseline_observation": "A call stayed active after cancelled was returned. Verdict count rose from zero to one while scanned stayed zero. The file became fast_done.",
+    "original_acceptance": "Block calls in both passes, cancel twice, then release them. Terminal results and counters agree and never change. The UI can open the retained partial case.",
+    "current_locations": [
+      "app/pipeline/orchestrator.py:216",
+      "app/case_store.py:228"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "control/suite-results.json",
+      "runtime/native/native-views.json"
+    ],
+    "assessment": "Blocking the fast, detailed and copying phases, cancelling twice and reopening preserved the committed partial view. Native partial review passed. The separate post-publication crash failure is RUN-03.",
+    "remaining_action": "Keep repeated-cancel, drain and terminal immutability tests."
+  },
+  {
+    "id": "RUN-03",
+    "priority": "P0",
+    "title": "Interrupted jobs remain active after restart",
+    "packages": [
+      "WP-06"
+    ],
+    "dependencies": [
+      "RUN-02"
+    ],
+    "audited_location": "app/pipeline/orchestrator.py:66 start_job, :115 get_progress, :193 _run_job; app/api.py:23 orchestrator; main.py:92 stop_backend",
+    "baseline_observation": "The new process showed fast_pass twice, 250 ms apart, with no owner or current file. Source inspection finds no startup reconciliation.",
+    "original_acceptance": "Kill disposable workers during discovery, each pass and finalization. Restart twice. No abandoned job remains active, and no partial report becomes complete.",
+    "current_locations": [
+      "app/output.py:110",
+      "app/pipeline/orchestrator.py:248",
+      "app/case_store.py:191"
+    ],
+    "status": "Incorrect or acceptance contradicted",
+    "evidence": [
+      "control/consistency.json",
+      "control/suite-results.json"
+    ],
+    "assessment": "Four original forced-exit checkpoints are recoverable. The previously untested window after results.json or Markdown publication leaves disk saying done and SQLite interrupted after two startups.",
+    "remaining_action": "Add recoverable generation/commit state and kill at every file and DB publication boundary."
+  },
+  {
+    "id": "RUN-04",
+    "priority": "P0",
+    "title": "Total inference outage produces a completed case",
+    "packages": [
+      "WP-05"
+    ],
+    "dependencies": [],
+    "audited_location": "app/pipeline/fast_pass.py:147 run_fast_pass, :220 _process_file; app/pipeline/orchestrator.py:193 _run_job, :496 _analyze_batch",
+    "baseline_observation": "Five calls were made; all five files counted scanned and errored, no verdict persisted, a report existed and the job said done.",
+    "original_acceptance": "A complete outage yields zero assessed targets, a failed case and bounded attempts. A mid-run outage preserves successful verdicts and exposes all remaining targets with reasons.",
+    "current_locations": [
+      "app/pipeline/analysis.py:48",
+      "app/output.py:92"
+    ],
+    "status": "Partially implemented",
+    "evidence": [
+      "control/suite-results.json",
+      "supply/provider-check.json",
+      "runtime/runtime-probes.json"
+    ],
+    "assessment": "Five-file outage marked failed and produced zero assessed targets. An actual local HTTP 503 retried three times per file, 15 generations and 45 total requests. The global short circuit depends on exception type. File-level examined counts can be positive during a complete outage.",
+    "remaining_action": "Define provider-wide outage semantics for transport/status failures, retain bounded backoff and truthful assessed counts; test a mid-run 503."
+  },
+  {
+    "id": "RUN-09",
+    "priority": "P0",
+    "title": "Recorded model identity can come from generated output or a mutable slot label",
+    "packages": [
+      "WP-05"
+    ],
+    "dependencies": [],
+    "audited_location": "app/pipeline/fast_pass.py:336 _build_result, :367 model_used; app/pipeline/detailed_pass.py:559 _build_result, :591 model_used; app/pipeline/worker_pool.py:207 _tag_provider",
+    "baseline_observation": "The requested local models first and second were both saved as extra-output-field. Two pooled requests used shared and both were recorded as ollama-cloud-0.",
+    "original_acceptance": "An extra response field cannot alter saved provider identity. Changing a model between passes is reflected in the results. Reordering credentials never changes identity shown for earlier verdicts.",
+    "current_locations": [
+      "app/ollama_client.py:220",
+      "app/pipeline/verdicts.py:57"
+    ],
+    "status": "Partially implemented",
+    "evidence": [
+      "supply/provider-check.json",
+      "quality/live.json",
+      "control/suite-results.json"
+    ],
+    "assessment": "Generated content cannot set saved provider identity. The local adapter saves requested spelling and a preflight tag digest. The server-reported model alias is omitted. Distinct requested passes worked, but the record cannot establish dispatch-time model identity in general.",
+    "remaining_action": "Persist requested, reported, and independently observed digest fields with their source and uncertainty; exercise alias change."
+  },
+  {
+    "id": "RUN-10",
+    "priority": "P0",
+    "title": "Overlapping jobs with different data directories write to the wrong store",
+    "packages": [
+      "WP-03"
+    ],
+    "dependencies": [],
+    "audited_location": "app/db.py:30 _DB_PATH, :42 init_db, :115 _connect; app/pipeline/orchestrator.py:66 start_job",
+    "baseline_observation": "Store A retained fast_pass, one linked file and zero results. Store B gained job A marked done and its two results without its source link.",
+    "original_acceptance": "Two interleaved jobs with separate data dirs either retain complete isolated state or the second is explicitly refused before writing. Legacy single-store startup and multi-job access remain covered.",
+    "current_locations": [
+      "app/pipeline/orchestrator.py:65",
+      "app/case_store.py:215"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "control/suite-results.json",
+      "runtime/runtime-probes.json"
+    ],
+    "assessment": "Injected separate stores retained both jobs and counts under overlap. Legacy data reopened under the actual earlier code in a restored copy.",
+    "remaining_action": "Keep default-store and explicit-store tests around all API entry points."
+  },
+  {
+    "id": "SEC-01",
+    "priority": "P0",
+    "title": "A local-looking investigation can dispatch content to a commercial provider",
+    "packages": [
+      "WP-02"
+    ],
+    "dependencies": [],
+    "audited_location": "frontend/index.html:22–23; app/pipeline/orchestrator.py:162–189 _resolve_effective_client; app/pipeline/worker_pool.py:229–246,393–406 build_client; app/config.py:161–183",
+    "baseline_observation": "The UI promises local files. One synthetic configured credential routed both passes to https://ollama.com/api/generate with file content and authorization.",
+    "original_acceptance": "Dummy credentials present, both passes and all retries in a local-only case produce zero external requests. A nonlocal destination or cloud model is refused. Opt-in case records actual recipient.",
+    "current_locations": [
+      "app/destinations.py:19",
+      "app/pipeline/orchestrator.py:88",
+      "app/ollama_client.py:220"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "supply/provider-check.json",
+      "control/suite-results.json"
+    ],
+    "assessment": "Keys and proxy variables present, real local HTTP through retry and both passes reached the private listener alone. Intercepted opted-in commercial transports checked the named recipient. Live vendor behavior remains a separate gate.",
+    "remaining_action": "Repeat these checks at each adapter change and keep live credentials outside routine tests."
+  },
+  {
+    "id": "SEC-02",
+    "priority": "P0",
+    "title": "Normal launch gives a local HTTP service and its parsers administrator privileges",
+    "packages": [
+      "WP-02"
+    ],
+    "dependencies": [],
+    "audited_location": "main.py:29–55 ensure_elevated, 59–76 start_backend, 133–135; starter.bat:4–11; app/api.py:21–25,142–149,186–220",
+    "baseline_observation": "Both launch paths request elevation. Local API has no session credential, and open_folder accepts a user-supplied existing directory.",
+    "original_acceptance": "Ordinary synthetic case and picker pass without elevation. Independent local session gets no case data/actions. Existing authorized desktop workflows pass.",
+    "current_locations": [
+      "main.py:31",
+      "app/desktop_session.py:10",
+      "starter.bat:1"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "control/suite-results.json",
+      "EVIDENCE.md#r-af7cdbbd49a323",
+      "runtime/native/native-views.json",
+      "control/starter-prepared-uia.json"
+    ],
+    "assessment": "Non-elevated native case and folder picker passed. Independent API access denied in the owned-session tests. Actual batch-launched native library returned the authorized empty state.",
+    "remaining_action": "Maintain non-elevated native smoke on qualified profiles."
+  },
+  {
+    "id": "UI-01",
+    "priority": "P0",
+    "title": "Setup silently includes Home when a folder is added",
+    "packages": [
+      "WP-02",
+      "WP-10"
+    ],
+    "dependencies": [],
+    "audited_location": "app/scanner.py:84 list_roots; frontend/static/js/setup.js:79 loadChoices, :157 chooseRoot, :253 scan submission",
+    "baseline_observation": "Initial checkbox selected. Submitting the newly picked folder also submitted fixture/home.",
+    "original_acceptance": "New setup contains zero selected roots. Adding just fixture/new posts exactly that one path. Explicitly selecting both posts both.",
+    "current_locations": [
+      "frontend/static/js/setup.js:99",
+      "frontend/static/js/setup.js:174"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "runtime/browser/case-browser.json"
+    ],
+    "assessment": "Edge observed zero initial roots and exact one- and two-root request bodies for distinct inputs. Windows spelling aliases are separately tracked.",
+    "remaining_action": "Retain these request-level checks and deduplicate aliases in the backend."
+  },
+  {
+    "id": "UI-02",
+    "priority": "P0",
+    "title": "A setup service failure opens a demonstration investigation",
+    "packages": [
+      "WP-02",
+      "WP-10"
+    ],
+    "dependencies": [],
+    "audited_location": "frontend/static/js/setup.js:62 loadChoices, :248 submit handler; frontend/static/js/progress.js:54 poll; frontend/static/js/results.js:40 loadCase",
+    "baseline_observation": "The error switched the setup to sample mode. The results page showed three demo cards without a persistent label.",
+    "original_acceptance": "An injected error on each setup resource either permits the unaffected workflow or gives an actionable failure. It never implicitly activates sample mode.",
+    "current_locations": [
+      "frontend/static/js/setup.js:47"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "runtime/browser/case-browser.json",
+      "runtime/native/native-views.json"
+    ],
+    "assessment": "All five setup resources failed independently in injected browser scenarios. Retry stayed on live setup. Offline/retry also exercised in native window.",
+    "remaining_action": "Retain per-resource faults alongside real backend checks."
+  },
+  {
+    "id": "ACC-05",
+    "priority": "P1",
+    "title": "Fast sampling hides evidence beyond the first view",
+    "packages": [
+      "WP-08"
+    ],
+    "dependencies": [
+      "ACC-04"
+    ],
+    "audited_location": "app/extractors/text_docs.py:233–247 limits, :411–496 _extract_pdf, :557–666 _extract_docx/_extract_xlsx; app/extractors/media_binary.py:338–379 _extract_image; app/pipeline/detailed_pass.py:116–191 select_candidates; app/prompts.py:133–160 _render_payload_section",
+    "baseline_observation": "The rule missed late CSV/text/XLSX evidence, a DOCX header, an uncached formula, a later animated frame and an image page inside a mixed PDF. A submitted prompt contained 1,200,616 characters.",
+    "original_acceptance": "Recover the supported fixture evidence within documented budgets, or mark its regions unexamined. Submit zero over-budget requests. Measure case-level precision/recall and files/minute against the same corpus.",
+    "current_locations": [
+      "app/pipeline/coverage.py:13",
+      "app/extractors/text_docs.py:557",
+      "app/extractors/media_binary.py:351"
+    ],
+    "status": "Incorrect or acceptance contradicted",
+    "evidence": [
+      "quality/replay.json",
+      "quality/holdout-replay.json",
+      "quality/QUALITY.md"
+    ],
+    "assessment": "Bounded 16/24, deeper 19/24. Four known positives still had neither detection nor an adequate unexamined-region marker. The successful 18-file holdout uses narrower signals. Static byte limits do not establish token/visual budgeting for each model.",
+    "remaining_action": "Enumerate supported subcomponents, persist included and excluded ranges, and validate budgets on a blind stratified corpus."
+  },
+  {
+    "id": "ACC-07",
+    "priority": "P1",
+    "title": "Phone staging accepts an incomplete copy of known size",
+    "packages": [
+      "WP-04"
+    ],
+    "dependencies": [
+      "ACC-02"
+    ],
+    "audited_location": "app/portable_devices.py:473–527 _copy_file, :397–424 _copy_item_to_record",
+    "baseline_observation": "The real polling loop accepted a four-byte destination after 1.532 s when the synthetic shell reported ten bytes. Two simulated complete batches preserved both copies after staging cleanup.",
+    "original_acceptance": "Known short, oversized, delayed and disconnected transfers never enter inference as complete. Exact-size and multiple-batch paths still preserve the correct bytes. Verify representative physical hardware.",
+    "current_locations": [
+      "app/portable_devices.py:410",
+      "app/portable_devices.py:440"
+    ],
+    "status": "Partially implemented",
+    "evidence": [
+      "control/transfer.json",
+      "control/suite-results.json"
+    ],
+    "assessment": "Short, oversized and stalled transfers are rejected and two synthetic batches preserve copied hashes. A delayed synthetic transfer that allocates its final size produced a pending file record with the wrong bytes. Physical completion semantics remain unknown.",
+    "remaining_action": "Require a reliable transfer-complete signal or verified immutable byte stream before release; complete the known-hash phone gate."
+  },
+  {
+    "id": "ACC-08",
+    "priority": "P1",
+    "title": "Findings lack source-local evidence anchors",
+    "packages": [
+      "WP-03",
+      "WP-05",
+      "WP-08"
+    ],
+    "dependencies": [
+      "ACC-02",
+      "ACC-03",
+      "ACC-05"
+    ],
+    "audited_location": "app/models.py:60–70 ContentPayload and :82–100 AnalysisResult; app/prompts.py:84–112 _output_contract; app/output.py:277–294 _render_entries",
+    "baseline_observation": "An intentionally unsupported synthetic claim was rendered as report reasoning. The stored analysis fields contain no quoted span, page, cell, frame or equivalent evidence locator. In two live Gemma runs the detailed summary correctly said the triangle was absent while score 0.98 and a true interesting flag exported it as a match for the explicitly positive lead.",
+    "original_acceptance": "A fact unsupported by its supplied source never appears as confirmed. Reviewers can reopen checked text spans and supplied visual context for each supported finding. A correct quote that explicitly negates the lead cannot establish an affirmative match.",
+    "current_locations": [
+      "app/pipeline/verdicts.py:17",
+      "app/pipeline/verdicts.py:77",
+      "app/evidence.py"
+    ],
+    "status": "Incorrect or acceptance contradicted",
+    "evidence": [
+      "quality/semantic-checks.json",
+      "quality/live.json"
+    ],
+    "assessment": "Real model exported a prospective and a superseded observation as current evidence. A genuine positive was suppressed by an unrelated negation. An in-range quote, box or metadata field alone cannot certify the claim.",
+    "remaining_action": "Distinguish source-grounded citation from verified entailment in API/UI/reports and add independently labeled review cases."
+  },
+  {
+    "id": "ACC-09",
+    "priority": "P1",
+    "title": "Export completion and copy outcomes disagree with the final case",
+    "packages": [
+      "WP-04",
+      "WP-06"
+    ],
+    "dependencies": [
+      "ACC-02",
+      "ACC-04"
+    ],
+    "audited_location": "app/output.py:70–141 finalize_output, :160–181 staged manifest, :201–218 _copy_match; app/pipeline/orchestrator.py:252–265 _run_job, :425 _run_portable_batched_job",
+    "baseline_observation": "Both machine reports recorded detailed_pass with a null report path, while the database moved to done. A synthetic copy error produced done, matched=1, errored=0. The entry did retain the copy-error note.",
+    "original_acceptance": "DB/API and machine report agree on final outcome, artifact locations and copy counts. Repeated finalization creates no duplicate evidence. Interrupted publication is recoverable.",
+    "current_locations": [
+      "app/output.py:50",
+      "app/output.py:92",
+      "app/pipeline/orchestrator.py:248"
+    ],
+    "status": "Incorrect or acceptance contradicted",
+    "evidence": [
+      "control/consistency.json",
+      "control/suite-results.json"
+    ],
+    "assessment": "Normal and changed-source copy rows reconcile. Interruption between file publication and DB terminal commit produces contradictory exported status. Restart can also skip an originally copied match whose copy no longer exists.",
+    "remaining_action": "Journal finalization, reconcile on reopen, verify actual retained bytes before skipping, and repeat all interruption points."
+  },
+  {
+    "id": "ACC-10",
+    "priority": "P1",
+    "title": "Scans include application-owned output inside a selected root",
+    "packages": [
+      "WP-04"
+    ],
+    "dependencies": [
+      "ACC-04"
+    ],
+    "audited_location": "app/scanner.py:200–250 walk/_build_file_record; app/pipeline/orchestrator.py:301–335 _discover_files; app/output.py:70–141 finalize_output",
+    "baseline_observation": "A synthetic prior-case artifact placed in the configured data directory was matched when its parent was scanned. The internal file-symlink fixture appeared as a separate path. Junction creation was blocked in the fixture environment.",
+    "original_acceptance": "Scanning a parent of state/output/staging yields zero generated case files. Relative and alias paths resolve to the same exclusion. Symlink and Windows junction outcomes have dedicated platform checks.",
+    "current_locations": [
+      "app/scanner.py:201"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "control/suite-results.json",
+      "runtime/runtime-probes.json"
+    ],
+    "assessment": "Owned state/staging exclusions, Windows junction diversion, and offline attributes pass on this host. Windows case-spelling duplicates of a genuine permitted path are a separate counting defect.",
+    "remaining_action": "Exercise both file and directory aliases again on supported filesystem variants."
+  },
+  {
+    "id": "DEP-02",
+    "priority": "P1",
+    "title": "Both audited Python runtimes contain SQLite versions in an upstream WAL defect range",
+    "packages": [
+      "WP-01"
+    ],
+    "dependencies": [],
+    "audited_location": "app/db.py:111–121 _connect; requirements.txt:1–53 (SQLite supplied by interpreter)",
+    "baseline_observation": "Both version strings precede the applicable fixes. No evidence of actual case corruption.",
+    "original_acceptance": "Record vendor-fixed version/build, run concurrent writer/reader test and SQLite integrity_check on a disposable case database; preserve migration compatibility.",
+    "current_locations": [
+      "tools/prepare_windows_runtime.py:17",
+      "app/case_store.py:74"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "supply/profile-311.json",
+      "supply/profile-314.json",
+      "runtime/runtime-probes.json"
+    ],
+    "assessment": "The two fresh private profiles report SQLite 3.54.1. Independent journal-mode stress and integrity checks passed, as did old-version backup restore. Version qualifies the named vendor WAL fix for those runtimes.",
+    "remaining_action": "Verify the loaded runtime on every supported launch, including fallback environments."
+  },
+  {
+    "id": "RUN-05",
+    "priority": "P1",
+    "title": "Scheduling caps and queue ownership stop at each job",
+    "packages": [
+      "WP-07"
+    ],
+    "dependencies": [
+      "RUN-02",
+      "RUN-03"
+    ],
+    "audited_location": "app/pipeline/orchestrator.py:66 start_job, :162 _resolve_effective_client, :193 _run_job, :640 _chunk_records; app/pipeline/worker_pool.py:229 MultiProviderClient.__init__",
+    "baseline_observation": "A cap-one slot handled two concurrent calls. At width two the quick task ended at 0.1373 s and the third task started at 0.6536 s. The slow task ended at 0.6168 s.",
+    "original_acceptance": "Two jobs sharing cap one never exceed one call. A quick task can admit the next eligible file before an unrelated straggler ends. Bounded queue and cancellation checks pass under repeated submissions.",
+    "current_locations": [
+      "app/pipeline/analysis.py:18",
+      "app/pipeline/analysis.py:132",
+      "app/pipeline/orchestrator.py:88"
+    ],
+    "status": "Partially implemented",
+    "evidence": [
+      "runtime/bench-resumed.json",
+      "control/soak.json"
+    ],
+    "assessment": "Shared provider admission peak stayed at one, including 90 short cases. Work is refilled after the first completed future. Every accepted case still gets a thread, per-case queues and retained handles, with no global case admission limit.",
+    "remaining_action": "Bound or explicitly reject excess cases and measure fairness/timeouts with slow and heterogeneous workloads."
+  },
+  {
+    "id": "RUN-06",
+    "priority": "P1",
+    "title": "A busy healthy slot can be reported exhausted",
+    "packages": [
+      "WP-07"
+    ],
+    "dependencies": [
+      "RUN-05"
+    ],
+    "audited_location": "app/pipeline/worker_pool.py:321 _cooldown_remaining, :331 _call_with_retry, especially :361–389",
+    "baseline_observation": "The second call failed with RuntimeError in 0.22 ms. A later call immediately succeeded on the released healthy slot.",
+    "original_acceptance": "With one busy healthy slot and one cooling slot, the task succeeds after release or reports a timed-out/cancelled wait. There is no immediate all-failed result or spin.",
+    "current_locations": [
+      "app/pipeline/worker_pool.py",
+      "app/pipeline/analysis.py:18"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "control/suite-results.json"
+    ],
+    "assessment": "A borrowed healthy slot and a cooling slot wait correctly, succeed on release and observe cancellation in the bounded fixture. Availability classification during repeated service failures is covered under RUN-04.",
+    "remaining_action": "Repeat selected-provider waits with realistic latency and explicit timeout accounting."
+  },
+  {
+    "id": "RUN-07",
+    "priority": "P1",
+    "title": "Per-completion refresh repeatedly materializes the entire case",
+    "packages": [
+      "WP-07",
+      "WP-09"
+    ],
+    "dependencies": [
+      "RUN-01",
+      "RUN-10"
+    ],
+    "audited_location": "app/pipeline/orchestrator.py:548 _on_fast_progress, :576 _on_detailed_progress, :597 _refresh_match_count; app/pipeline/detailed_pass.py:344 _fast_results_by_file; app/db.py:115 _connect, :305 get_results",
+    "baseline_observation": "96 files caused 8,926–8,928 returned result rows. At 384 files the total reached 137,657–137,675, with 3,458 DB connections and only 480 new verdicts per run.",
+    "original_acceptance": "The 384-file diagnostic returns no whole-case result set in a per-file progress callback. Total rows transferred grow approximately with files across the matrix. Counts, report membership and cancellation snapshots match a full recount.",
+    "current_locations": [
+      "app/case_store.py:284",
+      "app/case_store.py:400",
+      "app/pipeline/orchestrator.py:567"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "runtime/bench-resumed.json",
+      "runtime/runtime-probes.json",
+      "control/suite-results.json"
+    ],
+    "assessment": "The measured per-file progress path no longer fetches whole-case results. Fixed text workloads show proportional row counts, consistent decisions/copies, lower first-commit time and RSS. Some finalization queries still load whole-case rows.",
+    "remaining_action": "Retain the read-count regression and measure large multi-lead and phone-batch finalization separately."
+  },
+  {
+    "id": "UI-03",
+    "priority": "P1",
+    "title": "One failed status poll marks a job failed and stops observation",
+    "packages": [
+      "WP-06",
+      "WP-10"
+    ],
+    "dependencies": [],
+    "audited_location": "frontend/static/js/progress.js:54 poll, :73 fetchProgress, :137 renderError, :154 stopPolling",
+    "baseline_observation": "One request in 2.4 s, ERROR shown with one error. The successful follow-up response was never requested.",
+    "original_acceptance": "A transient failure and recovery on the same job preserves counts, shows reconnecting and advances naturally. An unknown job yields a distinct permanent state.",
+    "current_locations": [
+      "frontend/static/js/workspace.js:99"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "runtime/browser/case-browser.json"
+    ],
+    "assessment": "Injected transient poll failure kept last counts and recovered, and an unknown case followed its own path.",
+    "remaining_action": "Keep navigation and retry checks across releases."
+  },
+  {
+    "id": "UI-04",
+    "priority": "P1",
+    "title": "Missing report suppresses durable results and cancelled-case review",
+    "packages": [
+      "WP-06",
+      "WP-09",
+      "WP-10"
+    ],
+    "dependencies": [],
+    "audited_location": "frontend/static/js/results.js:40 loadCase, :213 showFatal; frontend/static/js/progress.js:105 render; app/api.py:166 get_scan_results, :198 get_scan_report",
+    "baseline_observation": "12 stored rows yielded zero cards after report failure. The cancelled case had two stored rows, no review link and zero direct-review cards.",
+    "original_acceptance": "With 12 stored rows and report 404, review exposes persisted results and a separate report status. Both direct URL and cancellation action open partial review.",
+    "current_locations": [
+      "app/api.py:209",
+      "frontend/static/js/workspace.js:295"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "runtime/browser/case-browser.json",
+      "runtime/native/native-views.json"
+    ],
+    "assessment": "All 12 mixed fixture rows could be reviewed independently of a missing report, including navigation from partial/cancelled cases. Copy integrity after operator moves is a separate issue.",
+    "remaining_action": "Keep this check alongside interrupted publication tests."
+  },
+  {
+    "id": "UI-07",
+    "priority": "P1",
+    "title": "Findings omit source-level review and hide failed-file details in mixed cases",
+    "packages": [
+      "WP-09",
+      "WP-10"
+    ],
+    "dependencies": [
+      "ACC-04",
+      "ACC-08",
+      "RUN-09"
+    ],
+    "audited_location": "frontend/static/js/results.js:68 consolidateFindings, :84 failedSources, :89 renderSummary, :172 renderCard; frontend/results.html:62 metrics",
+    "baseline_observation": "Two findings, one matched source, zero card actions. Neither the failed source's reason nor model was displayed.",
+    "original_acceptance": "The mixed fixture shows one matched file, two matching leads and one inspectable failure. Each finding opens a source and displays available pass, model and evidence locator or an explicit unavailable state.",
+    "current_locations": [
+      "app/case_store.py:566",
+      "frontend/static/js/workspace.js:152"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "runtime/browser/case-browser.json"
+    ],
+    "assessment": "Mixed fixture showed one matched source, two matching leads and the failed attempt. Source and model details rendered. Semantic attribution limitations are recorded under ACC-08/RUN-09.",
+    "remaining_action": "Preserve mixed-state fixture and expand inaccessible-source review."
+  },
+  {
+    "id": "ACC-06",
+    "priority": "P1",
+    "title": "Text decoding silently changes complete input",
+    "packages": [
+      "WP-05",
+      "WP-08"
+    ],
+    "dependencies": [],
+    "audited_location": "app/extractors/text_docs.py:309–338 _read_capped_bytes/_decode_bytes, :382–409 _extract_plain_text",
+    "baseline_observation": "The UTF-16 fixture became a miss. Latin-1 café became caf with UTF-8 reported and truncated=false.",
+    "original_acceptance": "Regression fixtures cover UTF-8, BOM UTF-16LE/BE, Latin-1 tail, and a multibyte character split by the configured limit. Only bounded reads indicate truncation.",
+    "current_locations": [
+      "app/extractors/text_docs.py:325"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "control/suite-results.json",
+      "quality/replay.json"
+    ],
+    "assessment": "Original UTF-8, BOM UTF-16LE/BE, Latin-1 tail and capped multibyte checks pass. An additional BOM-free UTF-16LE fixture produced a clean miss. The verified set is precisely the specified encoding set.",
+    "remaining_action": "Add BOM-free/NUL-heavy detection or explicitly surface uncertainty before a negative."
+  },
+  {
+    "id": "CFG-01",
+    "priority": "P1",
+    "title": "Startup accepts invalid budgets and the credential template contradicts the published loader",
+    "packages": [
+      "WP-02"
+    ],
+    "dependencies": [
+      "SEC-01"
+    ],
+    "audited_location": "app/config.py:74–106 _load_api_keys and 147–186 Settings.load; api_keys.py:2–5; .env.example:27–54; starter.bat:25–40; README.original.md:42–71",
+    "baseline_observation": "Negative port/timeout/read cap accepted; imported adapter retains a dummy key across fresh Settings.load after unset; repr contains dummy key. No observed real secret logging.",
+    "original_acceptance": "Test empty, invalid, negative and out-of-range values; errors identify fields without values of secrets. Standard setup works from .env.example and key policy is explicit.",
+    "current_locations": [
+      "app/config.py",
+      "app/destinations.py",
+      "starter.bat:4"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "control/suite-results.json",
+      "control/starter-clean.json"
+    ],
+    "assessment": "Invalid/empty/range inputs identify fields without the secret value in the tested paths. Fresh startup consumed the example configuration. No unqualified input-space guarantee is implied.",
+    "remaining_action": "Keep validation and error-redaction tests with default startup."
+  },
+  {
+    "id": "DEP-01",
+    "priority": "P1",
+    "title": "An unpinned dependency set blocks non-Windows installation and expands the PDF footprint",
+    "packages": [
+      "WP-01"
+    ],
+    "dependencies": [],
+    "audited_location": "requirements.txt:4–53; app/extractors/text_docs.py:139,527 _render_pdf_pages; app/portable_devices.py:222; PUBLICATION.md:10–14",
+    "baseline_observation": "Windows installs 49 distributions. Unconditional pywin32 prevents the default Linux resolve. The PDF fallback brings layout/ML dependencies.",
+    "original_acceptance": "Clean Windows installation passes and another advertised target installs and runs its promised features. Lock hashes, optional format capabilities and distribution notices are verified.",
+    "current_locations": [
+      "requirements/windows-x64-py311.lock",
+      "requirements/windows-x64-py314.lock",
+      "tools/prepare_windows_runtime.py"
+    ],
+    "status": "Partially implemented",
+    "evidence": [
+      "EVIDENCE.md#r-5868bf0b1e2f80",
+      "EVIDENCE.md#r-163e70103df866",
+      "supply/SUPPLY.md"
+    ],
+    "assessment": "Both exact Windows x64 interpreters installed offline with pip check. Python profiles share OS and hardware. Build-tool advisories, optional components and redistribution obligations remain. The starter can select an existing unqualified .venv.",
+    "remaining_action": "Constrain runtime selection, update/requalify tools and complete the release-specific bill of materials, licensing and target review."
+  },
+  {
+    "id": "QA-01",
+    "priority": "P1",
+    "title": "Published tests miss integrity regressions and an embedded self-test fails on Windows",
+    "packages": [
+      "WP-01"
+    ],
+    "dependencies": [],
+    "audited_location": "tests/test_end_to_end.py:33–52 FixedModel,157–230 build_test_assets and EndToEndTest; app/archives.py:856–870 _run_selftest",
+    "baseline_observation": "Always-positive stub accepts all files; comparison is aggregate. Tests rewrite tracked assets. Archive self-test checks the C: drive designator as an illegal path component.",
+    "original_acceptance": "Current six pass with clean Git status, stock self-tests pass on supported Windows builds, and regression fixtures fail on this baseline for their documented reasons.",
+    "current_locations": [
+      "tests/test_end_to_end.py:176",
+      "app/archives.py"
+    ],
+    "status": "Implemented, insufficiently verified",
+    "evidence": [
+      "control/suite-results.json",
+      "EVIDENCE.md#r-a22c066525763a",
+      "EVIDENCE.md#r-b8429870b9a903"
+    ],
+    "assessment": "Six baseline smoke paths passed and the old archive assertion failed on the drive component. Both clean candidate profiles passed all 41 methods and eight module self-tests. Known additional gaps are itemized in the report. Baseline coverage establishes selected historical failures. A differential run of every subsequently authored regression against the original binary is absent.",
+    "remaining_action": "Keep pinned comparator and add targeted assertions for newly discovered failures."
+  },
+  {
+    "id": "RUN-08",
+    "priority": "P1",
+    "title": "Provider readiness does not establish model or modality support",
+    "packages": [
+      "WP-05"
+    ],
+    "dependencies": [],
+    "audited_location": "app/ollama_client.py:178 health_check; app/gemini_client.py:175 health_check; app/pipeline/worker_pool.py:271 generate_text, :283 generate_vision, :297 health_check; app/pipeline/orchestrator.py:162 _resolve_effective_client",
+    "baseline_observation": "An empty tags response is healthy, a missing-model call raises HTTPError, and both pooled calls requested the same default model despite different pass overrides.",
+    "original_acceptance": "An empty tag list is reachable but incapable, an unavailable requested model is named, and a text-only worker never silently receives a vision requirement. Displayed effective models match outbound requests.",
+    "current_locations": [
+      "app/ollama_client.py:210",
+      "app/ollama_client.py:220"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "control/suite-results.json",
+      "quality/live.json"
+    ],
+    "assessment": "Empty tags, absent model and incompatible modality checked through synthetic transport. Pinned compatible local model actually completed text and vision. This finding covers local capability admission.",
+    "remaining_action": "Add separately scoped real service qualification before claiming a commercial model or quota."
+  },
+  {
+    "id": "RUN-11",
+    "priority": "P1",
+    "title": "Reading a tiny text file allocates up to the configured read limit",
+    "packages": [
+      "WP-07"
+    ],
+    "dependencies": [],
+    "audited_location": "app/extractors/text_docs.py:309 _read_capped_bytes, :382 _extract_plain_text; app/pipeline/detailed_pass.py:385 _build_detailed_settings",
+    "baseline_observation": "Single-file Python allocation peaks were 1,057,688, 26,223,512 and 104,866,712 bytes respectively. All six prompt-set digests matched.",
+    "original_acceptance": "Under identical instrumentation the 512-byte fixture stays under 1 MiB traced peak at a 100 MiB cap. Prompts and truncation flags match for empty, exact-cap, cap-plus-one and growing fixtures.",
+    "current_locations": [
+      "app/extractors/text_docs.py",
+      "tests/test_case_lifecycle.py:119"
+    ],
+    "status": "Implemented, insufficiently verified",
+    "evidence": [
+      "control/suite-results.json",
+      "runtime/bench-resumed.json",
+      "control/edges.json"
+    ],
+    "assessment": "A 512-byte input at a 100 MiB cap peaked at 76,028 traced bytes. Synchronized growth to 131,073 bytes yielded the correct first 131,072 bytes and a truncation flag. The component and edge checks do not compare every resulting end-to-end prompt.",
+    "remaining_action": "Freeze and compare the emitted prompts and truncation flags for all four size boundaries."
+  },
+  {
+    "id": "SEC-03",
+    "priority": "P1",
+    "title": "Local case artifacts and debug logs have no defined retention or cleanup boundary",
+    "packages": [
+      "WP-04",
+      "WP-09"
+    ],
+    "dependencies": [
+      "RUN-01"
+    ],
+    "audited_location": "app/log.py:21–48 _build_logger; app/portable_devices.py:301–376; app/archives.py:172–197; app/output.py:78–137 finalize_output; app/db.py:46–107 init_db",
+    "baseline_observation": "Full local paths persist in a shared debug log. Scratch cleanup is best effort. No case retention/removal workflow in API.",
+    "original_acceptance": "Orphaned synthetic scratch is reconciled on startup, active cases survive, retention removal touches only the selected case, normal logs contain no fixture path or raw query.",
+    "current_locations": [
+      "app/scratch.py:78",
+      "app/case_store.py:678",
+      "frontend/static/js/workspace.js:295"
+    ],
+    "status": "Incorrect or acceptance contradicted",
+    "evidence": [
+      "control/consistency.json",
+      "control/suite-results.json"
+    ],
+    "assessment": "Orphaned scratch and other-case protection pass. With a normal open reader, removal hid the case and returned pending cleanup while bytes remained. The UI ignores this response and gives no route back. Retrying directly with the saved revision worked.",
+    "remaining_action": "Retain visible cleanup state, surface remaining artifacts, retry on startup, and define historical backup retention."
+  },
+  {
+    "id": "SEC-04",
+    "priority": "P1",
+    "title": "Parsers can consume resources before evidence-size limits apply",
+    "packages": [
+      "WP-04"
+    ],
+    "dependencies": [
+      "ACC-04"
+    ],
+    "audited_location": "app/extractors/text_docs.py:411–448 _extract_pdf,557–566 _extract_docx; app/extractors/media_binary.py:338–350 _extract_image; app/archives.py:172–185,279–320 _expand_one_archive,550–563 _open_tar",
+    "baseline_observation": "No general deadline, process memory ceiling or case-wide expanded member count in these paths. ffprobe has its own timeout.",
+    "original_acceptance": "Bounded normal test fixtures cross each configured budget cleanly, produce a durable reason, release reservations after cancellation and allow another case to finish.",
+    "current_locations": [
+      "app/archives.py:213",
+      "app/extractors/bounded_parser.py:18",
+      "app/case_store.py:478"
+    ],
+    "status": "Implemented, insufficiently verified",
+    "evidence": [
+      "control/suite-results.json",
+      "quality/replay.json"
+    ],
+    "assessment": "Windows parser job memory/time, two slots, archive byte/member budgets and pixel limits are present. Deadline/retry and small corrupt inputs passed. Evidence does not establish every cap, cancellation release, parent response memory or aggregate concurrent snapshot pressure.",
+    "remaining_action": "Verify ordinary fixtures at each configured boundary, enforce aggregate scratch/output limits, and measure child plus parent resource use."
+  },
+  {
+    "id": "UI-05",
+    "priority": "P1",
+    "title": "Phase progress reaches 100% early and cancellation controls contradict status",
+    "packages": [
+      "WP-06",
+      "WP-10"
+    ],
+    "dependencies": [
+      "RUN-02"
+    ],
+    "audited_location": "frontend/static/js/progress.js:34 statusCopy, :85 render, :116 cancelInvestigation; frontend/static/css/detective.css:239 .button, :255 hidden rules; frontend/progress.html:67 progressbar",
+    "baseline_observation": "Detailed work showed 100% overall. Cancelled displayed 'Investigation paused' and an enabled visible cancel button despite its hidden attribute.",
+    "original_acceptance": "Every terminal status has an accurate label and no focusable or visible cancel action. Whole-case completion appears only after confirmed completion.",
+    "current_locations": [
+      "frontend/static/js/workspace.js:99",
+      "app/output.py:185",
+      "app/case_store.py:322"
+    ],
+    "status": "Partially implemented",
+    "evidence": [
+      "runtime/runtime-probes.json",
+      "runtime/browser/case-browser.json"
+    ],
+    "assessment": "Terminal controls and phase labels improved. On a two-file complete outage the app recorded two scanned and zero assessed targets while UI/report call them examined. A successful two-pass subject can also count as two assessed targets.",
+    "remaining_action": "Expose distinct observed/read/assessed source and target counts, then check every terminal label and count against stored attempts."
+  },
+  {
+    "id": "UI-08",
+    "priority": "P1",
+    "title": "Unbounded result loading and synchronous redraw block interaction on large cases",
+    "packages": [
+      "WP-09",
+      "WP-10"
+    ],
+    "dependencies": [
+      "RUN-07"
+    ],
+    "audited_location": "app/api.py:166 get_scan_results; frontend/static/js/results.js:33 event handlers, :40 loadCase, :139 renderFindings, :188 renderReport; frontend/results.html:94 report-content",
+    "baseline_observation": "At 2,500 findings, 37,577 DOM elements and 361–421 ms longest tasks. Clearing the filter took 204–231 ms.",
+    "original_acceptance": "At 2,500 findings, an initial page uses ≤100 finding rows, a query against any row can succeed, and no card-filter task exceeds 100 ms in the same fixture on the reference host.",
+    "current_locations": [
+      "app/case_store.py:566",
+      "frontend/static/js/workspace.js:215"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "runtime/browser/case-browser.json",
+      "runtime/runtime-probes.json",
+      "control/edges.json"
+    ],
+    "assessment": "Initial rows 25/100/100 for sizes 25/250/2500. Last-ID query met 100 ms in the observed fixture. Reconciled all 2500 frozen IDs during 30 inserts and 30 changes. This is a sampled reference-host gate. Additional real SQLite search missed a Unicode name when only its capitalization changed.",
+    "remaining_action": "Add Unicode case folding with stable migration semantics and measure broad and empty searches."
+  },
+  {
+    "id": "UI-10",
+    "priority": "P1",
+    "title": "Validation and status text have insufficient contrast on their actual backgrounds",
+    "packages": [
+      "WP-10"
+    ],
+    "dependencies": [],
+    "audited_location": "frontend/static/css/detective.css:248 case-rail, :254 .alert, :279 .status-chip, :282 active status; frontend/index.html:112 form-alert",
+    "baseline_observation": "Sample ratios were 1.27:1 for validation, 1.91:1 for the rail eyebrow and 3.96:1 for an active status chip.",
+    "original_acceptance": "Every sampled normal text state reaches 4.5:1. State and validation remain identifiable with color removed.",
+    "current_locations": [
+      "frontend/static/css/workspace.css",
+      "frontend/static/css/detective.css"
+    ],
+    "status": "Implemented, insufficiently verified",
+    "evidence": [
+      "runtime/browser/case-browser.json",
+      "runtime/RUNTIME.md"
+    ],
+    "assessment": "Six normal-text samples measured 7.32–14.54 to one. Media emulation and a live region establish limited behavior. Manual speech, complete states/boundaries and the full assistive workflow remain open.",
+    "remaining_action": "Run scripted keyboard/reflow/forced-color tasks plus actual Narrator/NVDA speech and focus checks."
+  },
+  {
+    "id": "UI-11",
+    "priority": "P1",
+    "title": "Setup describes an additional custom lead as a refinement",
+    "packages": [
+      "WP-02",
+      "WP-10"
+    ],
+    "dependencies": [],
+    "audited_location": "frontend/index.html:94 form-help; frontend/static/js/setup.js:253 submission; app/pipeline/fast_pass.py:194 _targets_for_job, :247 _process_file",
+    "baseline_observation": "The UI says a query can refine selected cards. The backend adds an independent target for that query.",
+    "original_acceptance": "With one card and one custom lead the review names two independent leads, and a fixture matching only one displays the matching lead.",
+    "current_locations": [
+      "frontend/static/js/setup.js:149",
+      "frontend/static/js/workspace.js:152"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "runtime/browser/case-browser.json"
+    ],
+    "assessment": "The browser showed two independent leads and source-level detail exposes each lead. Mixed fixture showed two matches and separate errors.",
+    "remaining_action": "Retain an explicit one-of-two-leads case as ongoing regression coverage."
+  },
+  {
+    "id": "ACC-11",
+    "priority": "P2",
+    "title": "Duplicate and age-oriented leads lack cross-file facts",
+    "packages": [
+      "WP-08"
+    ],
+    "dependencies": [
+      "ACC-02"
+    ],
+    "audited_location": "app/intents.py:149–183 cleanup/forgotten; app/prompts.py:116–160 _format_metadata/_render_payload_section; app/scanner.py:243–292 _build_file_record/_stable_file_id; app/output.py:220–231 _deduplicated_destination",
+    "baseline_observation": "Two byte-identical files with different mtimes yielded identical prompts under each of three leads. The fixture exported two copies as separate origins.",
+    "original_acceptance": "Identical content at two paths yields one content group with two visible origins. Different mtimes remain distinguishable for applicable leads. Name collisions alone never establish duplicates.",
+    "current_locations": [
+      "app/case_store.py:316",
+      "app/case_store.py:566",
+      "app/pipeline/coverage.py:29"
+    ],
+    "status": "Partially implemented",
+    "evidence": [
+      "control/suite-results.json",
+      "runtime/runtime-probes.json",
+      "quality/QUALITY.md"
+    ],
+    "assessment": "Whole-digest groups retain independent origins. Name alone does not group different content. Source time is rendered and passed as metadata; the phone staging record uses the staging file time. A validated age-oriented decision across input classes is missing.",
+    "remaining_action": "Record timestamp source and verify controlled age thresholds independently of the model, including MTP."
+  },
+  {
+    "id": "APP-01",
+    "priority": "P2",
+    "title": "Desktop readiness relies on device enumeration and does not establish server ownership",
+    "packages": [
+      "WP-02"
+    ],
+    "dependencies": [
+      "SEC-02"
+    ],
+    "audited_location": "main.py:59–90 start_backend/wait_for_backend, 110–128 run; app/api.py:66–69 get_roots",
+    "baseline_observation": "Any successful 2xx at the chosen endpoint passes the check. It may invoke shell enumeration on every retry.",
+    "original_acceptance": "Busy-port fixture reports an actionable startup error or uses its own socket. Delayed root listing leaves the shell responsive; close stops the owned server.",
+    "current_locations": [
+      "main.py:31",
+      "main.py:66",
+      "main.py:93"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "control/suite-results.json",
+      "control/starter-clean-uia.json"
+    ],
+    "assessment": "Socket ownership, occupied-port failure, delayed listing and clean teardown passed. The authenticated library also loaded under the real batch entry and exited normally.",
+    "remaining_action": "Retain standard-user launcher and readiness checks."
+  },
+  {
+    "id": "UI-06",
+    "priority": "P2",
+    "title": "A case cannot be rediscovered by navigating from the home screen",
+    "packages": [
+      "WP-09",
+      "WP-10"
+    ],
+    "dependencies": [
+      "RUN-03"
+    ],
+    "audited_location": "frontend/index.html:14 brand, :42 setup form; frontend/progress.html:14 brand; frontend/results.html:14 brand; app/api.py:142 start_scan, :152 get_scan_progress, :166 get_scan_results",
+    "baseline_observation": "Available views take one job ID. No case list or picker exposes prior or parallel jobs on the desk.",
+    "original_acceptance": "After restart, a completed and interrupted case can both be found from home. Two concurrent cases have distinct URLs and independent state.",
+    "current_locations": [
+      "app/api.py:315",
+      "frontend/static/js/workspace.js:72"
+    ],
+    "status": "Verified on the stated scope",
+    "evidence": [
+      "runtime/browser/case-browser.json",
+      "runtime/native/native-views.json"
+    ],
+    "assessment": "Persistent library, interrupted-case reopen and distinct case links were exercised with independent activity and evidence views.",
+    "remaining_action": "Retest large libraries under active case insertion; the library itself uses offset pagination."
+  },
+  {
+    "id": "UI-09",
+    "priority": "P2",
+    "title": "The results toolbar overlaps the report and narrow setup changes the visual reading order",
+    "packages": [
+      "WP-10"
+    ],
+    "dependencies": [],
+    "audited_location": "frontend/static/css/detective.css:184 .case-rail, :285 .results-toolbar, :319 @media, :335 narrow toolbar; frontend/index.html:103 selection-summary; frontend/results.html:68 results-toolbar",
+    "baseline_observation": "At 900px toolbar controls exceeded their container by 93.7px and overlapped the report by 61.0px. At 390px focus jumped from the custom field near y=1900 back to Begin near y=803.",
+    "original_acceptance": "At all four widths toolbar controls stay within their pane. Focus follows visible section order while reaching every control.",
+    "current_locations": [
+      "frontend/static/css/workspace.css",
+      "frontend/static/js/workspace.js:215"
+    ],
+    "status": "Implemented, insufficiently verified",
+    "evidence": [
+      "runtime/browser/case-browser.json"
+    ],
+    "assessment": "Four widths, keyboard focus, target sizes, CSS zoom and geometry were sampled. Those observations cannot certify focus order through every control in every view or OS-level magnification.",
+    "remaining_action": "Walk all controls at four widths and on 200% Windows zoom; record focus/reading order."
+  }
+]

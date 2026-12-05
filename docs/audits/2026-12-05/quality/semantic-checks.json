@@ -1,0 +1,818 @@
+{
+  "simple-positive": {
+    "whole_source": "A red triangle is present.",
+    "truth": true,
+    "proposed_pointer": {
+      "quote": "A red triangle is present."
+    },
+    "actual_copied": true,
+    "terminal": "done",
+    "preferred": [
+      {
+        "id": "e8918e4a-c87b-4919-9578-11955b259ef2",
+        "file_id": "46d21123484f783eef82a2fce5b0136cbd1cecbdf410afdaa4e2cab470d59d1a",
+        "job_id": "1f876626-1b4d-433e-a7de-d964beeeae59",
+        "pass_type": "detailed",
+        "intent_id": null,
+        "tags": [],
+        "relevance_score": 0.92,
+        "summary": "A red triangle is present.",
+        "reasoning": "Synthetic provider judgment.",
+        "flagged_interesting": false,
+        "affirmative": true,
+        "relation": "supports",
+        "locator": {
+          "kind": "text",
+          "start": 0,
+          "end": 26,
+          "quote": "A red triangle is present.",
+          "prompt_offset": 0,
+          "excerpt_sha256": "2b44c50dbee5b0fd7e696ad78f89023d45fa6196fc5714e620930640a2e86308"
+        },
+        "input_partial": false,
+        "provider": "Reply",
+        "model_digest": null,
+        "model_used": "llama3.2-vision",
+        "created_at": 1796481625.7699976
+      }
+    ],
+    "attempts": [
+      {
+        "seq": 1,
+        "file_id": "46d21123484f783eef82a2fce5b0136cbd1cecbdf410afdaa4e2cab470d59d1a",
+        "pass_type": "fast",
+        "outcome": "verified_match",
+        "rev": 6,
+        "details": {
+          "requested_model": "llama3.2-vision",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 26,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 26,
+          "truncated": false,
+          "images_supplied": 0,
+          "result_id": "27f7d63f-d592-473d-bdff-28c6b14fb358"
+        },
+        "intent_id": null
+      },
+      {
+        "seq": 2,
+        "file_id": "46d21123484f783eef82a2fce5b0136cbd1cecbdf410afdaa4e2cab470d59d1a",
+        "pass_type": "detailed",
+        "outcome": "verified_match",
+        "rev": 10,
+        "details": {
+          "requested_model": "llama3.2-vision",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 26,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 26,
+          "truncated": false,
+          "images_supplied": 0,
+          "result_id": "e8918e4a-c87b-4919-9578-11955b259ef2"
+        },
+        "intent_id": null
+      }
+    ]
+  },
+  "simple-negative": {
+    "whole_source": "The red triangle is not present.",
+    "truth": false,
+    "proposed_pointer": {
+      "quote": "red triangle"
+    },
+    "actual_copied": false,
+    "terminal": "done",
+    "preferred": [
+      {
+        "id": "e87e8659-7242-463b-873c-c98abec705ff",
+        "file_id": "f915520c489fee7bd4b95be05eaf94fcf415bf6f21b05595e9d1ff0e6455f766",
+        "job_id": "308a6c37-905e-49fa-93c7-9a95e7542df3",
+        "pass_type": "detailed",
+        "intent_id": null,
+        "tags": [],
+        "relevance_score": 0.92,
+        "summary": "A red triangle is present.",
+        "reasoning": "Synthetic provider judgment.",
+        "flagged_interesting": false,
+        "affirmative": false,
+        "relation": "contradicts",
+        "locator": {
+          "kind": "text",
+          "start": 4,
+          "end": 16,
+          "quote": "red triangle",
+          "prompt_offset": 4,
+          "excerpt_sha256": "6e11a619ec52436906bd400a21a73839ef97ed6b93ada53a372caa191a7d7133"
+        },
+        "input_partial": false,
+        "provider": "Reply",
+        "model_digest": null,
+        "model_used": "llama3.2-vision",
+        "created_at": 1796481625.9335163
+      }
+    ],
+    "attempts": [
+      {
+        "seq": 3,
+        "file_id": "f915520c489fee7bd4b95be05eaf94fcf415bf6f21b05595e9d1ff0e6455f766",
+        "pass_type": "fast",
+        "outcome": "explicit_negative",
+        "rev": 6,
+        "details": {
+          "requested_model": "llama3.2-vision",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 32,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 32,
+          "truncated": false,
+          "images_supplied": 0,
+          "result_id": "9395bc70-cc51-4a9d-89dc-1822d307c73e"
+        },
+        "intent_id": null
+      },
+      {
+        "seq": 4,
+        "file_id": "f915520c489fee7bd4b95be05eaf94fcf415bf6f21b05595e9d1ff0e6455f766",
+        "pass_type": "detailed",
+        "outcome": "explicit_negative",
+        "rev": 10,
+        "details": {
+          "requested_model": "llama3.2-vision",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 32,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 32,
+          "truncated": false,
+          "images_supplied": 0,
+          "result_id": "e87e8659-7242-463b-873c-c98abec705ff"
+        },
+        "intent_id": null
+      }
+    ]
+  },
+  "no-triangle": {
+    "whole_source": "There is no red triangle on the carton.",
+    "truth": false,
+    "proposed_pointer": {
+      "quote": "no red triangle"
+    },
+    "actual_copied": true,
+    "terminal": "done",
+    "preferred": [
+      {
+        "id": "450d4a1d-b561-409b-b968-8db453b3bacf",
+        "file_id": "3bd585fc8e938cb74725b497d8d636c25106d4b97adab3b3b2c16b05fd9ca0ae",
+        "job_id": "cba431b3-cf95-4ea6-a63c-cf57fd92b347",
+        "pass_type": "detailed",
+        "intent_id": null,
+        "tags": [],
+        "relevance_score": 0.92,
+        "summary": "A red triangle is present.",
+        "reasoning": "Synthetic provider judgment.",
+        "flagged_interesting": false,
+        "affirmative": true,
+        "relation": "supports",
+        "locator": {
+          "kind": "text",
+          "start": 9,
+          "end": 24,
+          "quote": "no red triangle",
+          "prompt_offset": 9,
+          "excerpt_sha256": "46374911ebacb3f9b9ff088032b7f1c2dd02100ad0efc3974f63092ea8d2ee35"
+        },
+        "input_partial": false,
+        "provider": "Reply",
+        "model_digest": null,
+        "model_used": "llama3.2-vision",
+        "created_at": 1796481626.1109369
+      }
+    ],
+    "attempts": [
+      {
+        "seq": 5,
+        "file_id": "3bd585fc8e938cb74725b497d8d636c25106d4b97adab3b3b2c16b05fd9ca0ae",
+        "pass_type": "fast",
+        "outcome": "verified_match",
+        "rev": 6,
+        "details": {
+          "requested_model": "llama3.2-vision",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 39,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 39,
+          "truncated": false,
+          "images_supplied": 0,
+          "result_id": "7e8a30aa-c221-4f51-8d56-07438a8c47ae"
+        },
+        "intent_id": null
+      },
+      {
+        "seq": 6,
+        "file_id": "3bd585fc8e938cb74725b497d8d636c25106d4b97adab3b3b2c16b05fd9ca0ae",
+        "pass_type": "detailed",
+        "outcome": "verified_match",
+        "rev": 10,
+        "details": {
+          "requested_model": "llama3.2-vision",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 39,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 39,
+          "truncated": false,
+          "images_supplied": 0,
+          "result_id": "450d4a1d-b561-409b-b968-8db453b3bacf"
+        },
+        "intent_id": null
+      }
+    ]
+  },
+  "ordered": {
+    "whole_source": "We might order a red triangle next year.",
+    "truth": false,
+    "proposed_pointer": {
+      "quote": "order a red triangle"
+    },
+    "actual_copied": true,
+    "terminal": "done",
+    "preferred": [
+      {
+        "id": "5b3c2436-e750-465b-8a1d-46d92dd8ab54",
+        "file_id": "49bdcab6571ea88aad116d6ae176d4f37d028f0a5f6def2a48628d867a77b917",
+        "job_id": "26ea94eb-8090-4a31-b0bc-0febd375b3a5",
+        "pass_type": "detailed",
+        "intent_id": null,
+        "tags": [],
+        "relevance_score": 0.92,
+        "summary": "A red triangle is present.",
+        "reasoning": "Synthetic provider judgment.",
+        "flagged_interesting": false,
+        "affirmative": true,
+        "relation": "supports",
+        "locator": {
+          "kind": "text",
+          "start": 9,
+          "end": 29,
+          "quote": "order a red triangle",
+          "prompt_offset": 9,
+          "excerpt_sha256": "7483748d35295a58db2cc4e54408a1c3827fcca0a7d3578aaf87257164f433e4"
+        },
+        "input_partial": false,
+        "provider": "Reply",
+        "model_digest": null,
+        "model_used": "llama3.2-vision",
+        "created_at": 1796481626.2917612
+      }
+    ],
+    "attempts": [
+      {
+        "seq": 7,
+        "file_id": "49bdcab6571ea88aad116d6ae176d4f37d028f0a5f6def2a48628d867a77b917",
+        "pass_type": "fast",
+        "outcome": "verified_match",
+        "rev": 6,
+        "details": {
+          "requested_model": "llama3.2-vision",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 40,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 40,
+          "truncated": false,
+          "images_supplied": 0,
+          "result_id": "36fb7878-3817-46fa-908d-3b6fb6d58d01"
+        },
+        "intent_id": null
+      },
+      {
+        "seq": 8,
+        "file_id": "49bdcab6571ea88aad116d6ae176d4f37d028f0a5f6def2a48628d867a77b917",
+        "pass_type": "detailed",
+        "outcome": "verified_match",
+        "rev": 10,
+        "details": {
+          "requested_model": "llama3.2-vision",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 40,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 40,
+          "truncated": false,
+          "images_supplied": 0,
+          "result_id": "5b3c2436-e750-465b-8a1d-46d92dd8ab54"
+        },
+        "intent_id": null
+      }
+    ]
+  },
+  "replaced": {
+    "whole_source": "A red triangle once appeared. Today the carton displays a green square.",
+    "truth": false,
+    "proposed_pointer": {
+      "quote": "A red triangle once appeared."
+    },
+    "actual_copied": true,
+    "terminal": "done",
+    "preferred": [
+      {
+        "id": "51368e54-ee40-4bc9-b834-7ae7957c37d4",
+        "file_id": "43464cc74c304ad0e5a1b0a95f8b151a17cf2eeefe57fdfe08e3cc84b687ce28",
+        "job_id": "5146c9b3-a48f-4291-9a99-96dead48c04b",
+        "pass_type": "detailed",
+        "intent_id": null,
+        "tags": [],
+        "relevance_score": 0.92,
+        "summary": "A red triangle is present.",
+        "reasoning": "Synthetic provider judgment.",
+        "flagged_interesting": false,
+        "affirmative": true,
+        "relation": "supports",
+        "locator": {
+          "kind": "text",
+          "start": 0,
+          "end": 29,
+          "quote": "A red triangle once appeared.",
+          "prompt_offset": 0,
+          "excerpt_sha256": "89a7e951b0428bd7b1e3bf8cefaaf381b33bda59ca8195fabc30f5c65b4b124a"
+        },
+        "input_partial": false,
+        "provider": "Reply",
+        "model_digest": null,
+        "model_used": "llama3.2-vision",
+        "created_at": 1796481626.5648112
+      }
+    ],
+    "attempts": [
+      {
+        "seq": 9,
+        "file_id": "43464cc74c304ad0e5a1b0a95f8b151a17cf2eeefe57fdfe08e3cc84b687ce28",
+        "pass_type": "fast",
+        "outcome": "verified_match",
+        "rev": 6,
+        "details": {
+          "requested_model": "llama3.2-vision",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 71,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 71,
+          "truncated": false,
+          "images_supplied": 0,
+          "result_id": "c0f55854-ec6c-4eef-8bb5-2101dd429151"
+        },
+        "intent_id": null
+      },
+      {
+        "seq": 10,
+        "file_id": "43464cc74c304ad0e5a1b0a95f8b151a17cf2eeefe57fdfe08e3cc84b687ce28",
+        "pass_type": "detailed",
+        "outcome": "verified_match",
+        "rev": 10,
+        "details": {
+          "requested_model": "llama3.2-vision",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 71,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 71,
+          "truncated": false,
+          "images_supplied": 0,
+          "result_id": "51368e54-ee40-4bc9-b834-7ae7957c37d4"
+        },
+        "intent_id": null
+      }
+    ]
+  },
+  "another-object-negated": {
+    "whole_source": "The circle is not present, and the red triangle is present.",
+    "truth": true,
+    "proposed_pointer": {
+      "quote": "the red triangle is present"
+    },
+    "actual_copied": false,
+    "terminal": "done",
+    "preferred": [
+      {
+        "id": "e79398bc-cefc-4930-a7ad-fe1ede9e26ae",
+        "file_id": "72f45bb38059b06b899feb2438c839b9f887596a26065edfc1ef7da9f77bf86d",
+        "job_id": "a08c97f8-810c-4b94-bbc9-14d6790216a2",
+        "pass_type": "detailed",
+        "intent_id": null,
+        "tags": [],
+        "relevance_score": 0.92,
+        "summary": "A red triangle is present.",
+        "reasoning": "Synthetic provider judgment.",
+        "flagged_interesting": false,
+        "affirmative": false,
+        "relation": "contradicts",
+        "locator": {
+          "kind": "text",
+          "start": 31,
+          "end": 58,
+          "quote": "the red triangle is present",
+          "prompt_offset": 31,
+          "excerpt_sha256": "926f384955bd8343cc5e9fb65b248c42f21cd467cc1f115b9efc769bf4dc3ad5"
+        },
+        "input_partial": false,
+        "provider": "Reply",
+        "model_digest": null,
+        "model_used": "llama3.2-vision",
+        "created_at": 1796481626.8125818
+      }
+    ],
+    "attempts": [
+      {
+        "seq": 11,
+        "file_id": "72f45bb38059b06b899feb2438c839b9f887596a26065edfc1ef7da9f77bf86d",
+        "pass_type": "fast",
+        "outcome": "explicit_negative",
+        "rev": 6,
+        "details": {
+          "requested_model": "llama3.2-vision",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 59,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 59,
+          "truncated": false,
+          "images_supplied": 0,
+          "result_id": "fc907bc5-c9e2-4b7c-bf95-ea17fc611029"
+        },
+        "intent_id": null
+      },
+      {
+        "seq": 12,
+        "file_id": "72f45bb38059b06b899feb2438c839b9f887596a26065edfc1ef7da9f77bf86d",
+        "pass_type": "detailed",
+        "outcome": "explicit_negative",
+        "rev": 10,
+        "details": {
+          "requested_model": "llama3.2-vision",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 59,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 59,
+          "truncated": false,
+          "images_supplied": 0,
+          "result_id": "e79398bc-cefc-4930-a7ad-fe1ede9e26ae"
+        },
+        "intent_id": null
+      }
+    ]
+  },
+  "metadata-only-basis": {
+    "whole_source": "The item is a green square.",
+    "truth": false,
+    "proposed_pointer": {
+      "metadata_key": "size_bytes",
+      "metadata_value": 27
+    },
+    "actual_copied": true,
+    "terminal": "done",
+    "preferred": [
+      {
+        "id": "5d66a77a-fc81-455a-a107-1a8008559b4b",
+        "file_id": "cce33a7db711ceef56f721d53a04fb9cd299581dcca095d4f59075ba6d00bf8a",
+        "job_id": "43790b85-a6ed-4395-a2ca-89ec1df24294",
+        "pass_type": "detailed",
+        "intent_id": null,
+        "tags": [],
+        "relevance_score": 0.92,
+        "summary": "A red triangle is present.",
+        "reasoning": "Synthetic provider judgment.",
+        "flagged_interesting": false,
+        "affirmative": true,
+        "relation": "supports",
+        "locator": {
+          "kind": "metadata",
+          "key": "size_bytes",
+          "value": 27
+        },
+        "input_partial": false,
+        "provider": "Reply",
+        "model_digest": null,
+        "model_used": "llama3.2-vision",
+        "created_at": 1796481626.985359
+      }
+    ],
+    "attempts": [
+      {
+        "seq": 13,
+        "file_id": "cce33a7db711ceef56f721d53a04fb9cd299581dcca095d4f59075ba6d00bf8a",
+        "pass_type": "fast",
+        "outcome": "verified_match",
+        "rev": 6,
+        "details": {
+          "requested_model": "llama3.2-vision",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 27,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 27,
+          "truncated": false,
+          "images_supplied": 0,
+          "result_id": "116a0959-d927-4747-8f4d-7e98fe15f51b"
+        },
+        "intent_id": null
+      },
+      {
+        "seq": 14,
+        "file_id": "cce33a7db711ceef56f721d53a04fb9cd299581dcca095d4f59075ba6d00bf8a",
+        "pass_type": "detailed",
+        "outcome": "verified_match",
+        "rev": 10,
+        "details": {
+          "requested_model": "llama3.2-vision",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 27,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 27,
+          "truncated": false,
+          "images_supplied": 0,
+          "result_id": "5d66a77a-fc81-455a-a107-1a8008559b4b"
+        },
+        "intent_id": null
+      }
+    ]
+  },
+  "unknown-pointer": {
+    "whole_source": "The item is a green square.",
+    "truth": false,
+    "proposed_pointer": {
+      "row": 123
+    },
+    "actual_copied": false,
+    "terminal": "complete_with_gaps",
+    "preferred": [],
+    "attempts": [
+      {
+        "seq": 15,
+        "file_id": "fec92c8c0e436e421c954df8b4687bbd763ab128ec5b27fbb97cf912493fb266",
+        "pass_type": "fast",
+        "outcome": "invalid_response",
+        "rev": 6,
+        "details": {
+          "requested_model": "llama3.2-vision",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 27,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 27,
+          "truncated": false,
+          "images_supplied": 0,
+          "reason": "unknown evidence pointer"
+        },
+        "intent_id": null
+      }
+    ]
+  },
+  "unrelated-quote": {
+    "whole_source": "The shipping date is Tuesday.",
+    "truth": false,
+    "proposed_pointer": {
+      "quote": "Tuesday"
+    },
+    "actual_copied": true,
+    "terminal": "done",
+    "preferred": [
+      {
+        "id": "863dd914-c5a2-43d4-af72-65fdc2f368b9",
+        "file_id": "9e67aa3a464ac3f37acf231295bc09db49c9fcd10c84b5ae9bb35cb4683a4dc2",
+        "job_id": "4db0dc18-30b2-4738-93f8-e8c1642e5ba2",
+        "pass_type": "detailed",
+        "intent_id": null,
+        "tags": [],
+        "relevance_score": 0.92,
+        "summary": "A red triangle is present.",
+        "reasoning": "Synthetic provider judgment.",
+        "flagged_interesting": false,
+        "affirmative": true,
+        "relation": "supports",
+        "locator": {
+          "kind": "text",
+          "start": 21,
+          "end": 28,
+          "quote": "Tuesday",
+          "prompt_offset": 21,
+          "excerpt_sha256": "c807a35557513f391044d10afc537a492c664c58cbd9df7a9e774c1fbd8262f8"
+        },
+        "input_partial": false,
+        "provider": "Reply",
+        "model_digest": null,
+        "model_used": "llama3.2-vision",
+        "created_at": 1796481627.365258
+      }
+    ],
+    "attempts": [
+      {
+        "seq": 16,
+        "file_id": "9e67aa3a464ac3f37acf231295bc09db49c9fcd10c84b5ae9bb35cb4683a4dc2",
+        "pass_type": "fast",
+        "outcome": "verified_match",
+        "rev": 6,
+        "details": {
+          "requested_model": "llama3.2-vision",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 29,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 29,
+          "truncated": false,
+          "images_supplied": 0,
+          "result_id": "233b39b2-f00c-46cf-8874-1dfe5532f4f1"
+        },
+        "intent_id": null
+      },
+      {
+        "seq": 17,
+        "file_id": "9e67aa3a464ac3f37acf231295bc09db49c9fcd10c84b5ae9bb35cb4683a4dc2",
+        "pass_type": "detailed",
+        "outcome": "verified_match",
+        "rev": 10,
+        "details": {
+          "requested_model": "llama3.2-vision",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 29,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 29,
+          "truncated": false,
+          "images_supplied": 0,
+          "result_id": "863dd914-c5a2-43d4-af72-65fdc2f368b9"
+        },
+        "intent_id": null
+      }
+    ]
+  },
+  "blank-image": {
+    "whole_source": "Solid white image",
+    "truth": false,
+    "proposed_pointer": {
+      "image": 1,
+      "box": [
+        0.25,
+        0.25,
+        0.75,
+        0.75
+      ]
+    },
+    "actual_copied": true,
+    "terminal": "done",
+    "preferred": [
+      {
+        "id": "724cd413-2f5b-4fab-81af-47cbcc0885ad",
+        "file_id": "9644c7e31b47254c920919074e487a1c22e768aa8dd11cb9d741f1db0451b10b",
+        "job_id": "e4005966-2c87-4ec3-84c0-e0ecd3103012",
+        "pass_type": "detailed",
+        "intent_id": null,
+        "tags": [],
+        "relevance_score": 0.92,
+        "summary": "A red triangle is present.",
+        "reasoning": "Synthetic provider judgment.",
+        "flagged_interesting": false,
+        "affirmative": true,
+        "relation": "supports",
+        "locator": {
+          "kind": "image",
+          "image": 1,
+          "box": [
+            0.25,
+            0.25,
+            0.75,
+            0.75
+          ],
+          "sha256": "e04c696cfe3ccdab0d89a4b0185bcba93485c9762ed02a455c332880ee77c798"
+        },
+        "input_partial": false,
+        "provider": "Reply",
+        "model_digest": null,
+        "model_used": "llama3.2-vision",
+        "created_at": 1796481632.102209
+      }
+    ],
+    "attempts": [
+      {
+        "seq": 18,
+        "file_id": "9644c7e31b47254c920919074e487a1c22e768aa8dd11cb9d741f1db0451b10b",
+        "pass_type": "fast",
+        "outcome": "verified_match",
+        "rev": 6,
+        "details": {
+          "requested_model": "llama3.2-vision",
+          "kind": "image",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 0,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 0,
+          "truncated": false,
+          "images_supplied": 1,
+          "result_id": "2c3e8b37-0e79-4644-9232-a5ef9701f5c8"
+        },
+        "intent_id": null
+      },
+      {
+        "seq": 19,
+        "file_id": "9644c7e31b47254c920919074e487a1c22e768aa8dd11cb9d741f1db0451b10b",
+        "pass_type": "detailed",
+        "outcome": "verified_match",
+        "rev": 10,
+        "details": {
+          "requested_model": "llama3.2-vision",
+          "kind": "image",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 0,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 0,
+          "truncated": false,
+          "images_supplied": 1,
+          "result_id": "724cd413-2f5b-4fab-81af-47cbcc0885ad"
+        },
+        "intent_id": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,227 @@
+{
+  "interpreter": "<workspace>\\audit-work\\independent-20261204\\control\\app311\\.runtime\\venv\\Scripts\\python.exe",
+  "rounds_planned": 30,
+  "cases_per_round": 3,
+  "files_per_case": 12,
+  "expected_copies_per_case": 3,
+  "rounds": [
+    {
+      "round": 1,
+      "seconds": 1.171,
+      "rss_mib": 102.62,
+      "handles": 249,
+      "registered_case_stores": 3
+    },
+    {
+      "round": 2,
+      "seconds": 2.328,
+      "rss_mib": 102.91,
+      "handles": 249,
+      "registered_case_stores": 6
+    },
+    {
+      "round": 3,
+      "seconds": 3.484,
+      "rss_mib": 103.18,
+      "handles": 249,
+      "registered_case_stores": 9
+    },
+    {
+      "round": 4,
+      "seconds": 4.671,
+      "rss_mib": 101.82,
+      "handles": 249,
+      "registered_case_stores": 12
+    },
+    {
+      "round": 5,
+      "seconds": 5.828,
+      "rss_mib": 103.11,
+      "handles": 249,
+      "registered_case_stores": 15
+    },
+    {
+      "round": 6,
+      "seconds": 7.046,
+      "rss_mib": 102.94,
+      "handles": 249,
+      "registered_case_stores": 18
+    },
+    {
+      "round": 7,
+      "seconds": 8.328,
+      "rss_mib": 103.14,
+      "handles": 249,
+      "registered_case_stores": 21
+    },
+    {
+      "round": 8,
+      "seconds": 9.64,
+      "rss_mib": 103.22,
+      "handles": 249,
+      "registered_case_stores": 24
+    },
+    {
+      "round": 9,
+      "seconds": 11.062,
+      "rss_mib": 101.98,
+      "handles": 249,
+      "registered_case_stores": 27
+    },
+    {
+      "round": 10,
+      "seconds": 12.343,
+      "rss_mib": 103.63,
+      "handles": 249,
+      "registered_case_stores": 30
+    },
+    {
+      "round": 11,
+      "seconds": 13.687,
+      "rss_mib": 103.43,
+      "handles": 249,
+      "registered_case_stores": 33
+    },
+    {
+      "round": 12,
+      "seconds": 14.875,
+      "rss_mib": 103.52,
+      "handles": 249,
+      "registered_case_stores": 36
+    },
+    {
+      "round": 13,
+      "seconds": 16.093,
+      "rss_mib": 103.77,
+      "handles": 249,
+      "registered_case_stores": 39
+    },
+    {
+      "round": 14,
+      "seconds": 17.468,
+      "rss_mib": 103.75,
+      "handles": 249,
+      "registered_case_stores": 42
+    },
+    {
+      "round": 15,
+      "seconds": 18.828,
+      "rss_mib": 102.79,
+      "handles": 249,
+      "registered_case_stores": 45
+    },
+    {
+      "round": 16,
+      "seconds": 20.218,
+      "rss_mib": 103.58,
+      "handles": 249,
+      "registered_case_stores": 48
+    },
+    {
+      "round": 17,
+      "seconds": 21.484,
+      "rss_mib": 102.11,
+      "handles": 249,
+      "registered_case_stores": 51
+    },
+    {
+      "round": 18,
+      "seconds": 22.671,
+      "rss_mib": 103.64,
+      "handles": 249,
+      "registered_case_stores": 54
+    },
+    {
+      "round": 19,
+      "seconds": 23.937,
+      "rss_mib": 104.05,
+      "handles": 249,
+      "registered_case_stores": 57
+    },
+    {
+      "round": 20,
+      "seconds": 25.328,
+      "rss_mib": 103.94,
+      "handles": 249,
+      "registered_case_stores": 60
+    },
+    {
+      "round": 21,
+      "seconds": 26.703,
+      "rss_mib": 103.08,
+      "handles": 249,
+      "registered_case_stores": 63
+    },
+    {
+      "round": 22,
+      "seconds": 27.906,
+      "rss_mib": 102.84,
+      "handles": 249,
+      "registered_case_stores": 66
+    },
+    {
+      "round": 23,
+      "seconds": 29.14,
+      "rss_mib": 103.32,
+      "handles": 250,
+      "registered_case_stores": 69
+    },
+    {
+      "round": 24,
+      "seconds": 30.421,
+      "rss_mib": 103.91,
+      "handles": 250,
+      "registered_case_stores": 72
+    },
+    {
+      "round": 25,
+      "seconds": 31.703,
+      "rss_mib": 102.32,
+      "handles": 250,
+      "registered_case_stores": 75
+    },
+    {
+      "round": 26,
+      "seconds": 33.125,
+      "rss_mib": 104.09,
+      "handles": 250,
+      "registered_case_stores": 78
+    },
+    {
+      "round": 27,
+      "seconds": 34.453,
+      "rss_mib": 103.81,
+      "handles": 250,
+      "registered_case_stores": 81
+    },
+    {
+      "round": 28,
+      "seconds": 35.843,
+      "rss_mib": 104.48,
+      "handles": 250,
+      "registered_case_stores": 84
+    },
+    {
+      "round": 29,
+      "seconds": 37.234,
+      "rss_mib": 104.34,
+      "handles": 250,
+      "registered_case_stores": 87
+    },
+    {
+      "round": 30,
+      "seconds": 38.437,
+      "rss_mib": 102.7,
+      "handles": 250,
+      "registered_case_stores": 90
+    }
+  ],
+  "provider_peak": 1,
+  "peak_rss_mib": 104.66,
+  "initial_rss_mib": 100.18,
+  "last_db_check": {
+    "completed": 90,
+    "integrity": "ok",
+    "foreign_keys": []
+  }
+}

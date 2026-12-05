@@ -2,6 +2,8 @@
 
 A local file-investigation workspace: scan folders you choose, extract file content, ask a vision/language model about investigation leads, and collect matching evidence.
 
+**Remediation branch release status, December 5, 2026.** The independent audit withheld controlled Windows release approval. Both qualified Python profiles passed their test suites. Coverage, interrupted publication, outage handling and model attribution remain open. [Read the audit](docs/audits/2026-12-05/AUDIT.md).
+
 **Status:** Working application with further improvements planned. The original author confirms that local investigation works well, but local LLM inference can be slow on average hardware. Live scans and model calls were not repeated for the October 2026 publication checks.
 
 ## What is here

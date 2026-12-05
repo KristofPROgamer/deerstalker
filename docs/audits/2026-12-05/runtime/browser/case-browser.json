@@ -1,0 +1,415 @@
+{
+  "browser": "158.0.4370.45",
+  "setup": {
+    "selected_roots": [
+      [
+        "new"
+      ],
+      [
+        "new",
+        "home"
+      ]
+    ],
+    "independent_leads": 2,
+    "resource_retries": [
+      "health",
+      "roots",
+      "intents",
+      "portable-stage-settings",
+      "destinations"
+    ],
+    "submitted_destinations": [
+      "local",
+      "local"
+    ],
+    "cancelled_case": "c4fc9d59-93e9-4811-a833-8e0a847e6232"
+  },
+  "accessibility": {
+    "text_contrast": {
+      "#form-alert": 11.05,
+      ".case-rail .eyebrow": 10.87,
+      ".root-label": 14.22,
+      ".intent-description": 7.32,
+      "#review-destination": 11.78,
+      "#phase": 14.54
+    },
+    "setup_reflow": {
+      "320": {
+        "width": 320,
+        "scroll": 320,
+        "summary_follows_fields": true,
+        "small": []
+      },
+      "390": {
+        "width": 390,
+        "scroll": 390,
+        "summary_follows_fields": true,
+        "small": []
+      },
+      "900": {
+        "width": 900,
+        "scroll": 900,
+        "summary_follows_fields": false,
+        "small": []
+      },
+      "1280": {
+        "width": 1280,
+        "scroll": 1280,
+        "summary_follows_fields": false,
+        "small": []
+      }
+    },
+    "keyboard_focus_visible": true,
+    "status_live_region": "polite",
+    "setup_validation_role": "alert"
+  },
+  "mixed": {
+    "case": "interrupted-mixed",
+    "status": "interrupted",
+    "rows": 12,
+    "matched_sources": 1,
+    "matching_leads": 2,
+    "visible_attempt_error": "fixture offline",
+    "report": "missing",
+    "source_reopened": true
+  },
+  "poll_recovery": {
+    "recovered_after_one_503": true,
+    "retained_examined": 4,
+    "recovered_examined": 12,
+    "distinct_404": true
+  },
+  "review": [
+    {
+      "size": 25,
+      "initial_rows": 25,
+      "ids_reconciled": 25,
+      "query_id": "doc-00024",
+      "filter_task_ms": 0.29999999701976776,
+      "result_visible_ms": 38.69999999925494
+    },
+    {
+      "size": 250,
+      "initial_rows": 100,
+      "ids_reconciled": 250,
+      "query_id": "doc-00249",
+      "filter_task_ms": 0.19999999925494194,
+      "result_visible_ms": 34.19999999925494
+    },
+    {
+      "size": 2500,
+      "initial_rows": 100,
+      "ids_reconciled": 2500,
+      "query_id": "doc-02499",
+      "filter_task_ms": 0.30000000074505806,
+      "result_visible_ms": 35.19999999925494
+    }
+  ],
+  "viewports": [
+    {
+      "width": 320,
+      "scroll": 320,
+      "targets": [
+        [
+          "A",
+          150.578125,
+          37.1875
+        ],
+        [
+          "A",
+          62.375,
+          38.375
+        ],
+        [
+          "A",
+          149,
+          38.375
+        ],
+        [
+          "A",
+          74.09375,
+          38.375
+        ],
+        [
+          "A",
+          88.6875,
+          41.375
+        ],
+        [
+          "A",
+          89.1875,
+          38.375
+        ],
+        [
+          "A",
+          69.609375,
+          38.375
+        ],
+        [
+          "INPUT",
+          288,
+          40.796875
+        ],
+        [
+          "SELECT",
+          288,
+          40.796875
+        ],
+        [
+          "SELECT",
+          288,
+          40.796875
+        ],
+        [
+          "SELECT",
+          288,
+          40.796875
+        ],
+        [
+          "SELECT",
+          288,
+          40.796875
+        ],
+        [
+          "SUMMARY",
+          265.625,
+          43.1875
+        ],
+        [
+          "BUTTON",
+          143.515625,
+          40.796875
+        ]
+      ]
+    },
+    {
+      "width": 390,
+      "scroll": 390,
+      "targets": [
+        [
+          "A",
+          150.578125,
+          37.1875
+        ],
+        [
+          "A",
+          62.375,
+          38.375
+        ],
+        [
+          "A",
+          149,
+          38.375
+        ],
+        [
+          "A",
+          74.09375,
+          38.375
+        ],
+        [
+          "A",
+          88.6875,
+          41.375
+        ],
+        [
+          "A",
+          89.1875,
+          38.375
+        ],
+        [
+          "A",
+          69.609375,
+          38.375
+        ],
+        [
+          "INPUT",
+          358,
+          40.796875
+        ],
+        [
+          "SELECT",
+          358,
+          40.796875
+        ],
+        [
+          "SELECT",
+          358,
+          40.796875
+        ],
+        [
+          "SELECT",
+          358,
+          40.796875
+        ],
+        [
+          "SELECT",
+          358,
+          40.796875
+        ],
+        [
+          "SUMMARY",
+          335.625,
+          43.1875
+        ],
+        [
+          "BUTTON",
+          143.515625,
+          40.796875
+        ]
+      ]
+    },
+    {
+      "width": 900,
+      "scroll": 900,
+      "targets": [
+        [
+          "A",
+          150.578125,
+          37.1875
+        ],
+        [
+          "A",
+          62.375,
+          38.375
+        ],
+        [
+          "A",
+          149,
+          38.375
+        ],
+        [
+          "A",
+          74.09375,
+          38.375
+        ],
+        [
+          "A",
+          88.6875,
+          41.375
+        ],
+        [
+          "A",
+          89.1875,
+          38.375
+        ],
+        [
+          "A",
+          69.609375,
+          38.375
+        ],
+        [
+          "INPUT",
+          202.1875,
+          40.796875
+        ],
+        [
+          "SELECT",
+          166.1875,
+          40.796875
+        ],
+        [
+          "SELECT",
+          101.1875,
+          40.796875
+        ],
+        [
+          "SELECT",
+          125.1875,
+          40.796875
+        ],
+        [
+          "SELECT",
+          184.1875,
+          40.796875
+        ],
+        [
+          "SUMMARY",
+          805.625,
+          43.1875
+        ],
+        [
+          "BUTTON",
+          143.515625,
+          40.796875
+        ]
+      ]
+    },
+    {
+      "width": 1280,
+      "scroll": 1280,
+      "targets": [
+        [
+          "A",
+          150.578125,
+          37.1875
+        ],
+        [
+          "A",
+          62.375,
+          38.375
+        ],
+        [
+          "A",
+          149,
+          38.375
+        ],
+        [
+          "A",
+          74.09375,
+          38.375
+        ],
+        [
+          "A",
+          88.6875,
+          41.375
+        ],
+        [
+          "A",
+          89.1875,
+          38.375
+        ],
+        [
+          "A",
+          69.609375,
+          38.375
+        ],
+        [
+          "INPUT",
+          202.1875,
+          40.796875
+        ],
+        [
+          "SELECT",
+          166.1875,
+          40.796875
+        ],
+        [
+          "SELECT",
+          101.1875,
+          40.796875
+        ],
+        [
+          "SELECT",
+          125.1875,
+          40.796875
+        ],
+        [
+          "SELECT",
+          184.1875,
+          40.796875
+        ],
+        [
+          "SUMMARY",
+          1139.25,
+          43.1875
+        ],
+        [
+          "BUTTON",
+          143.515625,
+          40.796875
+        ]
+      ]
+    }
+  ],
+  "reopened_case": "sized-25"
+}

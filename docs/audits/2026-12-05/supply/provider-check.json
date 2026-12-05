@@ -1,0 +1,623 @@
+{
+  "retry": {
+    "status": "done",
+    "counts": {
+      "total": 1,
+      "scanned": 1,
+      "matched": 1,
+      "errored": 0,
+      "discovery_complete": 1,
+      "source_errors": 0,
+      "observed_sources": 1,
+      "copy_errors": 0,
+      "copied": 1,
+      "attempt_gaps": 0,
+      "assessed_targets": 2
+    },
+    "elapsed": 1.14,
+    "calls": [
+      {
+        "path": "/api/tags",
+        "http": 200,
+        "sent_model": null,
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/show",
+        "http": 200,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/generate",
+        "http": 503,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": true,
+        "credential_present": false
+      },
+      {
+        "path": "/api/tags",
+        "http": 200,
+        "sent_model": null,
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/show",
+        "http": 200,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/generate",
+        "http": 200,
+        "sent_model": "pick-fast",
+        "reported_model": "pick-fast:latest",
+        "has_evidence": true,
+        "credential_present": false
+      },
+      {
+        "path": "/api/tags",
+        "http": 200,
+        "sent_model": null,
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/show",
+        "http": 200,
+        "sent_model": "pick-detail",
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/generate",
+        "http": 200,
+        "sent_model": "pick-detail",
+        "reported_model": "pick-detail:latest",
+        "has_evidence": true,
+        "credential_present": false
+      }
+    ],
+    "generation_requests": 3,
+    "attempts": [
+      {
+        "outcome": "verified_match",
+        "details": {
+          "requested_model": "pick-fast",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 14,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 14,
+          "truncated": false,
+          "images_supplied": 0,
+          "result_id": "bc2dd400-5581-4253-86b4-b8377dffc6a6"
+        }
+      },
+      {
+        "outcome": "verified_match",
+        "details": {
+          "requested_model": "pick-detail",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 14,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 14,
+          "truncated": false,
+          "images_supplied": 0,
+          "result_id": "18771533-0cc6-4e12-8035-9fa3993e1482"
+        }
+      }
+    ],
+    "results": [
+      {
+        "pass": "fast",
+        "provider": "http://127.0.0.1:50168",
+        "model": "pick-fast",
+        "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      {
+        "pass": "detailed",
+        "provider": "http://127.0.0.1:50168",
+        "model": "pick-detail",
+        "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      }
+    ]
+  },
+  "unavailable": {
+    "status": "failed",
+    "counts": {
+      "total": 5,
+      "scanned": 5,
+      "matched": 0,
+      "errored": 5,
+      "discovery_complete": 1,
+      "source_errors": 5,
+      "observed_sources": 5,
+      "copy_errors": 0,
+      "copied": 0,
+      "attempt_gaps": 5,
+      "assessed_targets": 0
+    },
+    "elapsed": 15.328,
+    "calls": [
+      {
+        "path": "/api/tags",
+        "http": 200,
+        "sent_model": null,
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/show",
+        "http": 200,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/generate",
+        "http": 503,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": true,
+        "credential_present": false
+      },
+      {
+        "path": "/api/tags",
+        "http": 200,
+        "sent_model": null,
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/show",
+        "http": 200,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/generate",
+        "http": 503,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": true,
+        "credential_present": false
+      },
+      {
+        "path": "/api/tags",
+        "http": 200,
+        "sent_model": null,
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/show",
+        "http": 200,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/generate",
+        "http": 503,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": true,
+        "credential_present": false
+      },
+      {
+        "path": "/api/tags",
+        "http": 200,
+        "sent_model": null,
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/show",
+        "http": 200,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/generate",
+        "http": 503,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": true,
+        "credential_present": false
+      },
+      {
+        "path": "/api/tags",
+        "http": 200,
+        "sent_model": null,
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/show",
+        "http": 200,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/generate",
+        "http": 503,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": true,
+        "credential_present": false
+      },
+      {
+        "path": "/api/tags",
+        "http": 200,
+        "sent_model": null,
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/show",
+        "http": 200,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/generate",
+        "http": 503,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": true,
+        "credential_present": false
+      },
+      {
+        "path": "/api/tags",
+        "http": 200,
+        "sent_model": null,
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/show",
+        "http": 200,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/generate",
+        "http": 503,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": true,
+        "credential_present": false
+      },
+      {
+        "path": "/api/tags",
+        "http": 200,
+        "sent_model": null,
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/show",
+        "http": 200,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/generate",
+        "http": 503,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": true,
+        "credential_present": false
+      },
+      {
+        "path": "/api/tags",
+        "http": 200,
+        "sent_model": null,
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/show",
+        "http": 200,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/generate",
+        "http": 503,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": true,
+        "credential_present": false
+      },
+      {
+        "path": "/api/tags",
+        "http": 200,
+        "sent_model": null,
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/show",
+        "http": 200,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/generate",
+        "http": 503,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": true,
+        "credential_present": false
+      },
+      {
+        "path": "/api/tags",
+        "http": 200,
+        "sent_model": null,
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/show",
+        "http": 200,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/generate",
+        "http": 503,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": true,
+        "credential_present": false
+      },
+      {
+        "path": "/api/tags",
+        "http": 200,
+        "sent_model": null,
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/show",
+        "http": 200,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/generate",
+        "http": 503,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": true,
+        "credential_present": false
+      },
+      {
+        "path": "/api/tags",
+        "http": 200,
+        "sent_model": null,
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/show",
+        "http": 200,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/generate",
+        "http": 503,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": true,
+        "credential_present": false
+      },
+      {
+        "path": "/api/tags",
+        "http": 200,
+        "sent_model": null,
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/show",
+        "http": 200,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/generate",
+        "http": 503,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": true,
+        "credential_present": false
+      },
+      {
+        "path": "/api/tags",
+        "http": 200,
+        "sent_model": null,
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/show",
+        "http": 200,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": false,
+        "credential_present": false
+      },
+      {
+        "path": "/api/generate",
+        "http": 503,
+        "sent_model": "pick-fast",
+        "reported_model": null,
+        "has_evidence": true,
+        "credential_present": false
+      }
+    ],
+    "generation_requests": 15,
+    "attempts": [
+      {
+        "outcome": "provider_failure",
+        "details": {
+          "requested_model": "pick-fast",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 14,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 14,
+          "truncated": false,
+          "images_supplied": 0,
+          "reason": "ProviderUnavailableError"
+        }
+      },
+      {
+        "outcome": "provider_failure",
+        "details": {
+          "requested_model": "pick-fast",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 14,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 14,
+          "truncated": false,
+          "images_supplied": 0,
+          "reason": "ProviderUnavailableError"
+        }
+      },
+      {
+        "outcome": "provider_failure",
+        "details": {
+          "requested_model": "pick-fast",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 14,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 14,
+          "truncated": false,
+          "images_supplied": 0,
+          "reason": "ProviderUnavailableError"
+        }
+      },
+      {
+        "outcome": "provider_failure",
+        "details": {
+          "requested_model": "pick-fast",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 14,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 14,
+          "truncated": false,
+          "images_supplied": 0,
+          "reason": "ProviderUnavailableError"
+        }
+      },
+      {
+        "outcome": "provider_failure",
+        "details": {
+          "requested_model": "pick-fast",
+          "kind": "text",
+          "text_ranges": [
+            {
+              "start": 0,
+              "end": 14,
+              "prompt_start": 0
+            }
+          ],
+          "extracted_chars": 14,
+          "truncated": false,
+          "images_supplied": 0,
+          "reason": "ProviderUnavailableError"
+        }
+      }
+    ],
+    "results": []
+  },
+  "socket_destinations": [
+    "('127.0.0.1', 50168)"
+  ],
+  "credentials_in_log": false
+}

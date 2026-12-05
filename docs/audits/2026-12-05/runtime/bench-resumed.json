@@ -1,0 +1,1661 @@
+{
+  "python": "3.11.7 (tags/v3.11.7:fa7a6f2, Dec  4 2023, 19:24:49) [MSC v.1937 64 bit (AMD64)]",
+  "executable": "<workspace>\\audit-env311\\Scripts\\python.exe",
+  "sqlite": "3.43.1",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "runs": [
+    {
+      "target": "baseline",
+      "mode": "bench",
+      "files": 12,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 0.6532,
+      "rss_peak_mib": 257.78,
+      "first_commit_s": 0.1993,
+      "calls": {
+        "upsert_result": 15,
+        "get_results": 20,
+        "get_results_rows": 189
+      },
+      "model_calls": 15,
+      "peak_calls": 1,
+      "dataset_sha256": "9a8cf80cfd7deafa56dfedebd75ef4796e348e7362a3ed41646e0d905509e249",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 12,
+            "scanned": 12,
+            "matched": 3,
+            "errored": 0
+          },
+          "export_status": "detailed_pass",
+          "normalized_source_decision_copy_sha256": "6769d58c01dc94602ce5ee93427cc6adae0c275bcca5402a75541f4ce825cbbb",
+          "normalized_report_sha256": "a4385cea1256066f008bbcd05926815af39e54d72f62655e63f923f1bc1749cc",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 3,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 3,
+              "abstentions": 0,
+              "tn": 9
+            }
+          },
+          "attempts": {},
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "candidate",
+      "mode": "bench",
+      "files": 12,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 0.4739,
+      "rss_peak_mib": 104.97,
+      "first_commit_s": 0.1251,
+      "calls": {
+        "commit_attempt": 15,
+        "fast_results": 2,
+        "fast_results_rows": 15,
+        "get_results": 1,
+        "get_results_rows": 15
+      },
+      "model_calls": 15,
+      "peak_calls": 1,
+      "dataset_sha256": "9a8cf80cfd7deafa56dfedebd75ef4796e348e7362a3ed41646e0d905509e249",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 12,
+            "scanned": 12,
+            "matched": 3,
+            "errored": 0,
+            "discovery_complete": 1,
+            "source_errors": 0,
+            "observed_sources": 12,
+            "copy_errors": 0,
+            "copied": 3,
+            "attempt_gaps": 0,
+            "assessed_targets": 15
+          },
+          "export_status": "done",
+          "normalized_source_decision_copy_sha256": "6769d58c01dc94602ce5ee93427cc6adae0c275bcca5402a75541f4ce825cbbb",
+          "normalized_report_sha256": "685a8dfc224d87c24da9a76a37d14d248311fdb55fe3f984271aeaad5338ba6f",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 3,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 3,
+              "abstentions": 0,
+              "tn": 9
+            }
+          },
+          "attempts": {
+            "verified_match": 6,
+            "explicit_negative": 9
+          },
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "baseline",
+      "mode": "bench",
+      "files": 96,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 4.678,
+      "rss_peak_mib": 292.26,
+      "first_commit_s": 1.1918,
+      "calls": {
+        "upsert_result": 120,
+        "get_results": 135,
+        "get_results_rows": 8891
+      },
+      "model_calls": 120,
+      "peak_calls": 1,
+      "dataset_sha256": "e56312b5e0130fc51047d65118b166c8e7fcef4a828c7841ecb64510ff4d6e37",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 96,
+            "scanned": 96,
+            "matched": 24,
+            "errored": 0
+          },
+          "export_status": "detailed_pass",
+          "normalized_source_decision_copy_sha256": "3dd1c84bbe27b5c91118cd14be55607026f4ca46e2c2d2d7ecbd1561f8046a6b",
+          "normalized_report_sha256": "4bb3c238336642322075b9820ee55da0f4b73e6bc12811afbb270f279fbe1018",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 24,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 24,
+              "abstentions": 0,
+              "tn": 72
+            }
+          },
+          "attempts": {},
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "candidate",
+      "mode": "bench",
+      "files": 96,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 4.6605,
+      "rss_peak_mib": 106.63,
+      "first_commit_s": 0.7743,
+      "calls": {
+        "commit_attempt": 120,
+        "fast_results": 2,
+        "fast_results_rows": 120,
+        "get_results": 1,
+        "get_results_rows": 120
+      },
+      "model_calls": 120,
+      "peak_calls": 1,
+      "dataset_sha256": "e56312b5e0130fc51047d65118b166c8e7fcef4a828c7841ecb64510ff4d6e37",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 96,
+            "scanned": 96,
+            "matched": 24,
+            "errored": 0,
+            "discovery_complete": 1,
+            "source_errors": 0,
+            "observed_sources": 96,
+            "copy_errors": 0,
+            "copied": 24,
+            "attempt_gaps": 0,
+            "assessed_targets": 120
+          },
+          "export_status": "done",
+          "normalized_source_decision_copy_sha256": "3dd1c84bbe27b5c91118cd14be55607026f4ca46e2c2d2d7ecbd1561f8046a6b",
+          "normalized_report_sha256": "3cf1a4e3e8cf2abb4e3fa632b096e11889f04675c64068690a074d6e7f66c9b5",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 24,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 24,
+              "abstentions": 0,
+              "tn": 72
+            }
+          },
+          "attempts": {
+            "explicit_negative": 72,
+            "verified_match": 48
+          },
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "baseline",
+      "mode": "bench",
+      "files": 384,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 45.2608,
+      "rss_peak_mib": 307.3,
+      "first_commit_s": 6.1295,
+      "calls": {
+        "upsert_result": 480,
+        "get_results": 531,
+        "get_results_rows": 137517
+      },
+      "model_calls": 480,
+      "peak_calls": 1,
+      "dataset_sha256": "874093aeaffaebb534055e6ceb5b438a97691afacb99dd91baa965fc50a04fad",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 384,
+            "scanned": 384,
+            "matched": 96,
+            "errored": 0
+          },
+          "export_status": "detailed_pass",
+          "normalized_source_decision_copy_sha256": "35be9922813fbffb39d01e86924d4d71a09b1a07fd6a735fd27a6e55f8875aa4",
+          "normalized_report_sha256": "54b1f11e236467e34c7eb07026789074e74e0c2b6aebafe367ab3cd954bc0756",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 96,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 96,
+              "abstentions": 0,
+              "tn": 288
+            }
+          },
+          "attempts": {},
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "candidate",
+      "mode": "bench",
+      "files": 384,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 20.192,
+      "rss_peak_mib": 113.04,
+      "first_commit_s": 4.4337,
+      "calls": {
+        "commit_attempt": 480,
+        "fast_results": 2,
+        "fast_results_rows": 480,
+        "get_results": 1,
+        "get_results_rows": 480
+      },
+      "model_calls": 480,
+      "peak_calls": 1,
+      "dataset_sha256": "874093aeaffaebb534055e6ceb5b438a97691afacb99dd91baa965fc50a04fad",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 384,
+            "scanned": 384,
+            "matched": 96,
+            "errored": 0,
+            "discovery_complete": 1,
+            "source_errors": 0,
+            "observed_sources": 384,
+            "copy_errors": 0,
+            "copied": 96,
+            "attempt_gaps": 0,
+            "assessed_targets": 480
+          },
+          "export_status": "done",
+          "normalized_source_decision_copy_sha256": "35be9922813fbffb39d01e86924d4d71a09b1a07fd6a735fd27a6e55f8875aa4",
+          "normalized_report_sha256": "35a47c25c154dd3a1b1722aafd2ff593a6c86bb09b292df78e9bd95cc8cc5318",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 96,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 96,
+              "abstentions": 0,
+              "tn": 288
+            }
+          },
+          "attempts": {
+            "verified_match": 192,
+            "explicit_negative": 288
+          },
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "candidate",
+      "mode": "bench",
+      "files": 12,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 0.6315,
+      "rss_peak_mib": 104.6,
+      "first_commit_s": 0.1801,
+      "calls": {
+        "commit_attempt": 15,
+        "fast_results": 2,
+        "fast_results_rows": 15,
+        "get_results": 1,
+        "get_results_rows": 15
+      },
+      "model_calls": 15,
+      "peak_calls": 1,
+      "dataset_sha256": "9a8cf80cfd7deafa56dfedebd75ef4796e348e7362a3ed41646e0d905509e249",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 12,
+            "scanned": 12,
+            "matched": 3,
+            "errored": 0,
+            "discovery_complete": 1,
+            "source_errors": 0,
+            "observed_sources": 12,
+            "copy_errors": 0,
+            "copied": 3,
+            "attempt_gaps": 0,
+            "assessed_targets": 15
+          },
+          "export_status": "done",
+          "normalized_source_decision_copy_sha256": "6769d58c01dc94602ce5ee93427cc6adae0c275bcca5402a75541f4ce825cbbb",
+          "normalized_report_sha256": "685a8dfc224d87c24da9a76a37d14d248311fdb55fe3f984271aeaad5338ba6f",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 3,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 3,
+              "abstentions": 0,
+              "tn": 9
+            }
+          },
+          "attempts": {
+            "verified_match": 6,
+            "explicit_negative": 9
+          },
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "baseline",
+      "mode": "bench",
+      "files": 12,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 0.7431,
+      "rss_peak_mib": 243.82,
+      "first_commit_s": 0.2346,
+      "calls": {
+        "upsert_result": 15,
+        "get_results": 20,
+        "get_results_rows": 188
+      },
+      "model_calls": 15,
+      "peak_calls": 1,
+      "dataset_sha256": "9a8cf80cfd7deafa56dfedebd75ef4796e348e7362a3ed41646e0d905509e249",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 12,
+            "scanned": 12,
+            "matched": 3,
+            "errored": 0
+          },
+          "export_status": "detailed_pass",
+          "normalized_source_decision_copy_sha256": "6769d58c01dc94602ce5ee93427cc6adae0c275bcca5402a75541f4ce825cbbb",
+          "normalized_report_sha256": "a4385cea1256066f008bbcd05926815af39e54d72f62655e63f923f1bc1749cc",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 3,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 3,
+              "abstentions": 0,
+              "tn": 9
+            }
+          },
+          "attempts": {},
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "candidate",
+      "mode": "bench",
+      "files": 96,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 3.5075,
+      "rss_peak_mib": 106.95,
+      "first_commit_s": 0.721,
+      "calls": {
+        "commit_attempt": 120,
+        "fast_results": 2,
+        "fast_results_rows": 120,
+        "get_results": 1,
+        "get_results_rows": 120
+      },
+      "model_calls": 120,
+      "peak_calls": 1,
+      "dataset_sha256": "e56312b5e0130fc51047d65118b166c8e7fcef4a828c7841ecb64510ff4d6e37",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 96,
+            "scanned": 96,
+            "matched": 24,
+            "errored": 0,
+            "discovery_complete": 1,
+            "source_errors": 0,
+            "observed_sources": 96,
+            "copy_errors": 0,
+            "copied": 24,
+            "attempt_gaps": 0,
+            "assessed_targets": 120
+          },
+          "export_status": "done",
+          "normalized_source_decision_copy_sha256": "3dd1c84bbe27b5c91118cd14be55607026f4ca46e2c2d2d7ecbd1561f8046a6b",
+          "normalized_report_sha256": "3cf1a4e3e8cf2abb4e3fa632b096e11889f04675c64068690a074d6e7f66c9b5",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 24,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 24,
+              "abstentions": 0,
+              "tn": 72
+            }
+          },
+          "attempts": {
+            "explicit_negative": 72,
+            "verified_match": 48
+          },
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "baseline",
+      "mode": "bench",
+      "files": 96,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 4.5909,
+      "rss_peak_mib": 304.19,
+      "first_commit_s": 1.346,
+      "calls": {
+        "upsert_result": 120,
+        "get_results": 135,
+        "get_results_rows": 8896
+      },
+      "model_calls": 120,
+      "peak_calls": 1,
+      "dataset_sha256": "e56312b5e0130fc51047d65118b166c8e7fcef4a828c7841ecb64510ff4d6e37",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 96,
+            "scanned": 96,
+            "matched": 24,
+            "errored": 0
+          },
+          "export_status": "detailed_pass",
+          "normalized_source_decision_copy_sha256": "3dd1c84bbe27b5c91118cd14be55607026f4ca46e2c2d2d7ecbd1561f8046a6b",
+          "normalized_report_sha256": "4bb3c238336642322075b9820ee55da0f4b73e6bc12811afbb270f279fbe1018",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 24,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 24,
+              "abstentions": 0,
+              "tn": 72
+            }
+          },
+          "attempts": {},
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "candidate",
+      "mode": "bench",
+      "files": 384,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 12.5796,
+      "rss_peak_mib": 112.01,
+      "first_commit_s": 2.5922,
+      "calls": {
+        "commit_attempt": 480,
+        "fast_results": 2,
+        "fast_results_rows": 480,
+        "get_results": 1,
+        "get_results_rows": 480
+      },
+      "model_calls": 480,
+      "peak_calls": 1,
+      "dataset_sha256": "874093aeaffaebb534055e6ceb5b438a97691afacb99dd91baa965fc50a04fad",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 384,
+            "scanned": 384,
+            "matched": 96,
+            "errored": 0,
+            "discovery_complete": 1,
+            "source_errors": 0,
+            "observed_sources": 384,
+            "copy_errors": 0,
+            "copied": 96,
+            "attempt_gaps": 0,
+            "assessed_targets": 480
+          },
+          "export_status": "done",
+          "normalized_source_decision_copy_sha256": "35be9922813fbffb39d01e86924d4d71a09b1a07fd6a735fd27a6e55f8875aa4",
+          "normalized_report_sha256": "35a47c25c154dd3a1b1722aafd2ff593a6c86bb09b292df78e9bd95cc8cc5318",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 96,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 96,
+              "abstentions": 0,
+              "tn": 288
+            }
+          },
+          "attempts": {
+            "explicit_negative": 288,
+            "verified_match": 192
+          },
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "baseline",
+      "mode": "bench",
+      "files": 384,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 18.2588,
+      "rss_peak_mib": 306.99,
+      "first_commit_s": 4.6174,
+      "calls": {
+        "upsert_result": 480,
+        "get_results": 531,
+        "get_results_rows": 137494
+      },
+      "model_calls": 480,
+      "peak_calls": 1,
+      "dataset_sha256": "874093aeaffaebb534055e6ceb5b438a97691afacb99dd91baa965fc50a04fad",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 384,
+            "scanned": 384,
+            "matched": 96,
+            "errored": 0
+          },
+          "export_status": "detailed_pass",
+          "normalized_source_decision_copy_sha256": "35be9922813fbffb39d01e86924d4d71a09b1a07fd6a735fd27a6e55f8875aa4",
+          "normalized_report_sha256": "54b1f11e236467e34c7eb07026789074e74e0c2b6aebafe367ab3cd954bc0756",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 96,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 96,
+              "abstentions": 0,
+              "tn": 288
+            }
+          },
+          "attempts": {},
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "baseline",
+      "mode": "bench",
+      "files": 12,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 0.5718,
+      "rss_peak_mib": 251.46,
+      "first_commit_s": 0.1891,
+      "calls": {
+        "upsert_result": 15,
+        "get_results": 20,
+        "get_results_rows": 188
+      },
+      "model_calls": 15,
+      "peak_calls": 1,
+      "dataset_sha256": "9a8cf80cfd7deafa56dfedebd75ef4796e348e7362a3ed41646e0d905509e249",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 12,
+            "scanned": 12,
+            "matched": 3,
+            "errored": 0
+          },
+          "export_status": "detailed_pass",
+          "normalized_source_decision_copy_sha256": "6769d58c01dc94602ce5ee93427cc6adae0c275bcca5402a75541f4ce825cbbb",
+          "normalized_report_sha256": "a4385cea1256066f008bbcd05926815af39e54d72f62655e63f923f1bc1749cc",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 3,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 3,
+              "abstentions": 0,
+              "tn": 9
+            }
+          },
+          "attempts": {},
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "candidate",
+      "mode": "bench",
+      "files": 12,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 0.4156,
+      "rss_peak_mib": 104.8,
+      "first_commit_s": 0.1149,
+      "calls": {
+        "commit_attempt": 15,
+        "fast_results": 2,
+        "fast_results_rows": 15,
+        "get_results": 1,
+        "get_results_rows": 15
+      },
+      "model_calls": 15,
+      "peak_calls": 1,
+      "dataset_sha256": "9a8cf80cfd7deafa56dfedebd75ef4796e348e7362a3ed41646e0d905509e249",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 12,
+            "scanned": 12,
+            "matched": 3,
+            "errored": 0,
+            "discovery_complete": 1,
+            "source_errors": 0,
+            "observed_sources": 12,
+            "copy_errors": 0,
+            "copied": 3,
+            "attempt_gaps": 0,
+            "assessed_targets": 15
+          },
+          "export_status": "done",
+          "normalized_source_decision_copy_sha256": "6769d58c01dc94602ce5ee93427cc6adae0c275bcca5402a75541f4ce825cbbb",
+          "normalized_report_sha256": "685a8dfc224d87c24da9a76a37d14d248311fdb55fe3f984271aeaad5338ba6f",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 3,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 3,
+              "abstentions": 0,
+              "tn": 9
+            }
+          },
+          "attempts": {
+            "verified_match": 6,
+            "explicit_negative": 9
+          },
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "baseline",
+      "mode": "bench",
+      "files": 96,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 4.2248,
+      "rss_peak_mib": 304.66,
+      "first_commit_s": 1.0525,
+      "calls": {
+        "upsert_result": 120,
+        "get_results": 135,
+        "get_results_rows": 8895
+      },
+      "model_calls": 120,
+      "peak_calls": 1,
+      "dataset_sha256": "e56312b5e0130fc51047d65118b166c8e7fcef4a828c7841ecb64510ff4d6e37",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 96,
+            "scanned": 96,
+            "matched": 24,
+            "errored": 0
+          },
+          "export_status": "detailed_pass",
+          "normalized_source_decision_copy_sha256": "3dd1c84bbe27b5c91118cd14be55607026f4ca46e2c2d2d7ecbd1561f8046a6b",
+          "normalized_report_sha256": "4bb3c238336642322075b9820ee55da0f4b73e6bc12811afbb270f279fbe1018",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 24,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 24,
+              "abstentions": 0,
+              "tn": 72
+            }
+          },
+          "attempts": {},
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "candidate",
+      "mode": "bench",
+      "files": 96,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 3.176,
+      "rss_peak_mib": 106.86,
+      "first_commit_s": 0.5884,
+      "calls": {
+        "commit_attempt": 120,
+        "fast_results": 2,
+        "fast_results_rows": 120,
+        "get_results": 1,
+        "get_results_rows": 120
+      },
+      "model_calls": 120,
+      "peak_calls": 1,
+      "dataset_sha256": "e56312b5e0130fc51047d65118b166c8e7fcef4a828c7841ecb64510ff4d6e37",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 96,
+            "scanned": 96,
+            "matched": 24,
+            "errored": 0,
+            "discovery_complete": 1,
+            "source_errors": 0,
+            "observed_sources": 96,
+            "copy_errors": 0,
+            "copied": 24,
+            "attempt_gaps": 0,
+            "assessed_targets": 120
+          },
+          "export_status": "done",
+          "normalized_source_decision_copy_sha256": "3dd1c84bbe27b5c91118cd14be55607026f4ca46e2c2d2d7ecbd1561f8046a6b",
+          "normalized_report_sha256": "3cf1a4e3e8cf2abb4e3fa632b096e11889f04675c64068690a074d6e7f66c9b5",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 24,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 24,
+              "abstentions": 0,
+              "tn": 72
+            }
+          },
+          "attempts": {
+            "verified_match": 48,
+            "explicit_negative": 72
+          },
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "baseline",
+      "mode": "bench",
+      "files": 384,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 18.5145,
+      "rss_peak_mib": 307.33,
+      "first_commit_s": 4.999,
+      "calls": {
+        "upsert_result": 480,
+        "get_results": 531,
+        "get_results_rows": 137491
+      },
+      "model_calls": 480,
+      "peak_calls": 1,
+      "dataset_sha256": "874093aeaffaebb534055e6ceb5b438a97691afacb99dd91baa965fc50a04fad",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 384,
+            "scanned": 384,
+            "matched": 96,
+            "errored": 0
+          },
+          "export_status": "detailed_pass",
+          "normalized_source_decision_copy_sha256": "35be9922813fbffb39d01e86924d4d71a09b1a07fd6a735fd27a6e55f8875aa4",
+          "normalized_report_sha256": "54b1f11e236467e34c7eb07026789074e74e0c2b6aebafe367ab3cd954bc0756",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 96,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 96,
+              "abstentions": 0,
+              "tn": 288
+            }
+          },
+          "attempts": {},
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "candidate",
+      "mode": "bench",
+      "files": 384,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 13.2353,
+      "rss_peak_mib": 111.43,
+      "first_commit_s": 2.3008,
+      "calls": {
+        "commit_attempt": 480,
+        "fast_results": 2,
+        "fast_results_rows": 480,
+        "get_results": 1,
+        "get_results_rows": 480
+      },
+      "model_calls": 480,
+      "peak_calls": 1,
+      "dataset_sha256": "874093aeaffaebb534055e6ceb5b438a97691afacb99dd91baa965fc50a04fad",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 384,
+            "scanned": 384,
+            "matched": 96,
+            "errored": 0,
+            "discovery_complete": 1,
+            "source_errors": 0,
+            "observed_sources": 384,
+            "copy_errors": 0,
+            "copied": 96,
+            "attempt_gaps": 0,
+            "assessed_targets": 480
+          },
+          "export_status": "done",
+          "normalized_source_decision_copy_sha256": "35be9922813fbffb39d01e86924d4d71a09b1a07fd6a735fd27a6e55f8875aa4",
+          "normalized_report_sha256": "35a47c25c154dd3a1b1722aafd2ff593a6c86bb09b292df78e9bd95cc8cc5318",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 96,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 96,
+              "abstentions": 0,
+              "tn": 288
+            }
+          },
+          "attempts": {
+            "verified_match": 192,
+            "explicit_negative": 288
+          },
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "candidate",
+      "mode": "bench",
+      "files": 12,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 0.4657,
+      "rss_peak_mib": 104.98,
+      "first_commit_s": 0.1236,
+      "calls": {
+        "commit_attempt": 15,
+        "fast_results": 2,
+        "fast_results_rows": 15,
+        "get_results": 1,
+        "get_results_rows": 15
+      },
+      "model_calls": 15,
+      "peak_calls": 1,
+      "dataset_sha256": "9a8cf80cfd7deafa56dfedebd75ef4796e348e7362a3ed41646e0d905509e249",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 12,
+            "scanned": 12,
+            "matched": 3,
+            "errored": 0,
+            "discovery_complete": 1,
+            "source_errors": 0,
+            "observed_sources": 12,
+            "copy_errors": 0,
+            "copied": 3,
+            "attempt_gaps": 0,
+            "assessed_targets": 15
+          },
+          "export_status": "done",
+          "normalized_source_decision_copy_sha256": "6769d58c01dc94602ce5ee93427cc6adae0c275bcca5402a75541f4ce825cbbb",
+          "normalized_report_sha256": "685a8dfc224d87c24da9a76a37d14d248311fdb55fe3f984271aeaad5338ba6f",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 3,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 3,
+              "abstentions": 0,
+              "tn": 9
+            }
+          },
+          "attempts": {
+            "verified_match": 6,
+            "explicit_negative": 9
+          },
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "baseline",
+      "mode": "bench",
+      "files": 12,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 0.6753,
+      "rss_peak_mib": 143.86,
+      "first_commit_s": 0.2009,
+      "calls": {
+        "upsert_result": 15,
+        "get_results": 20,
+        "get_results_rows": 189
+      },
+      "model_calls": 15,
+      "peak_calls": 1,
+      "dataset_sha256": "9a8cf80cfd7deafa56dfedebd75ef4796e348e7362a3ed41646e0d905509e249",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 12,
+            "scanned": 12,
+            "matched": 3,
+            "errored": 0
+          },
+          "export_status": "detailed_pass",
+          "normalized_source_decision_copy_sha256": "6769d58c01dc94602ce5ee93427cc6adae0c275bcca5402a75541f4ce825cbbb",
+          "normalized_report_sha256": "a4385cea1256066f008bbcd05926815af39e54d72f62655e63f923f1bc1749cc",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 3,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 3,
+              "abstentions": 0,
+              "tn": 9
+            }
+          },
+          "attempts": {},
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "candidate",
+      "mode": "bench",
+      "files": 96,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 3.2877,
+      "rss_peak_mib": 106.54,
+      "first_commit_s": 0.6279,
+      "calls": {
+        "commit_attempt": 120,
+        "fast_results": 2,
+        "fast_results_rows": 120,
+        "get_results": 1,
+        "get_results_rows": 120
+      },
+      "model_calls": 120,
+      "peak_calls": 1,
+      "dataset_sha256": "e56312b5e0130fc51047d65118b166c8e7fcef4a828c7841ecb64510ff4d6e37",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 96,
+            "scanned": 96,
+            "matched": 24,
+            "errored": 0,
+            "discovery_complete": 1,
+            "source_errors": 0,
+            "observed_sources": 96,
+            "copy_errors": 0,
+            "copied": 24,
+            "attempt_gaps": 0,
+            "assessed_targets": 120
+          },
+          "export_status": "done",
+          "normalized_source_decision_copy_sha256": "3dd1c84bbe27b5c91118cd14be55607026f4ca46e2c2d2d7ecbd1561f8046a6b",
+          "normalized_report_sha256": "3cf1a4e3e8cf2abb4e3fa632b096e11889f04675c64068690a074d6e7f66c9b5",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 24,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 24,
+              "abstentions": 0,
+              "tn": 72
+            }
+          },
+          "attempts": {
+            "verified_match": 48,
+            "explicit_negative": 72
+          },
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "baseline",
+      "mode": "bench",
+      "files": 96,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 4.0749,
+      "rss_peak_mib": 304.5,
+      "first_commit_s": 1.0919,
+      "calls": {
+        "upsert_result": 120,
+        "get_results": 135,
+        "get_results_rows": 8890
+      },
+      "model_calls": 120,
+      "peak_calls": 1,
+      "dataset_sha256": "e56312b5e0130fc51047d65118b166c8e7fcef4a828c7841ecb64510ff4d6e37",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 96,
+            "scanned": 96,
+            "matched": 24,
+            "errored": 0
+          },
+          "export_status": "detailed_pass",
+          "normalized_source_decision_copy_sha256": "3dd1c84bbe27b5c91118cd14be55607026f4ca46e2c2d2d7ecbd1561f8046a6b",
+          "normalized_report_sha256": "4bb3c238336642322075b9820ee55da0f4b73e6bc12811afbb270f279fbe1018",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 24,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 24,
+              "abstentions": 0,
+              "tn": 72
+            }
+          },
+          "attempts": {},
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "candidate",
+      "mode": "bench",
+      "files": 384,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 14.3426,
+      "rss_peak_mib": 112.68,
+      "first_commit_s": 2.711,
+      "calls": {
+        "commit_attempt": 480,
+        "fast_results": 2,
+        "fast_results_rows": 480,
+        "get_results": 1,
+        "get_results_rows": 480
+      },
+      "model_calls": 480,
+      "peak_calls": 1,
+      "dataset_sha256": "874093aeaffaebb534055e6ceb5b438a97691afacb99dd91baa965fc50a04fad",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 384,
+            "scanned": 384,
+            "matched": 96,
+            "errored": 0,
+            "discovery_complete": 1,
+            "source_errors": 0,
+            "observed_sources": 384,
+            "copy_errors": 0,
+            "copied": 96,
+            "attempt_gaps": 0,
+            "assessed_targets": 480
+          },
+          "export_status": "done",
+          "normalized_source_decision_copy_sha256": "35be9922813fbffb39d01e86924d4d71a09b1a07fd6a735fd27a6e55f8875aa4",
+          "normalized_report_sha256": "35a47c25c154dd3a1b1722aafd2ff593a6c86bb09b292df78e9bd95cc8cc5318",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 96,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 96,
+              "abstentions": 0,
+              "tn": 288
+            }
+          },
+          "attempts": {
+            "explicit_negative": 288,
+            "verified_match": 192
+          },
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "baseline",
+      "mode": "bench",
+      "files": 384,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 36.7581,
+      "rss_peak_mib": 307.14,
+      "first_commit_s": 13.6111,
+      "calls": {
+        "upsert_result": 480,
+        "get_results": 531,
+        "get_results_rows": 137533
+      },
+      "model_calls": 480,
+      "peak_calls": 1,
+      "dataset_sha256": "874093aeaffaebb534055e6ceb5b438a97691afacb99dd91baa965fc50a04fad",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 384,
+            "scanned": 384,
+            "matched": 96,
+            "errored": 0
+          },
+          "export_status": "detailed_pass",
+          "normalized_source_decision_copy_sha256": "35be9922813fbffb39d01e86924d4d71a09b1a07fd6a735fd27a6e55f8875aa4",
+          "normalized_report_sha256": "54b1f11e236467e34c7eb07026789074e74e0c2b6aebafe367ab3cd954bc0756",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 96,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 96,
+              "abstentions": 0,
+              "tn": 288
+            }
+          },
+          "attempts": {},
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "baseline",
+      "mode": "bench",
+      "files": 12,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 0.9007,
+      "rss_peak_mib": 291.13,
+      "first_commit_s": 0.2476,
+      "calls": {
+        "upsert_result": 15,
+        "get_results": 20,
+        "get_results_rows": 188
+      },
+      "model_calls": 15,
+      "peak_calls": 1,
+      "dataset_sha256": "9a8cf80cfd7deafa56dfedebd75ef4796e348e7362a3ed41646e0d905509e249",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 12,
+            "scanned": 12,
+            "matched": 3,
+            "errored": 0
+          },
+          "export_status": "detailed_pass",
+          "normalized_source_decision_copy_sha256": "6769d58c01dc94602ce5ee93427cc6adae0c275bcca5402a75541f4ce825cbbb",
+          "normalized_report_sha256": "a4385cea1256066f008bbcd05926815af39e54d72f62655e63f923f1bc1749cc",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 3,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 3,
+              "abstentions": 0,
+              "tn": 9
+            }
+          },
+          "attempts": {},
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "candidate",
+      "mode": "bench",
+      "files": 12,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 0.7894,
+      "rss_peak_mib": 104.82,
+      "first_commit_s": 0.2141,
+      "calls": {
+        "commit_attempt": 15,
+        "fast_results": 2,
+        "fast_results_rows": 15,
+        "get_results": 1,
+        "get_results_rows": 15
+      },
+      "model_calls": 15,
+      "peak_calls": 1,
+      "dataset_sha256": "9a8cf80cfd7deafa56dfedebd75ef4796e348e7362a3ed41646e0d905509e249",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 12,
+            "scanned": 12,
+            "matched": 3,
+            "errored": 0,
+            "discovery_complete": 1,
+            "source_errors": 0,
+            "observed_sources": 12,
+            "copy_errors": 0,
+            "copied": 3,
+            "attempt_gaps": 0,
+            "assessed_targets": 15
+          },
+          "export_status": "done",
+          "normalized_source_decision_copy_sha256": "6769d58c01dc94602ce5ee93427cc6adae0c275bcca5402a75541f4ce825cbbb",
+          "normalized_report_sha256": "685a8dfc224d87c24da9a76a37d14d248311fdb55fe3f984271aeaad5338ba6f",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 3,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 3,
+              "abstentions": 0,
+              "tn": 9
+            }
+          },
+          "attempts": {
+            "verified_match": 6,
+            "explicit_negative": 9
+          },
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "baseline",
+      "mode": "bench",
+      "files": 96,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 8.0955,
+      "rss_peak_mib": 295.54,
+      "first_commit_s": 2.1212,
+      "calls": {
+        "upsert_result": 120,
+        "get_results": 135,
+        "get_results_rows": 8894
+      },
+      "model_calls": 120,
+      "peak_calls": 1,
+      "dataset_sha256": "e56312b5e0130fc51047d65118b166c8e7fcef4a828c7841ecb64510ff4d6e37",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 96,
+            "scanned": 96,
+            "matched": 24,
+            "errored": 0
+          },
+          "export_status": "detailed_pass",
+          "normalized_source_decision_copy_sha256": "3dd1c84bbe27b5c91118cd14be55607026f4ca46e2c2d2d7ecbd1561f8046a6b",
+          "normalized_report_sha256": "4bb3c238336642322075b9820ee55da0f4b73e6bc12811afbb270f279fbe1018",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 24,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 24,
+              "abstentions": 0,
+              "tn": 72
+            }
+          },
+          "attempts": {},
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "candidate",
+      "mode": "bench",
+      "files": 96,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 7.3494,
+      "rss_peak_mib": 107.1,
+      "first_commit_s": 1.5409,
+      "calls": {
+        "commit_attempt": 120,
+        "fast_results": 2,
+        "fast_results_rows": 120,
+        "get_results": 1,
+        "get_results_rows": 120
+      },
+      "model_calls": 120,
+      "peak_calls": 1,
+      "dataset_sha256": "e56312b5e0130fc51047d65118b166c8e7fcef4a828c7841ecb64510ff4d6e37",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 96,
+            "scanned": 96,
+            "matched": 24,
+            "errored": 0,
+            "discovery_complete": 1,
+            "source_errors": 0,
+            "observed_sources": 96,
+            "copy_errors": 0,
+            "copied": 24,
+            "attempt_gaps": 0,
+            "assessed_targets": 120
+          },
+          "export_status": "done",
+          "normalized_source_decision_copy_sha256": "3dd1c84bbe27b5c91118cd14be55607026f4ca46e2c2d2d7ecbd1561f8046a6b",
+          "normalized_report_sha256": "3cf1a4e3e8cf2abb4e3fa632b096e11889f04675c64068690a074d6e7f66c9b5",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 24,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 24,
+              "abstentions": 0,
+              "tn": 72
+            }
+          },
+          "attempts": {
+            "verified_match": 48,
+            "explicit_negative": 72
+          },
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "baseline",
+      "mode": "bench",
+      "files": 384,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 25.0281,
+      "rss_peak_mib": 306.26,
+      "first_commit_s": 8.9686,
+      "calls": {
+        "upsert_result": 480,
+        "get_results": 531,
+        "get_results_rows": 137506
+      },
+      "model_calls": 480,
+      "peak_calls": 1,
+      "dataset_sha256": "874093aeaffaebb534055e6ceb5b438a97691afacb99dd91baa965fc50a04fad",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 384,
+            "scanned": 384,
+            "matched": 96,
+            "errored": 0
+          },
+          "export_status": "detailed_pass",
+          "normalized_source_decision_copy_sha256": "35be9922813fbffb39d01e86924d4d71a09b1a07fd6a735fd27a6e55f8875aa4",
+          "normalized_report_sha256": "54b1f11e236467e34c7eb07026789074e74e0c2b6aebafe367ab3cd954bc0756",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 96,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 96,
+              "abstentions": 0,
+              "tn": 288
+            }
+          },
+          "attempts": {},
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "candidate",
+      "mode": "bench",
+      "files": 384,
+      "jobs": 1,
+      "concurrency": 2,
+      "model_delay": 0.0,
+      "elapsed_s": 16.7894,
+      "rss_peak_mib": 111.05,
+      "first_commit_s": 3.6029,
+      "calls": {
+        "commit_attempt": 480,
+        "fast_results": 2,
+        "fast_results_rows": 480,
+        "get_results": 1,
+        "get_results_rows": 480
+      },
+      "model_calls": 480,
+      "peak_calls": 1,
+      "dataset_sha256": "874093aeaffaebb534055e6ceb5b438a97691afacb99dd91baa965fc50a04fad",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 384,
+            "scanned": 384,
+            "matched": 96,
+            "errored": 0,
+            "discovery_complete": 1,
+            "source_errors": 0,
+            "observed_sources": 384,
+            "copy_errors": 0,
+            "copied": 96,
+            "attempt_gaps": 0,
+            "assessed_targets": 480
+          },
+          "export_status": "done",
+          "normalized_source_decision_copy_sha256": "35be9922813fbffb39d01e86924d4d71a09b1a07fd6a735fd27a6e55f8875aa4",
+          "normalized_report_sha256": "35a47c25c154dd3a1b1722aafd2ff593a6c86bb09b292df78e9bd95cc8cc5318",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 96,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 96,
+              "abstentions": 0,
+              "tn": 288
+            }
+          },
+          "attempts": {
+            "explicit_negative": 288,
+            "verified_match": 192
+          },
+          "decisions": null
+        }
+      ]
+    },
+    {
+      "target": "candidate",
+      "mode": "bench",
+      "files": 24,
+      "jobs": 2,
+      "concurrency": 1,
+      "model_delay": 0.05,
+      "elapsed_s": 3.5636,
+      "rss_peak_mib": 105.35,
+      "first_commit_s": 0.3613,
+      "calls": {
+        "commit_attempt": 60,
+        "fast_results": 4,
+        "fast_results_rows": 60,
+        "get_results": 2,
+        "get_results_rows": 60
+      },
+      "model_calls": 60,
+      "peak_calls": 1,
+      "dataset_sha256": "701f878129468d59af7e178129ba8daab7e7683afdf82a826fd64015a181be5f",
+      "outputs": [
+        {
+          "status": "done",
+          "counts": {
+            "total": 24,
+            "scanned": 24,
+            "matched": 6,
+            "errored": 0,
+            "discovery_complete": 1,
+            "source_errors": 0,
+            "observed_sources": 24,
+            "copy_errors": 0,
+            "copied": 6,
+            "attempt_gaps": 0,
+            "assessed_targets": 30
+          },
+          "export_status": "done",
+          "normalized_source_decision_copy_sha256": "ecf26f598b5134532a1317e3af52ec0bba06eb398526b5abeb3ae9be1d69f6da",
+          "normalized_report_sha256": "e931bdc97a41d1c32cd7d8a5afd1dad861dfd721cdf7fdeaff2b4b5e5f1ffd54",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 6,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 6,
+              "abstentions": 0,
+              "tn": 18
+            }
+          },
+          "attempts": {
+            "verified_match": 12,
+            "explicit_negative": 18
+          },
+          "decisions": null
+        },
+        {
+          "status": "done",
+          "counts": {
+            "total": 24,
+            "scanned": 24,
+            "matched": 6,
+            "errored": 0,
+            "discovery_complete": 1,
+            "source_errors": 0,
+            "observed_sources": 24,
+            "copy_errors": 0,
+            "copied": 6,
+            "attempt_gaps": 0,
+            "assessed_targets": 30
+          },
+          "export_status": "done",
+          "normalized_source_decision_copy_sha256": "ecf26f598b5134532a1317e3af52ec0bba06eb398526b5abeb3ae9be1d69f6da",
+          "normalized_report_sha256": "e931bdc97a41d1c32cd7d8a5afd1dad861dfd721cdf7fdeaff2b4b5e5f1ffd54",
+          "wrong_decisions": [],
+          "wrong_copies": [],
+          "correct_copies": 6,
+          "counts_by_format": {
+            ".txt": {
+              "tp": 6,
+              "abstentions": 0,
+              "tn": 18
+            }
+          },
+          "attempts": {
+            "verified_match": 12,
+            "explicit_negative": 18
+          },
+          "decisions": null
+        }
+      ]
+    }
+  ],
+  "medians": {
+    "baseline-12": {
+      "elapsed_s": 0.6753,
+      "rss_peak_mib": 251.46,
+      "first_commit_s": 0.2009
+    },
+    "candidate-12": {
+      "elapsed_s": 0.4739,
+      "rss_peak_mib": 104.82,
+      "first_commit_s": 0.1251
+    },
+    "baseline-96": {
+      "elapsed_s": 4.5909,
+      "rss_peak_mib": 304.19,
+      "first_commit_s": 1.1918
+    },
+    "candidate-96": {
+      "elapsed_s": 3.5075,
+      "rss_peak_mib": 106.86,
+      "first_commit_s": 0.721
+    },
+    "baseline-384": {
+      "elapsed_s": 25.0281,
+      "rss_peak_mib": 307.14,
+      "first_commit_s": 6.1295
+    },
+    "candidate-384": {
+      "elapsed_s": 14.3426,
+      "rss_peak_mib": 112.01,
+      "first_commit_s": 2.711
+    }
+  }
+}

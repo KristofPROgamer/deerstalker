@@ -1,0 +1,16 @@
+{
+  "mode": "clean-uia",
+  "elevated": false,
+  "fixture": "Empty library; inference not requested",
+  "entered_window": true,
+  "static_cases_page": true,
+  "returned_to_shell": true,
+  "runtime_executable": true,
+  "seconds_to_window": 2.594,
+  "authenticated_library_via_accessibility": true,
+  "seconds_to_content_check": 3.266,
+  "exit": 0,
+  "example_env_copied": true,
+  "sqlite_runtime_present": true,
+  "sqlite_manifest_incomplete": false
+}

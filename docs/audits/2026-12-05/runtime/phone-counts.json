@@ -1,0 +1,21 @@
+{
+  "counts": {
+    "total": 3,
+    "scanned": 3,
+    "matched": 3,
+    "errored": 0,
+    "portable_indexed": 2,
+    "portable_copying": 2,
+    "portable_staged": 2,
+    "discovery_complete": 1,
+    "source_errors": 0,
+    "observed_sources": 3,
+    "copy_errors": 0,
+    "copied": 3,
+    "attempt_gaps": 0,
+    "assessed_targets": 6
+  },
+  "source_rows": 3,
+  "attempts": 6,
+  "preferred_matches": 3
+}

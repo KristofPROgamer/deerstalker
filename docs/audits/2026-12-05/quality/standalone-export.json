@@ -1,0 +1,169 @@
+{
+  "scope": [
+    {
+      "source": "corrupt-example.pdf",
+      "file_id": "e19f45912d11742d13fad3ef6006ccf86459dd13c8a7151cfc5424b5fecf3dd2",
+      "read_status": "unreadable",
+      "api_attempts": [
+        {
+          "seq": 52,
+          "file_id": "e19f45912d11742d13fad3ef6006ccf86459dd13c8a7151cfc5424b5fecf3dd2",
+          "pass_type": "fast",
+          "outcome": "unreadable",
+          "rev": 18,
+          "details": {
+            "requested_model": "llama3.2-vision"
+          },
+          "intent_id": null
+        }
+      ],
+      "named_in": {
+        "results.json": false,
+        "manifest.json": false,
+        "REPORT.md": false
+      },
+      "id_in": {
+        "results.json": true,
+        "manifest.json": false,
+        "REPORT.md": true
+      }
+    },
+    {
+      "source": "negative.txt",
+      "file_id": "53ecc32c4ccf4bfaeffdd2ba2df717d0651ec80925140c4d45870be7f0e8ea57",
+      "read_status": "read",
+      "api_attempts": [
+        {
+          "seq": 49,
+          "file_id": "53ecc32c4ccf4bfaeffdd2ba2df717d0651ec80925140c4d45870be7f0e8ea57",
+          "pass_type": "fast",
+          "outcome": "explicit_negative",
+          "rev": 9,
+          "details": {
+            "requested_model": "llama3.2-vision",
+            "kind": "text",
+            "text_ranges": [
+              {
+                "start": 0,
+                "end": 21,
+                "prompt_start": 0
+              }
+            ],
+            "extracted_chars": 21,
+            "truncated": false,
+            "images_supplied": 0,
+            "result_id": "7e0f24de-7f21-4d92-a695-f9be87a5c19e"
+          },
+          "intent_id": null
+        }
+      ],
+      "named_in": {
+        "results.json": false,
+        "manifest.json": false,
+        "REPORT.md": false
+      },
+      "id_in": {
+        "results.json": true,
+        "manifest.json": false,
+        "REPORT.md": false
+      }
+    },
+    {
+      "source": "positive.txt",
+      "file_id": "94c0a51e011ed8a61a2b6b145843814c371ad2b281d1c737bd1722e1e2cdc6eb",
+      "read_status": "read",
+      "api_attempts": [
+        {
+          "seq": 50,
+          "file_id": "94c0a51e011ed8a61a2b6b145843814c371ad2b281d1c737bd1722e1e2cdc6eb",
+          "pass_type": "fast",
+          "outcome": "verified_match",
+          "rev": 12,
+          "details": {
+            "requested_model": "llama3.2-vision",
+            "kind": "text",
+            "text_ranges": [
+              {
+                "start": 0,
+                "end": 27,
+                "prompt_start": 0
+              }
+            ],
+            "extracted_chars": 27,
+            "truncated": false,
+            "images_supplied": 0,
+            "result_id": "958316a7-bb55-4bd0-96a1-ded035ebfeba"
+          },
+          "intent_id": null
+        },
+        {
+          "seq": 53,
+          "file_id": "94c0a51e011ed8a61a2b6b145843814c371ad2b281d1c737bd1722e1e2cdc6eb",
+          "pass_type": "detailed",
+          "outcome": "verified_match",
+          "rev": 22,
+          "details": {
+            "requested_model": "llama3.2-vision",
+            "kind": "text",
+            "text_ranges": [
+              {
+                "start": 0,
+                "end": 27,
+                "prompt_start": 0
+              }
+            ],
+            "extracted_chars": 27,
+            "truncated": false,
+            "images_supplied": 0,
+            "result_id": "dd278890-29b5-4c32-8f21-b8cc4be5f248"
+          },
+          "intent_id": null
+        }
+      ],
+      "named_in": {
+        "results.json": true,
+        "manifest.json": true,
+        "REPORT.md": true
+      },
+      "id_in": {
+        "results.json": true,
+        "manifest.json": true,
+        "REPORT.md": false
+      }
+    },
+    {
+      "source": "unlisted-example.unlisted",
+      "file_id": "ffcf7820afb83cb4b898335554f4b4f979ba680620316cffdc5395ac047b3f11",
+      "read_status": "metadata_only",
+      "api_attempts": [
+        {
+          "seq": 51,
+          "file_id": "ffcf7820afb83cb4b898335554f4b4f979ba680620316cffdc5395ac047b3f11",
+          "pass_type": "fast",
+          "outcome": "unsupported",
+          "rev": 15,
+          "details": {
+            "requested_model": "llama3.2-vision"
+          },
+          "intent_id": null
+        }
+      ],
+      "named_in": {
+        "results.json": false,
+        "manifest.json": false,
+        "REPORT.md": false
+      },
+      "id_in": {
+        "results.json": true,
+        "manifest.json": false,
+        "REPORT.md": true
+      }
+    }
+  ],
+  "exported": {
+    "results.json": "{\n  \"job\": {\n    \"id\": \"192eca2d-b297-4adf-b733-3a657e430309\",\n    \"restart_of\": null,\n    \"coverage_mode\": \"bounded\",\n    \"destination_policy\": {\n      \"destination\": \"local\",\n      \"recipient\": \"http://127.0.0.1:11434\",\n      \"fast_model\": \"llama3.2-vision\",\n      \"detailed_model\": \"llama3.2-vision\"\n    },\n    \"roots\": [\n      \"<user-home>\\\\AppData\\\\Local\\\\Packages\\\\openai.codex_2p2nqsd0c76g0\\\\AC\\\\#!sandbox.{9d45f757-1d38-4a38-a03f-7428ce86d3c3}\\\\Temp\\\\deerstalker-holdout-j3st8i11\\\\export-scope\"\n    ],\n    \"intent_ids\": [],\n    \"custom_query\": \"Find confirmed metal seals.\",\n    \"status\": \"complete_with_gaps\",\n    \"counts\": {\n      \"total\": 4,\n      \"scanned\": 4,\n      \"matched\": 1,\n      \"errored\": 2,\n      \"discovery_complete\": 1,\n      \"source_errors\": 2,\n      \"observed_sources\": 4,\n      \"copy_errors\": 0,\n      \"copied\": 1,\n      \"attempt_gaps\": 2,\n      \"assessed_targets\": 3\n    },\n    \"output_folder\": \"<user-home>\\\\AppData\\\\Local\\\\Packages\\\\openai.codex_2p2nqsd0c76g0\\\\AC\\\\#!sandbox.{9d45f757-1d38-4a38-a03f-7428ce86d3c3}\\\\Temp\\\\deerstalker-holdout-j3st8i11\\\\data\\\\output\\\\192eca2d-b297-4adf-b733-3a657e430309\",\n    \"report_path\": \"<user-home>\\\\AppData\\\\Local\\\\Packages\\\\openai.codex_2p2nqsd0c76g0\\\\AC\\\\#!sandbox.{9d45f757-1d38-4a38-a03f-7428ce86d3c3}\\\\Temp\\\\deerstalker-holdout-j3st8i11\\\\data\\\\output\\\\192eca2d-b297-4adf-b733-3a657e430309\\\\REPORT.md\",\n    \"created_at\": 1796481819.86463\n  },\n  \"generated_at\": 1796481821.6045663,\n  \"matches\": [\n    {\n      \"analysis\": {\n        \"id\": \"dd278890-29b5-4c32-8f21-b8cc4be5f248\",\n        \"file_id\": \"94c0a51e011ed8a61a2b6b145843814c371ad2b281d1c737bd1722e1e2cdc6eb\",\n        \"job_id\": \"192eca2d-b297-4adf-b733-3a657e430309\",\n        \"pass_type\": \"detailed\",\n        \"intent_id\": null,\n        \"tags\": [],\n        \"relevance_score\": 0.9,\n        \"summary\": \"Checked fixture\",\n        \"reasoning\": \"Bounded input detector.\",\n        \"flagged_interesting\": false,\n        \"affirmative\": true,\n        \"relation\": \"supports\",\n        \"locator\": {\n          \"kind\": \"text\",\n          \"start\": 11,\n          \"end\": 26,\n          \"quote\": \"seal is present\",\n          \"prompt_offset\": 11,\n          \"excerpt_sha256\": \"04b6217ff37ad0ca9a7519fe3785c29632df5bcdd2adbee53f2b08fafa97aa9a\"\n        },\n        \"input_partial\": false,\n        \"provider\": \"Sensor\",\n        \"model_digest\": null,\n        \"model_used\": \"llama3.2-vision\",\n        \"created_at\": 1796481821.5727715\n      },\n      \"file\": {\n        \"id\": \"94c0a51e011ed8a61a2b6b145843814c371ad2b281d1c737bd1722e1e2cdc6eb\",\n        \"path\": \"<user-home>\\\\AppData\\\\Local\\\\Packages\\\\openai.codex_2p2nqsd0c76g0\\\\AC\\\\#!sandbox.{9d45f757-1d38-4a38-a03f-7428ce86d3c3}\\\\Temp\\\\deerstalker-holdout-j3st8i11\\\\export-scope\\\\positive.txt\",\n        \"display_path\": \"<user-home>\\\\AppData\\\\Local\\\\Packages\\\\openai.codex_2p2nqsd0c76g0\\\\AC\\\\#!sandbox.{9d45f757-1d38-4a38-a03f-7428ce86d3c3}\\\\Temp\\\\deerstalker-holdout-j3st8i11\\\\export-scope\\\\positive.txt\",\n        \"source_archive_id\": null,\n        \"ext\": \".txt\",\n        \"size_bytes\": 27,\n        \"mime_type\": \"text/plain\",\n        \"mtime\": 1796481819.863854,\n        \"is_from_archive\": false,\n        \"status\": \"detailed_done\",\n        \"error_message\": null,\n        \"occurrence_id\": \"3441b6dc8087544b8b9f9cfcf8b7ab1e\",\n        \"observed_sha256\": \"04b6217ff37ad0ca9a7519fe3785c29632df5bcdd2adbee53f2b08fafa97aa9a\",\n        \"digest_ranges\": [\n          {\n            \"start\": 0,\n            \"end\": 27,\n            \"sha256\": \"04b6217ff37ad0ca9a7519fe3785c29632df5bcdd2adbee53f2b08fafa97aa9a\",\n            \"whole\": true\n          }\n        ],\n        \"read_status\": \"read\",\n        \"extractor\": \"app.extractors.media_binary.extract_any\",\n        \"extractor_version\": \"1\",\n        \"coverage\": {\n          \"fast\": {\n            \"encoding\": \"utf-8\",\n            \"encoding_fallback\": false,\n            \"byte_range\": [\n              0,\n              27\n            ],\n            \"bytes_read\": 27,\n            \"kind\": \"text\",\n            \"status\": \"read\",\n            \"truncated\": false,\n            \"text_characters\": 27,\n            \"image_count\": 0,\n            \"text_sha256\": \"04b6217ff37ad0ca9a7519fe3785c29632df5bcdd2adbee53f2b08fafa97aa9a\"\n          },\n          \"detailed\": {\n            \"encoding\": \"utf-8\",\n            \"encoding_fallback\": false,\n            \"byte_range\": [\n              0,\n              27\n            ],\n            \"bytes_read\": 27,\n            \"kind\": \"text\",\n            \"status\": \"read\",\n            \"truncated\": false,\n            \"text_characters\": 27,\n            \"image_count\": 0,\n            \"text_sha256\": \"04b6217ff37ad0ca9a7519fe3785c29632df5bcdd2adbee53f2b08fafa97aa9a\"\n          }\n        }\n      },\n      \"intent_label\": \"Custom Search\",\n      \"copied_path\": \"<user-home>\\\\AppData\\\\Local\\\\Packages\\\\openai.codex_2p2nqsd0c76g0\\\\AC\\\\#!sandbox.{9d45f757-1d38-4a38-a03f-7428ce86d3c3}\\\\Temp\\\\deerstalker-holdout-j3st8i11\\\\data\\\\output\\\\192eca2d-b297-4adf-b733-3a657e430309\\\\Custom Search\\\\94c0a51e011ed8a61a2b6b14-positive.txt\",\n      \"copy_error\": null,\n      \"sha256\": \"04b6217ff37ad0ca9a7519fe3785c29632df5bcdd2adbee53f2b08fafa97aa9a\"\n    }\n  ],\n  \"preferred\": [\n    {\n      \"id\": \"7e0f24de-7f21-4d92-a695-f9be87a5c19e\",\n      \"file_id\": \"53ecc32c4ccf4bfaeffdd2ba2df717d0651ec80925140c4d45870be7f0e8ea57\",\n      \"job_id\": \"192eca2d-b297-4adf-b733-3a657e430309\",\n      \"pass_type\": \"fast\",\n      \"intent_id\": null,\n      \"tags\": [],\n      \"relevance_score\": 0.1,\n      \"summary\": \"Checked fixture\",\n      \"reasoning\": \"Bounded input detector.\",\n      \"flagged_interesting\": false,\n      \"affirmative\": false,\n      \"relation\": \"absent\",\n      \"locator\": {},\n      \"input_partial\": false,\n      \"provider\": \"Sensor\",\n      \"model_digest\": null,\n      \"model_used\": \"llama3.2-vision\",\n      \"created_at\": 1796481819.9305394\n    },\n    {\n      \"id\": \"dd278890-29b5-4c32-8f21-b8cc4be5f248\",\n      \"file_id\": \"94c0a51e011ed8a61a2b6b145843814c371ad2b281d1c737bd1722e1e2cdc6eb\",\n      \"job_id\": \"192eca2d-b297-4adf-b733-3a657e430309\",\n      \"pass_type\": \"detailed\",\n      \"intent_id\": null,\n      \"tags\": [],\n      \"relevance_score\": 0.9,\n      \"summary\": \"Checked fixture\",\n      \"reasoning\": \"Bounded input detector.\",\n      \"flagged_interesting\": false,\n      \"affirmative\": true,\n      \"relation\": \"supports\",\n      \"locator\": {\n        \"kind\": \"text\",\n        \"start\": 11,\n        \"end\": 26,\n        \"quote\": \"seal is present\",\n        \"prompt_offset\": 11,\n        \"excerpt_sha256\": \"04b6217ff37ad0ca9a7519fe3785c29632df5bcdd2adbee53f2b08fafa97aa9a\"\n      },\n      \"input_partial\": false,\n      \"provider\": \"Sensor\",\n      \"model_digest\": null,\n      \"model_used\": \"llama3.2-vision\",\n      \"created_at\": 1796481821.5727715\n    }\n  ],\n  \"attempts\": [\n    {\n      \"seq\": 49,\n      \"file_id\": \"53ecc32c4ccf4bfaeffdd2ba2df717d0651ec80925140c4d45870be7f0e8ea57\",\n      \"pass_type\": \"fast\",\n      \"outcome\": \"explicit_negative\",\n      \"rev\": 9,\n      \"details\": {\n        \"requested_model\": \"llama3.2-vision\",\n        \"kind\": \"text\",\n        \"text_ranges\": [\n          {\n            \"start\": 0,\n            \"end\": 21,\n            \"prompt_start\": 0\n          }\n        ],\n        \"extracted_chars\": 21,\n        \"truncated\": false,\n        \"images_supplied\": 0,\n        \"result_id\": \"7e0f24de-7f21-4d92-a695-f9be87a5c19e\"\n      },\n      \"intent_id\": null\n    },\n    {\n      \"seq\": 50,\n      \"file_id\": \"94c0a51e011ed8a61a2b6b145843814c371ad2b281d1c737bd1722e1e2cdc6eb\",\n      \"pass_type\": \"fast\",\n      \"outcome\": \"verified_match\",\n      \"rev\": 12,\n      \"details\": {\n        \"requested_model\": \"llama3.2-vision\",\n        \"kind\": \"text\",\n        \"text_ranges\": [\n          {\n            \"start\": 0,\n            \"end\": 27,\n            \"prompt_start\": 0\n          }\n        ],\n        \"extracted_chars\": 27,\n        \"truncated\": false,\n        \"images_supplied\": 0,\n        \"result_id\": \"958316a7-bb55-4bd0-96a1-ded035ebfeba\"\n      },\n      \"intent_id\": null\n    },\n    {\n      \"seq\": 51,\n      \"file_id\": \"ffcf7820afb83cb4b898335554f4b4f979ba680620316cffdc5395ac047b3f11\",\n      \"pass_type\": \"fast\",\n      \"outcome\": \"unsupported\",\n      \"rev\": 15,\n      \"details\": {\n        \"requested_model\": \"llama3.2-vision\"\n      },\n      \"intent_id\": null\n    },\n    {\n      \"seq\": 52,\n      \"file_id\": \"e19f45912d11742d13fad3ef6006ccf86459dd13c8a7151cfc5424b5fecf3dd2\",\n      \"pass_type\": \"fast\",\n      \"outcome\": \"unreadable\",\n      \"rev\": 18,\n      \"details\": {\n        \"requested_model\": \"llama3.2-vision\"\n      },\n      \"intent_id\": null\n    },\n    {\n      \"seq\": 53,\n      \"file_id\": \"94c0a51e011ed8a61a2b6b145843814c371ad2b281d1c737bd1722e1e2cdc6eb\",\n      \"pass_type\": \"detailed\",\n      \"outcome\": \"verified_match\",\n      \"rev\": 22,\n      \"details\": {\n        \"requested_model\": \"llama3.2-vision\",\n        \"kind\": \"text\",\n        \"text_ranges\": [\n          {\n            \"start\": 0,\n            \"end\": 27,\n            \"prompt_start\": 0\n          }\n        ],\n        \"extracted_chars\": 27,\n        \"truncated\": false,\n        \"images_supplied\": 0,\n        \"result_id\": \"dd278890-29b5-4c32-8f21-b8cc4be5f248\"\n      },\n      \"intent_id\": null\n    }\n  ]\n}",
+    "manifest.json": "[\n  {\n    \"analysis\": {\n      \"id\": \"dd278890-29b5-4c32-8f21-b8cc4be5f248\",\n      \"file_id\": \"94c0a51e011ed8a61a2b6b145843814c371ad2b281d1c737bd1722e1e2cdc6eb\",\n      \"job_id\": \"192eca2d-b297-4adf-b733-3a657e430309\",\n      \"pass_type\": \"detailed\",\n      \"intent_id\": null,\n      \"tags\": [],\n      \"relevance_score\": 0.9,\n      \"summary\": \"Checked fixture\",\n      \"reasoning\": \"Bounded input detector.\",\n      \"flagged_interesting\": false,\n      \"affirmative\": true,\n      \"relation\": \"supports\",\n      \"locator\": {\n        \"kind\": \"text\",\n        \"start\": 11,\n        \"end\": 26,\n        \"quote\": \"seal is present\",\n        \"prompt_offset\": 11,\n        \"excerpt_sha256\": \"04b6217ff37ad0ca9a7519fe3785c29632df5bcdd2adbee53f2b08fafa97aa9a\"\n      },\n      \"input_partial\": false,\n      \"provider\": \"Sensor\",\n      \"model_digest\": null,\n      \"model_used\": \"llama3.2-vision\",\n      \"created_at\": 1796481821.5727715\n    },\n    \"file\": {\n      \"id\": \"94c0a51e011ed8a61a2b6b145843814c371ad2b281d1c737bd1722e1e2cdc6eb\",\n      \"path\": \"<user-home>\\\\AppData\\\\Local\\\\Packages\\\\openai.codex_2p2nqsd0c76g0\\\\AC\\\\#!sandbox.{9d45f757-1d38-4a38-a03f-7428ce86d3c3}\\\\Temp\\\\deerstalker-holdout-j3st8i11\\\\export-scope\\\\positive.txt\",\n      \"display_path\": \"<user-home>\\\\AppData\\\\Local\\\\Packages\\\\openai.codex_2p2nqsd0c76g0\\\\AC\\\\#!sandbox.{9d45f757-1d38-4a38-a03f-7428ce86d3c3}\\\\Temp\\\\deerstalker-holdout-j3st8i11\\\\export-scope\\\\positive.txt\",\n      \"source_archive_id\": null,\n      \"ext\": \".txt\",\n      \"size_bytes\": 27,\n      \"mime_type\": \"text/plain\",\n      \"mtime\": 1796481819.863854,\n      \"is_from_archive\": false,\n      \"status\": \"detailed_done\",\n      \"error_message\": null,\n      \"occurrence_id\": \"3441b6dc8087544b8b9f9cfcf8b7ab1e\",\n      \"observed_sha256\": \"04b6217ff37ad0ca9a7519fe3785c29632df5bcdd2adbee53f2b08fafa97aa9a\",\n      \"digest_ranges\": [\n        {\n          \"start\": 0,\n          \"end\": 27,\n          \"sha256\": \"04b6217ff37ad0ca9a7519fe3785c29632df5bcdd2adbee53f2b08fafa97aa9a\",\n          \"whole\": true\n        }\n      ],\n      \"read_status\": \"read\",\n      \"extractor\": \"app.extractors.media_binary.extract_any\",\n      \"extractor_version\": \"1\",\n      \"coverage\": {\n        \"fast\": {\n          \"encoding\": \"utf-8\",\n          \"encoding_fallback\": false,\n          \"byte_range\": [\n            0,\n            27\n          ],\n          \"bytes_read\": 27,\n          \"kind\": \"text\",\n          \"status\": \"read\",\n          \"truncated\": false,\n          \"text_characters\": 27,\n          \"image_count\": 0,\n          \"text_sha256\": \"04b6217ff37ad0ca9a7519fe3785c29632df5bcdd2adbee53f2b08fafa97aa9a\"\n        },\n        \"detailed\": {\n          \"encoding\": \"utf-8\",\n          \"encoding_fallback\": false,\n          \"byte_range\": [\n            0,\n            27\n          ],\n          \"bytes_read\": 27,\n          \"kind\": \"text\",\n          \"status\": \"read\",\n          \"truncated\": false,\n          \"text_characters\": 27,\n          \"image_count\": 0,\n          \"text_sha256\": \"04b6217ff37ad0ca9a7519fe3785c29632df5bcdd2adbee53f2b08fafa97aa9a\"\n        }\n      }\n    },\n    \"intent_label\": \"Custom Search\",\n    \"copied_path\": \"<user-home>\\\\AppData\\\\Local\\\\Packages\\\\openai.codex_2p2nqsd0c76g0\\\\AC\\\\#!sandbox.{9d45f757-1d38-4a38-a03f-7428ce86d3c3}\\\\Temp\\\\deerstalker-holdout-j3st8i11\\\\data\\\\output\\\\192eca2d-b297-4adf-b733-3a657e430309\\\\Custom Search\\\\94c0a51e011ed8a61a2b6b14-positive.txt\",\n    \"copy_error\": null,\n    \"sha256\": \"04b6217ff37ad0ca9a7519fe3785c29632df5bcdd2adbee53f2b08fafa97aa9a\"\n  }\n]",
+    "REPORT.md": "# Deerstalker Investigation Report\n\n- Job ID: `192eca2d-b297-4adf-b733-3a657e430309`\n- Generated: 2026-12-05 15:43:41 +0100\n- Roots: `<user-home>\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{9d45f757-1d38-4a38-a03f-7428ce86d3c3}\\Temp\\deerstalker-holdout-j3st8i11\\export-scope`\n\n## Summary\n\n- Status: complete_with_gaps\n- Copy errors: 0\n- Observed sources: 4\n- Subtrees of unknown size: 0\n- Files examined: 4\n- Matched files: 1\n- Matching verdicts: 1\n- File errors: 2\n\n## Custom Search\n\n- `<user-home>\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{9d45f757-1d38-4a38-a03f-7428ce86d3c3}\\Temp\\deerstalker-holdout-j3st8i11\\export-scope\\positive.txt`\n  - Score: 0.90 (detailed pass)\n  - Why: Bounded input detector.\n  - Copy: `<user-home>\\AppData\\Local\\Packages\\openai.codex_2p2nqsd0c76g0\\AC\\#!sandbox.{9d45f757-1d38-4a38-a03f-7428ce86d3c3}\\Temp\\deerstalker-holdout-j3st8i11\\data\\output\\192eca2d-b297-4adf-b733-3a657e430309\\Custom Search\\94c0a51e011ed8a61a2b6b14-positive.txt`\n\n## Interesting Things\n\nNo files were specifically flagged as interesting.\n\n## Machine-readable results\n\nSee `results.json` in this folder for the complete structured output.\n\n## Coverage gaps\n\n- Source ffcf7820afb83cb4b898335554f4b4f979ba680620316cffdc5395ac047b3f11, Custom Search, fast: unsupported\n- Source e19f45912d11742d13fad3ef6006ccf86459dd13c8a7151cfc5424b5fecf3dd2, Custom Search, fast: unreadable"
+  },
+  "status": "complete_with_gaps"
+}

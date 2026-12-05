@@ -1,0 +1,164 @@
+{
+  "interpreter": "<workspace>\\audit-work\\independent-20261204\\control\\app311\\.runtime\\venv\\Scripts\\python.exe",
+  "sqlite": "3.54.1",
+  "migration": {
+    "old_rows_sha256": {
+      "jobs": [
+        2,
+        "01743057cd8f504287b715aef74683329543911a7fdad0f00d4af5db06671fd8"
+      ],
+      "files": [
+        49,
+        "a8a022a74f22246322c2803a0e289e67a92b750edc6e4b3b7529935a5d1d5157"
+      ],
+      "results": [
+        64,
+        "b57d978a3682aef7f75eb63461956773ea60fcf6eb53baa0bbca75bf852b5395"
+      ],
+      "job_files": [
+        64,
+        "982dd94bb9fa32a1e1a19922f1f1fe5ef617aef30dc9aada50120fefccc8f028"
+      ]
+    },
+    "interruption_after_source_writes": 23,
+    "child_exit": 79,
+    "legacy_schema_after_crash": 0,
+    "migrated_version": 2,
+    "cases": {
+      "job-0": {
+        "source_count": 32,
+        "result_count": 32,
+        "matched": 16,
+        "revision_zero_count": 16
+      },
+      "job-1": {
+        "source_count": 32,
+        "result_count": 32,
+        "matched": 16,
+        "revision_zero_count": 16
+      }
+    },
+    "orphan_catalog_rows_only_in_legacy_backup": 1,
+    "rollback_read_by_actual_prior_revision": true,
+    "same_report_files_in_place": true,
+    "integrity": "ok",
+    "foreign_key_errors": []
+  },
+  "runtime": {
+    "samefile_case_spellings": {
+      "counts": {
+        "total": 2,
+        "scanned": 2,
+        "matched": 2,
+        "errored": 0,
+        "discovery_complete": 1,
+        "source_errors": 0,
+        "observed_sources": 2,
+        "copy_errors": 0,
+        "copied": 2,
+        "attempt_gaps": 0,
+        "assessed_targets": 4
+      },
+      "status": "done",
+      "file_ids": [
+        "14cdf43fb35301efdc8744d8e28ced68dad05b6b1dc0a3229d864f0ee484a052",
+        "320e5462eda9fd13f12fae76737b89cfae1e22610bbaa09c0e4548aa36f276cb"
+      ],
+      "attempts": [
+        "verified_match",
+        "verified_match",
+        "verified_match",
+        "verified_match"
+      ],
+      "export_count": 2
+    },
+    "offline": {
+      "counts": {
+        "total": 2,
+        "scanned": 2,
+        "matched": 0,
+        "errored": 2,
+        "discovery_complete": 1,
+        "source_errors": 2,
+        "observed_sources": 2,
+        "copy_errors": 0,
+        "copied": 0,
+        "attempt_gaps": 2,
+        "assessed_targets": 0
+      },
+      "status": "failed",
+      "file_ids": [
+        "14cdf43fb35301efdc8744d8e28ced68dad05b6b1dc0a3229d864f0ee484a052",
+        "3a0cb1891819d1be70dd0fba1e34223c573d5e9b35fe8d3336f5794ffbae1dc4"
+      ],
+      "attempts": [
+        "provider_unavailable",
+        "provider_unavailable"
+      ],
+      "export_count": 0
+    }
+  },
+  "pages": {
+    "all_ids_equal_ordered_reference": true,
+    "unique_count": 2500,
+    "revision": 5000,
+    "current_matched": 2470,
+    "concurrent_inserts": 30,
+    "concurrent_verdict_updates": 30,
+    "first_response_bytes": 86234,
+    "page_http_elapsed_ms": [
+      96.052,
+      23.345,
+      24.928,
+      21.933,
+      23.895,
+      22.198,
+      22.128,
+      37.085,
+      28.649,
+      21.516,
+      38.462,
+      21.115,
+      35.856,
+      22.394,
+      33.558,
+      21.457,
+      38.501,
+      22.972,
+      22.221,
+      23.03,
+      22.51,
+      22.071,
+      23.388,
+      21.907,
+      38.847
+    ],
+    "page_bytes": [
+      86234,
+      86234,
+      86234,
+      86234,
+      86234,
+      86234,
+      86234,
+      86234,
+      86234,
+      86235,
+      86235,
+      86235,
+      86235,
+      86235,
+      86235,
+      86235,
+      86235,
+      86235,
+      86235,
+      86235,
+      86235,
+      86235,
+      86235,
+      86235,
+      86235
+    ]
+  }
+}

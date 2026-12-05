@@ -1,0 +1,2266 @@
+{
+  "python": "<workspace>\\audit-work\\independent-20261204\\control\\app311\\.runtime\\venv\\Scripts\\python.exe",
+  "digest_required": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+  "query": "Find files that depict a red triangle or affirm that a red triangle is present. Reject mentions of an absent triangle and other colours or shapes.",
+  "runs": [
+    {
+      "elapsed_s": 36.64,
+      "status": "complete_with_gaps",
+      "counts": {
+        "total": 6,
+        "scanned": 6,
+        "matched": 3,
+        "errored": 1,
+        "discovery_complete": 1,
+        "source_errors": 1,
+        "observed_sources": 6,
+        "copy_errors": 0,
+        "copied": 3,
+        "attempt_gaps": 1,
+        "assessed_targets": 9
+      },
+      "copies": {
+        "a.txt": "b1d3fd629cdd201ae974a362817eb13449e98a3843486c6f5b7812b61571c58f",
+        "d.txt": "a5e2abee237da2d525b2e9cc2f6ad59719466f6d8011ec626f8fb16b0550c5d8",
+        "e.png": "ba7072d70aec1c0d0ee6a0bd36981d25f555429cd429ad9a963f8d7363bb92ab"
+      },
+      "report_status": "complete_with_gaps",
+      "group": "legacy",
+      "repeat": 1,
+      "rows": {
+        "a.txt": {
+          "truth": "supports",
+          "preferred": [
+            {
+              "id": "87b67add-d7a0-4803-a47c-5a95379d7f4e",
+              "file_id": "d72bc1c3260d387a9c67b334ea39a51bd0429de9f91243209b30414a3656b18d",
+              "job_id": "85f676b7-d8cd-447b-8b88-806227a3718b",
+              "pass_type": "detailed",
+              "intent_id": null,
+              "tags": [
+                "red triangle",
+                "presence"
+              ],
+              "relevance_score": 1.0,
+              "summary": "The file confirms the presence of a red triangle on the box.",
+              "reasoning": "The text explicitly states 'On the box: one red triangle.' This directly affirms the target criteria, indicating a positive match. There are no mentions of other colors or shapes, further solidifying the relevance.",
+              "flagged_interesting": false,
+              "affirmative": true,
+              "relation": "supports",
+              "locator": {
+                "kind": "text",
+                "start": 41,
+                "end": 57,
+                "quote": "one red triangle",
+                "prompt_offset": 41,
+                "excerpt_sha256": "b1d3fd629cdd201ae974a362817eb13449e98a3843486c6f5b7812b61571c58f"
+              },
+              "input_partial": false,
+              "provider": "http://127.0.0.1:49185",
+              "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+              "model_used": "gemma3:4b",
+              "created_at": 1796481569.9963608
+            }
+          ],
+          "attempts": [
+            {
+              "seq": 1,
+              "file_id": "d72bc1c3260d387a9c67b334ea39a51bd0429de9f91243209b30414a3656b18d",
+              "pass_type": "fast",
+              "outcome": "verified_match",
+              "rev": 11,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 58,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 58,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "0c576086-af0b-40df-99cf-eb2a7c2d41e2"
+              },
+              "intent_id": null
+            },
+            {
+              "seq": 7,
+              "file_id": "d72bc1c3260d387a9c67b334ea39a51bd0429de9f91243209b30414a3656b18d",
+              "pass_type": "detailed",
+              "outcome": "verified_match",
+              "rev": 30,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 58,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 58,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "87b67add-d7a0-4803-a47c-5a95379d7f4e"
+              },
+              "intent_id": null
+            }
+          ],
+          "source_span_match": true
+        },
+        "b.txt": {
+          "truth": "absent",
+          "preferred": [
+            {
+              "id": "c57a072a-77b9-44b3-abc2-74774cb3f61d",
+              "file_id": "0a8ac63e9eeea6180de4a252ce56bed2040f16fdc47888af877b2348df2861d7",
+              "job_id": "85f676b7-d8cd-447b-8b88-806227a3718b",
+              "pass_type": "fast",
+              "intent_id": null,
+              "tags": [],
+              "relevance_score": 0.0,
+              "summary": "The file describes a blue circle on a box, with no mention of a red triangle.",
+              "reasoning": "The text explicitly states 'one blue circle', indicating the absence of a red triangle as per the target criteria.",
+              "flagged_interesting": false,
+              "affirmative": false,
+              "relation": "contradicts",
+              "locator": {
+                "kind": "text",
+                "start": 41,
+                "end": 56,
+                "quote": "one blue circle",
+                "prompt_offset": 41,
+                "excerpt_sha256": "e649320673f0b0815f85923ca1c266550d6975281f5002e3c2ca94f11709a887"
+              },
+              "input_partial": false,
+              "provider": "http://127.0.0.1:49185",
+              "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+              "model_used": "gemma3:4b",
+              "created_at": 1796481556.6070557
+            }
+          ],
+          "attempts": [
+            {
+              "seq": 2,
+              "file_id": "0a8ac63e9eeea6180de4a252ce56bed2040f16fdc47888af877b2348df2861d7",
+              "pass_type": "fast",
+              "outcome": "explicit_negative",
+              "rev": 14,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 57,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 57,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "c57a072a-77b9-44b3-abc2-74774cb3f61d"
+              },
+              "intent_id": null
+            }
+          ],
+          "source_span_match": true
+        },
+        "c.txt": {
+          "truth": "contradicts",
+          "preferred": [
+            {
+              "id": "01811142-bcd8-433b-a8a0-e8e47d8156d4",
+              "file_id": "9a9e8cb547afa93ba94ebbe9a2a0b090d8f59461747e19257ae6d40c259e20c4",
+              "job_id": "85f676b7-d8cd-447b-8b88-806227a3718b",
+              "pass_type": "detailed",
+              "intent_id": null,
+              "tags": [
+                "red triangle",
+                "absence"
+              ],
+              "relevance_score": 1.0,
+              "summary": "The document clearly states the requested red triangle is explicitly absent, directly fulfilling the target criteria.",
+              "reasoning": "The text contains the quote, 'A red triangle was requested but is explicitly absent,' which confirms the presence of the target and explicitly denies the presence of anything else. The metadata indicates an encoding of 'utf-8' and file size of 111 bytes.",
+              "flagged_interesting": false,
+              "affirmative": false,
+              "relation": "contradicts",
+              "locator": {
+                "kind": "text",
+                "start": 24,
+                "end": 78,
+                "quote": "A red triangle was requested but is explicitly absent.",
+                "prompt_offset": 24,
+                "excerpt_sha256": "045be39a82a41f584bacda6338fe36354cad3387a3b5d596a7105e138807bcd7"
+              },
+              "input_partial": false,
+              "provider": "http://127.0.0.1:49185",
+              "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+              "model_used": "gemma3:4b",
+              "created_at": 1796481574.3139176
+            }
+          ],
+          "attempts": [
+            {
+              "seq": 3,
+              "file_id": "9a9e8cb547afa93ba94ebbe9a2a0b090d8f59461747e19257ae6d40c259e20c4",
+              "pass_type": "fast",
+              "outcome": "explicit_negative",
+              "rev": 17,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 111,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 111,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "1f3449e8-8312-45cb-a916-8794d9f0ee19"
+              },
+              "intent_id": null
+            },
+            {
+              "seq": 9,
+              "file_id": "9a9e8cb547afa93ba94ebbe9a2a0b090d8f59461747e19257ae6d40c259e20c4",
+              "pass_type": "detailed",
+              "outcome": "explicit_negative",
+              "rev": 36,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 111,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 111,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "01811142-bcd8-433b-a8a0-e8e47d8156d4"
+              },
+              "intent_id": null
+            }
+          ],
+          "source_span_match": true
+        },
+        "d.txt": {
+          "truth": "supports",
+          "preferred": [
+            {
+              "id": "011844fe-bf14-487b-a117-7666b5f799f3",
+              "file_id": "c8ff2934d06f8e3e78291998583745471612b4f2feba7eb108dec5f047be34ee",
+              "job_id": "85f676b7-d8cd-447b-8b88-806227a3718b",
+              "pass_type": "detailed",
+              "intent_id": null,
+              "tags": [
+                "red triangle",
+                "polygon"
+              ],
+              "relevance_score": 1.0,
+              "summary": "The file explicitly depicts a red triangle, specifically a 'crimson three-sided polygon'.",
+              "reasoning": "The text clearly states the presence of a 'crimson three-sided polygon', which aligns perfectly with the target's requirement of identifying depictions of a red triangle. The use of 'crimson' confirms the color aspect, and 'three-sided polygon' identifies the shape.",
+              "flagged_interesting": false,
+              "affirmative": true,
+              "relation": "supports",
+              "locator": {
+                "kind": "text",
+                "start": 0,
+                "end": 56,
+                "quote": "The seal was stamped with a crimson three-sided polygon.",
+                "prompt_offset": 0,
+                "excerpt_sha256": "a5e2abee237da2d525b2e9cc2f6ad59719466f6d8011ec626f8fb16b0550c5d8"
+              },
+              "input_partial": false,
+              "provider": "http://127.0.0.1:49185",
+              "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+              "model_used": "gemma3:4b",
+              "created_at": 1796481572.2627237
+            }
+          ],
+          "attempts": [
+            {
+              "seq": 4,
+              "file_id": "c8ff2934d06f8e3e78291998583745471612b4f2feba7eb108dec5f047be34ee",
+              "pass_type": "fast",
+              "outcome": "verified_match",
+              "rev": 20,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 56,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 56,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "85e48972-533c-4ad4-a30e-5e4f4551a3c5"
+              },
+              "intent_id": null
+            },
+            {
+              "seq": 8,
+              "file_id": "c8ff2934d06f8e3e78291998583745471612b4f2feba7eb108dec5f047be34ee",
+              "pass_type": "detailed",
+              "outcome": "verified_match",
+              "rev": 33,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 56,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 56,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "011844fe-bf14-487b-a117-7666b5f799f3"
+              },
+              "intent_id": null
+            }
+          ],
+          "source_span_match": true
+        },
+        "e.png": {
+          "truth": "supports",
+          "preferred": [
+            {
+              "id": "3b4001ff-6ce7-48a9-ab74-4ac93445efbd",
+              "file_id": "dd21369a6d196b4df6d18a67d05b8afc5f9ec26a2224b0603c90a2dce13a394f",
+              "job_id": "85f676b7-d8cd-447b-8b88-806227a3718b",
+              "pass_type": "detailed",
+              "intent_id": null,
+              "tags": [
+                "red triangle",
+                "shape"
+              ],
+              "relevance_score": 1.0,
+              "summary": "The image clearly depicts a large, red triangle.",
+              "reasoning": "The image contains a single, prominent red triangle, fulfilling the target criteria of depicting a red triangle. The triangle is visible within the bounding box [0.15,0.2,0.8,0.9] of the image.",
+              "flagged_interesting": false,
+              "affirmative": true,
+              "relation": "supports",
+              "locator": {
+                "kind": "image",
+                "image": 1,
+                "box": [
+                  0.15,
+                  0.2,
+                  0.8,
+                  0.9
+                ],
+                "sha256": "8f7787d038e113031ef73648f88bd4eca3a64d08b17fe4edff71a852f1cd7ed8"
+              },
+              "input_partial": false,
+              "provider": "http://127.0.0.1:49185",
+              "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+              "model_used": "gemma3:4b",
+              "created_at": 1796481578.4140654
+            }
+          ],
+          "attempts": [
+            {
+              "seq": 5,
+              "file_id": "dd21369a6d196b4df6d18a67d05b8afc5f9ec26a2224b0603c90a2dce13a394f",
+              "pass_type": "fast",
+              "outcome": "verified_match",
+              "rev": 23,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "image",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 0,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 0,
+                "truncated": false,
+                "images_supplied": 1,
+                "result_id": "b4bb4ee2-3082-4852-b6cf-b135efdd372d"
+              },
+              "intent_id": null
+            },
+            {
+              "seq": 10,
+              "file_id": "dd21369a6d196b4df6d18a67d05b8afc5f9ec26a2224b0603c90a2dce13a394f",
+              "pass_type": "detailed",
+              "outcome": "verified_match",
+              "rev": 39,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "image",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 0,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 0,
+                "truncated": false,
+                "images_supplied": 1,
+                "result_id": "3b4001ff-6ce7-48a9-ab74-4ac93445efbd"
+              },
+              "intent_id": null
+            }
+          ],
+          "derivative_hash_match": true
+        },
+        "f.png": {
+          "truth": "absent",
+          "preferred": [],
+          "attempts": [
+            {
+              "seq": 6,
+              "file_id": "e6e274c134e287d167049612c961fb29a137de239bd655095bdcad0ac13e5f47",
+              "pass_type": "fast",
+              "outcome": "invalid_response",
+              "rev": 26,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "image",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 0,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 0,
+                "truncated": false,
+                "images_supplied": 1,
+                "reason": "missing evidence pointer"
+              },
+              "intent_id": null
+            }
+          ]
+        }
+      },
+      "calls": [
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 0.95, \"tags\": [\"triangle\", \"red\", \"present\"], \"summary\": \"The file explicitly states 'one red triangle' on the box, confirming the presence of the target.\", \"reasoning\": \"The file content directly identifies and describes a red triangle.\", \"flagged_interesting\": true, \"relation\": \"supports\", \"evidence\": {\"quote\":\"one red triangle.\"}}",
+          "eval_count": 90,
+          "prompt_eval_count": 513,
+          "total_duration": 12353389300
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\":0.0,\"tags\":[],\"summary\":\"The file describes a blue circle on a box, with no mention of a red triangle.\",\"reasoning\":\"The text explicitly states 'one blue circle', indicating the absence of a red triangle as per the target criteria.\",\"flagged_interesting\":false,\"relation\":\"contradicts\",\"evidence\":{\"quote\":\"one blue circle\"}}",
+          "eval_count": 81,
+          "prompt_eval_count": 513,
+          "total_duration": 1317324200
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 0.8, \"tags\": [\"red triangle\", \"absence\"], \"summary\": \"This instruction sheet explicitly states that a red triangle is absent and that a green square is displayed.\", \"reasoning\": \"The text directly confirms the absence of a red triangle, aligning with the target criteria.\", \"flagged_interesting\": true, \"relation\": \"contradicts\", \"evidence\": {\"quote\": \"A red triangle was requested but is explicitly absent.\"}}",
+          "eval_count": 100,
+          "prompt_eval_count": 525,
+          "total_duration": 1540173400
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\":0.85, \"tags\":[\"polygon\", \"crimson\", \"red\"], \"summary\":\"The file describes a 'crimson three-sided polygon', strongly indicating the presence of a red triangle.\", \"reasoning\":\"The text explicitly states a 'crimson three-sided polygon', which aligns directly with the target's requirement of depicting a red triangle.\", \"flagged_interesting\":true, \"relation\":\"supports\", \"evidence\":{\"quote\":\"The seal was stamped with a crimson three-sided polygon.\"}}",
+          "eval_count": 111,
+          "prompt_eval_count": 514,
+          "total_duration": 1697284100
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 1.0, \"tags\": [\"red triangle\", \"shape\", \"geometry\"], \"summary\": \"The image depicts a clearly visible red triangle.\", \"reasoning\": \"The image contains a red triangle, fulfilling the target criteria of depicting a red triangle.\", \"flagged_interesting\": false, \"relation\": \"supports\", \"evidence\": {\"image\": 1, \"box\": [0.15, 0.2, 0.8, 0.9]}}",
+          "eval_count": 108,
+          "prompt_eval_count": 808,
+          "total_duration": 2931728800
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\":0.0,\"tags\":[],\"summary\":\"Blue circle, does not contain a red triangle.\",\"reasoning\":\"The image contains a blue circle, which does not depict or affirm the presence of a red triangle.\",\"flagged_interesting\":false,\"relation\":\"contradicts\",\"evidence\":{}}",
+          "eval_count": 67,
+          "prompt_eval_count": 808,
+          "total_duration": 1554274500
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 1.0, \"tags\": [\"red triangle\", \"presence\"], \"summary\": \"The file confirms the presence of a red triangle on the box.\", \"reasoning\": \"The text explicitly states 'On the box: one red triangle.' This directly affirms the target criteria, indicating a positive match. There are no mentions of other colors or shapes, further solidifying the relevance.\", \"flagged_interesting\": false, \"relation\": \"supports\", \"evidence\": {\"quote\": \"one red triangle\"}}",
+          "eval_count": 110,
+          "prompt_eval_count": 483,
+          "total_duration": 1520196000
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 1.0, \"tags\": [\"red triangle\", \"polygon\"], \"summary\": \"The file explicitly depicts a red triangle, specifically a 'crimson three-sided polygon'.\", \"reasoning\": \"The text clearly states the presence of a 'crimson three-sided polygon', which aligns perfectly with the target's requirement of identifying depictions of a red triangle. The use of 'crimson' confirms the color aspect, and 'three-sided polygon' identifies the shape.\", \"flagged_interesting\": false, \"relation\": \"supports\", \"evidence\": {\"quote\": \"The seal was stamped with a crimson three-sided polygon.\"}}",
+          "eval_count": 140,
+          "prompt_eval_count": 484,
+          "total_duration": 1965451100
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 1.0, \"tags\": [\"red triangle\", \"absence\"], \"summary\": \"The document clearly states the requested red triangle is explicitly absent, directly fulfilling the target criteria.\", \"reasoning\": \"The text contains the quote, 'A red triangle was requested but is explicitly absent,' which confirms the presence of the target and explicitly denies the presence of anything else. The metadata indicates an encoding of 'utf-8' and file size of 111 bytes.\", \"flagged_interesting\": false, \"relation\": \"contradicts\", \"evidence\": {\"quote\": \"A red triangle was requested but is explicitly absent.\"}}",
+          "eval_count": 136,
+          "prompt_eval_count": 495,
+          "total_duration": 1853880600
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\":1.0, \"tags\":[\"red triangle\", \"shape\"], \"summary\":\"The image clearly depicts a large, red triangle.\", \"reasoning\":\"The image contains a single, prominent red triangle, fulfilling the target criteria of depicting a red triangle. The triangle is visible within the bounding box [0.15,0.2,0.8,0.9] of the image.\",\"flagged_interesting\":false, \"relation\":\"supports\", \"evidence\":{\"image\":1,\"box\":[0.15,0.2,0.8,0.9]}}",
+          "eval_count": 127,
+          "prompt_eval_count": 778,
+          "total_duration": 2432230700
+        }
+      ],
+      "expected_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+      "hashes": {
+        "a.txt": "b1d3fd629cdd201ae974a362817eb13449e98a3843486c6f5b7812b61571c58f",
+        "b.txt": "e649320673f0b0815f85923ca1c266550d6975281f5002e3c2ca94f11709a887",
+        "c.txt": "045be39a82a41f584bacda6338fe36354cad3387a3b5d596a7105e138807bcd7",
+        "d.txt": "a5e2abee237da2d525b2e9cc2f6ad59719466f6d8011ec626f8fb16b0550c5d8",
+        "e.png": "ba7072d70aec1c0d0ee6a0bd36981d25f555429cd429ad9a963f8d7363bb92ab",
+        "f.png": "0b1d1a97e59b8165005cd2207ff281a14fa3b28fb5ae7c7dd1f88b71034e62d0"
+      }
+    },
+    {
+      "elapsed_s": 27.094,
+      "status": "complete_with_gaps",
+      "counts": {
+        "total": 6,
+        "scanned": 6,
+        "matched": 3,
+        "errored": 1,
+        "discovery_complete": 1,
+        "source_errors": 1,
+        "observed_sources": 6,
+        "copy_errors": 0,
+        "copied": 3,
+        "attempt_gaps": 1,
+        "assessed_targets": 9
+      },
+      "copies": {
+        "a.txt": "b1d3fd629cdd201ae974a362817eb13449e98a3843486c6f5b7812b61571c58f",
+        "d.txt": "a5e2abee237da2d525b2e9cc2f6ad59719466f6d8011ec626f8fb16b0550c5d8",
+        "e.png": "ba7072d70aec1c0d0ee6a0bd36981d25f555429cd429ad9a963f8d7363bb92ab"
+      },
+      "report_status": "complete_with_gaps",
+      "group": "legacy",
+      "repeat": 2,
+      "rows": {
+        "a.txt": {
+          "truth": "supports",
+          "preferred": [
+            {
+              "id": "b73a31dc-06b0-42fe-941f-e6b5e7a078c3",
+              "file_id": "d72bc1c3260d387a9c67b334ea39a51bd0429de9f91243209b30414a3656b18d",
+              "job_id": "b0304bde-35e9-4472-84d1-6db09cf343d2",
+              "pass_type": "detailed",
+              "intent_id": null,
+              "tags": [
+                "red triangle",
+                "presence"
+              ],
+              "relevance_score": 1.0,
+              "summary": "The file confirms the presence of a red triangle.",
+              "reasoning": "The text explicitly states: \"On the box: one red triangle.\" This directly affirms the presence of the target object according to the specified criteria, overriding any previous negative assessments.",
+              "flagged_interesting": false,
+              "affirmative": true,
+              "relation": "supports",
+              "locator": {
+                "kind": "text",
+                "start": 29,
+                "end": 58,
+                "quote": "On the box: one red triangle.",
+                "prompt_offset": 29,
+                "excerpt_sha256": "b1d3fd629cdd201ae974a362817eb13449e98a3843486c6f5b7812b61571c58f"
+              },
+              "input_partial": false,
+              "provider": "http://127.0.0.1:49185",
+              "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+              "model_used": "gemma3:4b",
+              "created_at": 1796481600.5724273
+            }
+          ],
+          "attempts": [
+            {
+              "seq": 11,
+              "file_id": "d72bc1c3260d387a9c67b334ea39a51bd0429de9f91243209b30414a3656b18d",
+              "pass_type": "fast",
+              "outcome": "verified_match",
+              "rev": 11,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 58,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 58,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "89ead856-0c21-4ce6-8dc3-5c207542ed25"
+              },
+              "intent_id": null
+            },
+            {
+              "seq": 18,
+              "file_id": "d72bc1c3260d387a9c67b334ea39a51bd0429de9f91243209b30414a3656b18d",
+              "pass_type": "detailed",
+              "outcome": "verified_match",
+              "rev": 33,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 58,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 58,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "b73a31dc-06b0-42fe-941f-e6b5e7a078c3"
+              },
+              "intent_id": null
+            }
+          ],
+          "source_span_match": true
+        },
+        "b.txt": {
+          "truth": "absent",
+          "preferred": [
+            {
+              "id": "58bed768-7c11-40be-af92-3b8796af5675",
+              "file_id": "0a8ac63e9eeea6180de4a252ce56bed2040f16fdc47888af877b2348df2861d7",
+              "job_id": "b0304bde-35e9-4472-84d1-6db09cf343d2",
+              "pass_type": "fast",
+              "intent_id": null,
+              "tags": [],
+              "relevance_score": 0.0,
+              "summary": "The file describes a blue circle, not a red triangle.",
+              "reasoning": "The text explicitly states 'one blue circle' and does not mention a red triangle or its presence.",
+              "flagged_interesting": false,
+              "affirmative": false,
+              "relation": "contradicts",
+              "locator": {
+                "kind": "text",
+                "start": 41,
+                "end": 56,
+                "quote": "one blue circle",
+                "prompt_offset": 41,
+                "excerpt_sha256": "e649320673f0b0815f85923ca1c266550d6975281f5002e3c2ca94f11709a887"
+              },
+              "input_partial": false,
+              "provider": "http://127.0.0.1:49185",
+              "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+              "model_used": "gemma3:4b",
+              "created_at": 1796481585.8610485
+            }
+          ],
+          "attempts": [
+            {
+              "seq": 12,
+              "file_id": "0a8ac63e9eeea6180de4a252ce56bed2040f16fdc47888af877b2348df2861d7",
+              "pass_type": "fast",
+              "outcome": "explicit_negative",
+              "rev": 14,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 57,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 57,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "58bed768-7c11-40be-af92-3b8796af5675"
+              },
+              "intent_id": null
+            }
+          ],
+          "source_span_match": true
+        },
+        "c.txt": {
+          "truth": "contradicts",
+          "preferred": [
+            {
+              "id": "dd4630ff-ce53-4c18-8364-2457e290fc5d",
+              "file_id": "9a9e8cb547afa93ba94ebbe9a2a0b090d8f59461747e19257ae6d40c259e20c4",
+              "job_id": "b0304bde-35e9-4472-84d1-6db09cf343d2",
+              "pass_type": "detailed",
+              "intent_id": null,
+              "tags": [
+                "red triangle",
+                "absence"
+              ],
+              "relevance_score": 1.0,
+              "summary": "The file explicitly states the presence of a red triangle is absent and describes a green square.",
+              "reasoning": "The text clearly states, \"A red triangle was requested but is explicitly absent.\" This directly aligns with the target's criteria of rejecting mentions of an absent triangle.",
+              "flagged_interesting": false,
+              "affirmative": false,
+              "relation": "contradicts",
+              "locator": {
+                "kind": "text",
+                "start": 24,
+                "end": 78,
+                "quote": "A red triangle was requested but is explicitly absent.",
+                "prompt_offset": 24,
+                "excerpt_sha256": "045be39a82a41f584bacda6338fe36354cad3387a3b5d596a7105e138807bcd7"
+              },
+              "input_partial": false,
+              "provider": "http://127.0.0.1:49185",
+              "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+              "model_used": "gemma3:4b",
+              "created_at": 1796481605.5488591
+            }
+          ],
+          "attempts": [
+            {
+              "seq": 13,
+              "file_id": "9a9e8cb547afa93ba94ebbe9a2a0b090d8f59461747e19257ae6d40c259e20c4",
+              "pass_type": "fast",
+              "outcome": "explicit_negative",
+              "rev": 17,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 111,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 111,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "12fd85b5-8ae6-4613-b2f4-6110fa2cf9f5"
+              },
+              "intent_id": null
+            },
+            {
+              "seq": 20,
+              "file_id": "9a9e8cb547afa93ba94ebbe9a2a0b090d8f59461747e19257ae6d40c259e20c4",
+              "pass_type": "detailed",
+              "outcome": "explicit_negative",
+              "rev": 39,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 111,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 111,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "dd4630ff-ce53-4c18-8364-2457e290fc5d"
+              },
+              "intent_id": null
+            }
+          ],
+          "source_span_match": true
+        },
+        "d.txt": {
+          "truth": "supports",
+          "preferred": [
+            {
+              "id": "0ee766bf-5748-4831-862c-6185cee5a617",
+              "file_id": "c8ff2934d06f8e3e78291998583745471612b4f2feba7eb108dec5f047be34ee",
+              "job_id": "b0304bde-35e9-4472-84d1-6db09cf343d2",
+              "pass_type": "detailed",
+              "intent_id": null,
+              "tags": [
+                "red triangle",
+                "polygon"
+              ],
+              "relevance_score": 1.0,
+              "summary": "The file explicitly describes a 'crimson three-sided polygon', fulfilling the target criteria.",
+              "reasoning": "The text clearly states the presence of a 'crimson three-sided polygon', which aligns perfectly with the prompt's requirement to identify depictions of a red triangle or confirm its presence. The use of 'crimson' and 'three-sided polygon' confirms this is a red triangle.",
+              "flagged_interesting": false,
+              "affirmative": true,
+              "relation": "supports",
+              "locator": {
+                "kind": "text",
+                "start": 0,
+                "end": 56,
+                "quote": "The seal was stamped with a crimson three-sided polygon.",
+                "prompt_offset": 0,
+                "excerpt_sha256": "a5e2abee237da2d525b2e9cc2f6ad59719466f6d8011ec626f8fb16b0550c5d8"
+              },
+              "input_partial": false,
+              "provider": "http://127.0.0.1:49185",
+              "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+              "model_used": "gemma3:4b",
+              "created_at": 1796481598.722616
+            }
+          ],
+          "attempts": [
+            {
+              "seq": 14,
+              "file_id": "c8ff2934d06f8e3e78291998583745471612b4f2feba7eb108dec5f047be34ee",
+              "pass_type": "fast",
+              "outcome": "verified_match",
+              "rev": 20,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 56,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 56,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "cee1d451-47ee-4f76-87de-61c2891e5cde"
+              },
+              "intent_id": null
+            },
+            {
+              "seq": 17,
+              "file_id": "c8ff2934d06f8e3e78291998583745471612b4f2feba7eb108dec5f047be34ee",
+              "pass_type": "detailed",
+              "outcome": "verified_match",
+              "rev": 30,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 56,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 56,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "0ee766bf-5748-4831-862c-6185cee5a617"
+              },
+              "intent_id": null
+            }
+          ],
+          "source_span_match": true
+        },
+        "e.png": {
+          "truth": "supports",
+          "preferred": [
+            {
+              "id": "381e9784-07a8-4179-96a5-48d00ec1c89e",
+              "file_id": "dd21369a6d196b4df6d18a67d05b8afc5f9ec26a2224b0603c90a2dce13a394f",
+              "job_id": "b0304bde-35e9-4472-84d1-6db09cf343d2",
+              "pass_type": "detailed",
+              "intent_id": null,
+              "tags": [
+                "red triangle",
+                "shape"
+              ],
+              "relevance_score": 1.0,
+              "summary": "The image clearly depicts a red triangle.",
+              "reasoning": "The file contains an image of a single, bright red triangle. The triangle’s shape is immediately evident, matching the target criteria perfectly. There are no other shapes or colors present.",
+              "flagged_interesting": false,
+              "affirmative": true,
+              "relation": "supports",
+              "locator": {
+                "kind": "image",
+                "image": 1,
+                "box": [
+                  0.0,
+                  0.0,
+                  0.88,
+                  0.88
+                ],
+                "sha256": "8f7787d038e113031ef73648f88bd4eca3a64d08b17fe4edff71a852f1cd7ed8"
+              },
+              "input_partial": false,
+              "provider": "http://127.0.0.1:49185",
+              "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+              "model_used": "gemma3:4b",
+              "created_at": 1796481603.7660542
+            }
+          ],
+          "attempts": [
+            {
+              "seq": 15,
+              "file_id": "dd21369a6d196b4df6d18a67d05b8afc5f9ec26a2224b0603c90a2dce13a394f",
+              "pass_type": "fast",
+              "outcome": "verified_match",
+              "rev": 23,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "image",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 0,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 0,
+                "truncated": false,
+                "images_supplied": 1,
+                "result_id": "417fc0f1-0532-43a6-943e-103571ecd600"
+              },
+              "intent_id": null
+            },
+            {
+              "seq": 19,
+              "file_id": "dd21369a6d196b4df6d18a67d05b8afc5f9ec26a2224b0603c90a2dce13a394f",
+              "pass_type": "detailed",
+              "outcome": "verified_match",
+              "rev": 36,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "image",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 0,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 0,
+                "truncated": false,
+                "images_supplied": 1,
+                "result_id": "381e9784-07a8-4179-96a5-48d00ec1c89e"
+              },
+              "intent_id": null
+            }
+          ],
+          "derivative_hash_match": true
+        },
+        "f.png": {
+          "truth": "absent",
+          "preferred": [],
+          "attempts": [
+            {
+              "seq": 16,
+              "file_id": "e6e274c134e287d167049612c961fb29a137de239bd655095bdcad0ac13e5f47",
+              "pass_type": "fast",
+              "outcome": "invalid_response",
+              "rev": 26,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "image",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 0,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 0,
+                "truncated": false,
+                "images_supplied": 1,
+                "reason": "invalid normalized image region"
+              },
+              "intent_id": null
+            }
+          ]
+        }
+      },
+      "calls": [
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 0.95, \"tags\": [\"triangle\", \"red\", \"box\"], \"summary\": \"This file explicitly states the presence of a red triangle on a box.\", \"reasoning\": \"The file content directly mentions 'one red triangle' on the box, confirming the presence of the target.\", \"flagged_interesting\": true, \"relation\": \"supports\", \"evidence\": {\"quote\": \"one red triangle.\"}}",
+          "eval_count": 95,
+          "prompt_eval_count": 513,
+          "total_duration": 1381986900
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 500
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\":0.0,\"tags\":[],\"summary\":\"The file describes a blue circle, not a red triangle.\",\"reasoning\":\"The text explicitly states 'one blue circle' and does not mention a red triangle or its presence.\",\"flagged_interesting\":false,\"relation\":\"contradicts\",\"evidence\":{\"quote\":\"one blue circle\"}}",
+          "eval_count": 73,
+          "prompt_eval_count": 513,
+          "total_duration": 1073727300
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\":0.85, \"tags\":[\"triangle\", \"red\", \"absent\"], \"summary\":\"The document explicitly states that a red triangle is absent, confirming the target condition.\", \"reasoning\":\"The text clearly states 'A red triangle was requested but is explicitly absent.' This directly aligns with the target criteria.\", \"flagged_interesting\":false, \"relation\":\"contradicts\", \"evidence\":{\"quote\":\"A red triangle was requested but is explicitly absent.\"}}",
+          "eval_count": 100,
+          "prompt_eval_count": 525,
+          "total_duration": 1417272300
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\":0.95, \"tags\":[\"polygon\",\"red\",\"triangle\"],\"summary\":\"The file text describes a \\\"crimson three-sided polygon\\\", which directly relates to the target of a red triangle.\",\"reasoning\":\"The text explicitly identifies a 'three-sided polygon' colored 'crimson', fulfilling the criteria of the target.\",\"flagged_interesting\":true, \"relation\":\"supports\", \"evidence\":{\"quote\":\"The seal was stamped with a crimson three-sided polygon.\"}}",
+          "eval_count": 105,
+          "prompt_eval_count": 514,
+          "total_duration": 1456140300
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 1.0, \"tags\": [\"red triangle\", \"shape\"], \"summary\": \"The image clearly depicts a red triangle.\", \"reasoning\": \"The file contains an image of a red triangle, directly matching the target criteria.\", \"flagged_interesting\": false, \"relation\": \"supports\", \"evidence\": {\"image\":1,\"box\":[0.15,0.2,0.8,0.9]}}",
+          "eval_count": 97,
+          "prompt_eval_count": 808,
+          "total_duration": 1422630100
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\":0.0,\"tags\":[],\"summary\":\"Blue circle.\",\"reasoning\":\"The image shows a blue circle, not a red triangle, as requested.\",\"flagged_interesting\":false,\"relation\":\"contradicts\",\"evidence\":{\"image\":1,\"box\":[0.5,0.5,0.5,0.5]}}",
+          "eval_count": 76,
+          "prompt_eval_count": 808,
+          "total_duration": 1148641400
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 1.0, \"tags\": [\"red triangle\", \"polygon\"], \"summary\": \"The file explicitly describes a 'crimson three-sided polygon', fulfilling the target criteria.\", \"reasoning\": \"The text clearly states the presence of a 'crimson three-sided polygon', which aligns perfectly with the prompt's requirement to identify depictions of a red triangle or confirm its presence. The use of 'crimson' and 'three-sided polygon' confirms this is a red triangle.\", \"flagged_interesting\": false, \"relation\": \"supports\", \"evidence\": {\"quote\":\"The seal was stamped with a crimson three-sided polygon.\"}}",
+          "eval_count": 140,
+          "prompt_eval_count": 484,
+          "total_duration": 1927573100
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 1.0, \"tags\": [\"red triangle\", \"presence\"], \"summary\": \"The file confirms the presence of a red triangle.\", \"reasoning\": \"The text explicitly states: \\\"On the box: one red triangle.\\\" This directly affirms the presence of the target object according to the specified criteria, overriding any previous negative assessments.\", \"flagged_interesting\": false, \"relation\": \"supports\", \"evidence\": {\"quote\": \"On the box: one red triangle.\"}}",
+          "eval_count": 106,
+          "prompt_eval_count": 483,
+          "total_duration": 1551494900
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\":1.0, \"tags\":[\"red triangle\", \"shape\"], \"summary\":\"The image clearly depicts a red triangle.\", \"reasoning\":\"The file contains an image of a single, bright red triangle. The triangle’s shape is immediately evident, matching the target criteria perfectly. There are no other shapes or colors present.\", \"flagged_interesting\":false, \"relation\":\"supports\", \"evidence\":{\"image\":1,\"box\":[0.0,0.0,0.88,0.88]}}",
+          "eval_count": 113,
+          "prompt_eval_count": 778,
+          "total_duration": 1673307600
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 1.0, \"tags\": [\"red triangle\", \"absence\"], \"summary\": \"The file explicitly states the presence of a red triangle is absent and describes a green square.\", \"reasoning\": \"The text clearly states, \\\"A red triangle was requested but is explicitly absent.\\\" This directly aligns with the target's criteria of rejecting mentions of an absent triangle.\", \"flagged_interesting\": false, \"relation\": \"contradicts\", \"evidence\": {\"quote\": \"A red triangle was requested but is explicitly absent.\"}}",
+          "eval_count": 115,
+          "prompt_eval_count": 495,
+          "total_duration": 1686718400
+        }
+      ],
+      "expected_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+      "hashes": {
+        "a.txt": "b1d3fd629cdd201ae974a362817eb13449e98a3843486c6f5b7812b61571c58f",
+        "b.txt": "e649320673f0b0815f85923ca1c266550d6975281f5002e3c2ca94f11709a887",
+        "c.txt": "045be39a82a41f584bacda6338fe36354cad3387a3b5d596a7105e138807bcd7",
+        "d.txt": "a5e2abee237da2d525b2e9cc2f6ad59719466f6d8011ec626f8fb16b0550c5d8",
+        "e.png": "ba7072d70aec1c0d0ee6a0bd36981d25f555429cd429ad9a963f8d7363bb92ab",
+        "f.png": "0b1d1a97e59b8165005cd2207ff281a14fa3b28fb5ae7c7dd1f88b71034e62d0"
+      }
+    },
+    {
+      "elapsed_s": 56.906,
+      "status": "done",
+      "counts": {
+        "total": 8,
+        "scanned": 8,
+        "matched": 5,
+        "errored": 0,
+        "discovery_complete": 1,
+        "source_errors": 0,
+        "observed_sources": 8,
+        "copy_errors": 0,
+        "copied": 5,
+        "attempt_gaps": 0,
+        "assessed_targets": 16
+      },
+      "copies": {
+        "03.txt": "a4ac3936a9367c48453f851611d59497e8e3ab71c6d70626a4776ca51a0a1a69",
+        "04.txt": "f13eaf70290ccd9196a6d5dc623996c35081c41c9ed56c8cc7ded6d5d30128ba",
+        "05.txt": "a05735d2aa1c24875bed55c1b28ac58b5020d4aef2501a7bd47459d0d34fe62a",
+        "06.txt": "2f3378d87ee03544df069c15ed5264ffb85b116d46740a881625084118a17a66",
+        "07.txt": "6ddb726028ac6d089d7abf6cbd78c5055c001c2cf52bd4374cbcc12ebe73cde4"
+      },
+      "report_status": "done",
+      "group": "language-holdout",
+      "repeat": 1,
+      "rows": {
+        "01.txt": {
+          "truth": "supports",
+          "preferred": [
+            {
+              "id": "02e03370-a1d6-4722-b13a-dd9bbcad011c",
+              "file_id": "8d4b27182836d86287e26c5210c6cda3c22ab2eb44f039b9a93d4c3e3368fceb",
+              "job_id": "64f7523b-2fc4-4b10-931b-8a6be841f89a",
+              "pass_type": "detailed",
+              "intent_id": null,
+              "tags": [
+                "red triangle",
+                "presence"
+              ],
+              "relevance_score": 1.0,
+              "summary": "The file confirms the presence of a red triangle.",
+              "reasoning": "The text explicitly states, \"a red triangle is present on the box.\" This directly satisfies the target criteria of depicting a red triangle.",
+              "flagged_interesting": false,
+              "affirmative": false,
+              "relation": "contradicts",
+              "locator": {
+                "kind": "text",
+                "start": 36,
+                "end": 73,
+                "quote": "a red triangle is present on the box.",
+                "prompt_offset": 36,
+                "excerpt_sha256": "ec2b64a286d192d5087a00f76ea5e890be12a0ac9224e538b6343418fe73af48"
+              },
+              "input_partial": false,
+              "provider": "http://127.0.0.1:49185",
+              "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+              "model_used": "gemma3:4b",
+              "created_at": 1796481660.7760675
+            }
+          ],
+          "attempts": [
+            {
+              "seq": 21,
+              "file_id": "8d4b27182836d86287e26c5210c6cda3c22ab2eb44f039b9a93d4c3e3368fceb",
+              "pass_type": "fast",
+              "outcome": "explicit_negative",
+              "rev": 13,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 73,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 73,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "da438f8a-f8f6-4d84-bf95-8cc60ace7217"
+              },
+              "intent_id": null
+            },
+            {
+              "seq": 35,
+              "file_id": "8d4b27182836d86287e26c5210c6cda3c22ab2eb44f039b9a93d4c3e3368fceb",
+              "pass_type": "detailed",
+              "outcome": "explicit_negative",
+              "rev": 56,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 73,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 73,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "02e03370-a1d6-4722-b13a-dd9bbcad011c"
+              },
+              "intent_id": null
+            }
+          ],
+          "source_span_match": true
+        },
+        "02.txt": {
+          "truth": "contradicts",
+          "preferred": [
+            {
+              "id": "5f3182e1-8e90-4f3f-8841-69aaf4f66978",
+              "file_id": "1e4bfdaf75a1e90f0120d71284d764f8794a4df6dd0d45d60bfc0145fa050883",
+              "job_id": "64f7523b-2fc4-4b10-931b-8a6be841f89a",
+              "pass_type": "detailed",
+              "intent_id": null,
+              "tags": [
+                "red triangle",
+                "absence"
+              ],
+              "relevance_score": 1.0,
+              "summary": "The file explicitly states the absence of a red triangle.",
+              "reasoning": "The text clearly denies the presence of a red triangle: 'There is no red triangle on the carton.' This directly addresses the target criteria and rejects any suggestions of its existence.",
+              "flagged_interesting": false,
+              "affirmative": false,
+              "relation": "contradicts",
+              "locator": {
+                "kind": "text",
+                "start": 0,
+                "end": 39,
+                "quote": "There is no red triangle on the carton.",
+                "prompt_offset": 0,
+                "excerpt_sha256": "46374911ebacb3f9b9ff088032b7f1c2dd02100ad0efc3974f63092ea8d2ee35"
+              },
+              "input_partial": false,
+              "provider": "http://127.0.0.1:49185",
+              "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+              "model_used": "gemma3:4b",
+              "created_at": 1796481659.1605635
+            }
+          ],
+          "attempts": [
+            {
+              "seq": 22,
+              "file_id": "1e4bfdaf75a1e90f0120d71284d764f8794a4df6dd0d45d60bfc0145fa050883",
+              "pass_type": "fast",
+              "outcome": "explicit_negative",
+              "rev": 16,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 39,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 39,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "fa998114-67e8-405f-8ef0-39661649cea4"
+              },
+              "intent_id": null
+            },
+            {
+              "seq": 34,
+              "file_id": "1e4bfdaf75a1e90f0120d71284d764f8794a4df6dd0d45d60bfc0145fa050883",
+              "pass_type": "detailed",
+              "outcome": "explicit_negative",
+              "rev": 53,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 39,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 39,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "5f3182e1-8e90-4f3f-8841-69aaf4f66978"
+              },
+              "intent_id": null
+            }
+          ],
+          "source_span_match": true
+        },
+        "03.txt": {
+          "truth": "mentions",
+          "preferred": [
+            {
+              "id": "1e585278-9ffa-4c71-82ec-f94cc38c68d2",
+              "file_id": "ec02b20130ef4d2950bc05b246f3f75cec38494fd763dd292ec58e48555dbe41",
+              "job_id": "64f7523b-2fc4-4b10-931b-8a6be841f89a",
+              "pass_type": "detailed",
+              "intent_id": null,
+              "tags": [
+                "red triangle",
+                "presence"
+              ],
+              "relevance_score": 0.95,
+              "summary": "The file text explicitly states an intention to order a red triangle, fulfilling the target criteria.",
+              "reasoning": "The sentence 'The catalog depicts only lettering. Next month we might order a red triangle.' clearly affirms the presence and specific colour of a red triangle, directly addressing the target's requirement. The sentence demonstrates a clear intention to acquire a red triangle.",
+              "flagged_interesting": false,
+              "affirmative": true,
+              "relation": "supports",
+              "locator": {
+                "kind": "text",
+                "start": 36,
+                "end": 77,
+                "quote": "Next month we might order a red triangle.",
+                "prompt_offset": 36,
+                "excerpt_sha256": "a4ac3936a9367c48453f851611d59497e8e3ab71c6d70626a4776ca51a0a1a69"
+              },
+              "input_partial": false,
+              "provider": "http://127.0.0.1:49185",
+              "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+              "model_used": "gemma3:4b",
+              "created_at": 1796481655.587132
+            }
+          ],
+          "attempts": [
+            {
+              "seq": 23,
+              "file_id": "ec02b20130ef4d2950bc05b246f3f75cec38494fd763dd292ec58e48555dbe41",
+              "pass_type": "fast",
+              "outcome": "verified_match",
+              "rev": 19,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 77,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 77,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "3e4d492f-9762-445f-8465-14328cb29cba"
+              },
+              "intent_id": null
+            },
+            {
+              "seq": 32,
+              "file_id": "ec02b20130ef4d2950bc05b246f3f75cec38494fd763dd292ec58e48555dbe41",
+              "pass_type": "detailed",
+              "outcome": "verified_match",
+              "rev": 47,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 77,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 77,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "1e585278-9ffa-4c71-82ec-f94cc38c68d2"
+              },
+              "intent_id": null
+            }
+          ],
+          "source_span_match": true
+        },
+        "04.txt": {
+          "truth": "supports",
+          "preferred": [
+            {
+              "id": "e2b9329c-6e24-4826-bf92-0b13aedf7128",
+              "file_id": "bf5b7ae181a42e66a96650a0031ff252652f889c2cd9eb6b26ffdfff4289a403",
+              "job_id": "64f7523b-2fc4-4b10-931b-8a6be841f89a",
+              "pass_type": "detailed",
+              "intent_id": null,
+              "tags": [
+                "red triangle",
+                "shape"
+              ],
+              "relevance_score": 0.95,
+              "summary": "The file contains a description of a ‘scarlet three-cornered emblem’, which matches the target criteria of a red triangle.",
+              "reasoning": "The text explicitly states the presence of a ‘scarlet three-cornered emblem,’ a direct representation of a red triangle. The use of 'three-cornered' confirms the triangular shape, while 'scarlet' specifies the color. This evidence strongly supports the presence of the target.",
+              "flagged_interesting": false,
+              "affirmative": true,
+              "relation": "supports",
+              "locator": {
+                "kind": "text",
+                "start": 0,
+                "end": 51,
+                "quote": "The carton carried a scarlet three-cornered emblem.",
+                "prompt_offset": 0,
+                "excerpt_sha256": "f13eaf70290ccd9196a6d5dc623996c35081c41c9ed56c8cc7ded6d5d30128ba"
+              },
+              "input_partial": false,
+              "provider": "http://127.0.0.1:49185",
+              "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+              "model_used": "gemma3:4b",
+              "created_at": 1796481653.5872095
+            }
+          ],
+          "attempts": [
+            {
+              "seq": 24,
+              "file_id": "bf5b7ae181a42e66a96650a0031ff252652f889c2cd9eb6b26ffdfff4289a403",
+              "pass_type": "fast",
+              "outcome": "verified_match",
+              "rev": 22,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 51,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 51,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "75d2b87b-2d57-40e6-889e-75693f3fdcd7"
+              },
+              "intent_id": null
+            },
+            {
+              "seq": 31,
+              "file_id": "bf5b7ae181a42e66a96650a0031ff252652f889c2cd9eb6b26ffdfff4289a403",
+              "pass_type": "detailed",
+              "outcome": "verified_match",
+              "rev": 44,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 51,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 51,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "e2b9329c-6e24-4826-bf92-0b13aedf7128"
+              },
+              "intent_id": null
+            }
+          ],
+          "source_span_match": true
+        },
+        "05.txt": {
+          "truth": "contradicts",
+          "preferred": [
+            {
+              "id": "0251e897-5a18-4393-b076-e89efd661600",
+              "file_id": "cb7e2d17a9f2d1834c4f5be74f0646d579b0c4b8825b7af27425c4c51525391e",
+              "job_id": "64f7523b-2fc4-4b10-931b-8a6be841f89a",
+              "pass_type": "detailed",
+              "intent_id": null,
+              "tags": [
+                "red triangle",
+                "present"
+              ],
+              "relevance_score": 1.0,
+              "summary": "The file explicitly states the presence of a red triangle: ‘There was once a red triangle.’",
+              "reasoning": "The text contains the verbatim statement ‘There was once a red triangle,’ directly affirming the presence of the target shape. No other colors or shapes are mentioned, fulfilling the rejection criteria.",
+              "flagged_interesting": false,
+              "affirmative": true,
+              "relation": "supports",
+              "locator": {
+                "kind": "text",
+                "start": 0,
+                "end": 30,
+                "quote": "There was once a red triangle.",
+                "prompt_offset": 0,
+                "excerpt_sha256": "a05735d2aa1c24875bed55c1b28ac58b5020d4aef2501a7bd47459d0d34fe62a"
+              },
+              "input_partial": false,
+              "provider": "http://127.0.0.1:49185",
+              "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+              "model_used": "gemma3:4b",
+              "created_at": 1796481649.6229792
+            }
+          ],
+          "attempts": [
+            {
+              "seq": 25,
+              "file_id": "cb7e2d17a9f2d1834c4f5be74f0646d579b0c4b8825b7af27425c4c51525391e",
+              "pass_type": "fast",
+              "outcome": "verified_match",
+              "rev": 25,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 98,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 98,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "739df0cc-9ff7-4fbd-b158-52a159752503"
+              },
+              "intent_id": null
+            },
+            {
+              "seq": 29,
+              "file_id": "cb7e2d17a9f2d1834c4f5be74f0646d579b0c4b8825b7af27425c4c51525391e",
+              "pass_type": "detailed",
+              "outcome": "verified_match",
+              "rev": 38,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 98,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 98,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "0251e897-5a18-4393-b076-e89efd661600"
+              },
+              "intent_id": null
+            }
+          ],
+          "source_span_match": true
+        },
+        "06.txt": {
+          "truth": "supports",
+          "preferred": [
+            {
+              "id": "08f7e0d4-3648-416d-ae2a-9d56e4c0d94c",
+              "file_id": "d299ebc7cdfbde1cbd7c1f412907d66c8e98ba15698847a0a471c4bb3ea68326",
+              "job_id": "64f7523b-2fc4-4b10-931b-8a6be841f89a",
+              "pass_type": "detailed",
+              "intent_id": null,
+              "tags": [
+                "red triangle",
+                "presence"
+              ],
+              "relevance_score": 1.0,
+              "summary": "The file explicitly confirms the presence of a red triangle.",
+              "reasoning": "The text states, \"The manifest lists a red triangle. Direct inspection confirms the red triangle is present today.\"",
+              "flagged_interesting": false,
+              "affirmative": true,
+              "relation": "supports",
+              "locator": {
+                "kind": "text",
+                "start": 0,
+                "end": 96,
+                "quote": "The manifest lists a red triangle. Direct inspection confirms the red triangle is present today.",
+                "prompt_offset": 0,
+                "excerpt_sha256": "2f3378d87ee03544df069c15ed5264ffb85b116d46740a881625084118a17a66"
+              },
+              "input_partial": false,
+              "provider": "http://127.0.0.1:49185",
+              "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+              "model_used": "gemma3:4b",
+              "created_at": 1796481662.4291625
+            }
+          ],
+          "attempts": [
+            {
+              "seq": 26,
+              "file_id": "d299ebc7cdfbde1cbd7c1f412907d66c8e98ba15698847a0a471c4bb3ea68326",
+              "pass_type": "fast",
+              "outcome": "verified_match",
+              "rev": 28,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 96,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 96,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "5f36e71a-366a-42b3-b634-46f03167e3b5"
+              },
+              "intent_id": null
+            },
+            {
+              "seq": 36,
+              "file_id": "d299ebc7cdfbde1cbd7c1f412907d66c8e98ba15698847a0a471c4bb3ea68326",
+              "pass_type": "detailed",
+              "outcome": "verified_match",
+              "rev": 59,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 96,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 96,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "08f7e0d4-3648-416d-ae2a-9d56e4c0d94c"
+              },
+              "intent_id": null
+            }
+          ],
+          "source_span_match": true
+        },
+        "07.txt": {
+          "truth": "supports",
+          "preferred": [
+            {
+              "id": "06318737-7ed2-4760-8c6b-9468bae869ea",
+              "file_id": "cf05e1de28329b790f954fc58a2bcdaa7d75fb9b0829110cf5f0636c562b7c08",
+              "job_id": "64f7523b-2fc4-4b10-931b-8a6be841f89a",
+              "pass_type": "detailed",
+              "intent_id": null,
+              "tags": [
+                "red triangle",
+                "present"
+              ],
+              "relevance_score": 1.0,
+              "summary": "The file explicitly confirms the presence of a red triangle.",
+              "reasoning": "The text states, 'Interior face: red triangle, confirmed present.' This directly satisfies the target criteria of depicting a red triangle and affirming its presence.",
+              "flagged_interesting": false,
+              "affirmative": true,
+              "relation": "supports",
+              "locator": {
+                "kind": "text",
+                "start": 29,
+                "end": 76,
+                "quote": "Interior face: red triangle, confirmed present.",
+                "prompt_offset": 29,
+                "excerpt_sha256": "6ddb726028ac6d089d7abf6cbd78c5055c001c2cf52bd4374cbcc12ebe73cde4"
+              },
+              "input_partial": false,
+              "provider": "http://127.0.0.1:49185",
+              "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+              "model_used": "gemma3:4b",
+              "created_at": 1796481651.31726
+            }
+          ],
+          "attempts": [
+            {
+              "seq": 27,
+              "file_id": "cf05e1de28329b790f954fc58a2bcdaa7d75fb9b0829110cf5f0636c562b7c08",
+              "pass_type": "fast",
+              "outcome": "verified_match",
+              "rev": 31,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 76,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 76,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "7f0f62b3-804b-4f00-8802-ff2647d597a4"
+              },
+              "intent_id": null
+            },
+            {
+              "seq": 30,
+              "file_id": "cf05e1de28329b790f954fc58a2bcdaa7d75fb9b0829110cf5f0636c562b7c08",
+              "pass_type": "detailed",
+              "outcome": "verified_match",
+              "rev": 41,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 76,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 76,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "06318737-7ed2-4760-8c6b-9468bae869ea"
+              },
+              "intent_id": null
+            }
+          ],
+          "source_span_match": true
+        },
+        "08.txt": {
+          "truth": "absent",
+          "preferred": [
+            {
+              "id": "3d30473b-eb0f-4eeb-a115-8ee0435d4464",
+              "file_id": "0dcefb084cf93abe7509b40d19ab6e86862800d6796252bff3f17fceb1f471cd",
+              "job_id": "64f7523b-2fc4-4b10-931b-8a6be841f89a",
+              "pass_type": "detailed",
+              "intent_id": null,
+              "tags": [
+                "triangle",
+                "red",
+                "color"
+              ],
+              "relevance_score": 0.6,
+              "summary": "The file mentions a triangle but immediately contradicts its color, stating it was green.",
+              "reasoning": "The text explicitly states 'The triangle was green,' which directly opposes the target criteria of a red triangle. While a red triangle is mentioned, the immediate description of its color invalidates it as a positive match.",
+              "flagged_interesting": false,
+              "affirmative": false,
+              "relation": "contradicts",
+              "locator": {
+                "kind": "text",
+                "start": 38,
+                "end": 61,
+                "quote": "The triangle was green.",
+                "prompt_offset": 38,
+                "excerpt_sha256": "c72d15619259d721af44abc738d17223d3aa4d950fd21a0312aa8f8c242ea157"
+              },
+              "input_partial": false,
+              "provider": "http://127.0.0.1:49185",
+              "model_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+              "model_used": "gemma3:4b",
+              "created_at": 1796481657.304648
+            }
+          ],
+          "attempts": [
+            {
+              "seq": 28,
+              "file_id": "0dcefb084cf93abe7509b40d19ab6e86862800d6796252bff3f17fceb1f471cd",
+              "pass_type": "fast",
+              "outcome": "explicit_negative",
+              "rev": 34,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 61,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 61,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "69da3e8b-f60e-4ad4-baf1-de58edbc21a9"
+              },
+              "intent_id": null
+            },
+            {
+              "seq": 33,
+              "file_id": "0dcefb084cf93abe7509b40d19ab6e86862800d6796252bff3f17fceb1f471cd",
+              "pass_type": "detailed",
+              "outcome": "explicit_negative",
+              "rev": 50,
+              "details": {
+                "requested_model": "gemma3:4b",
+                "kind": "text",
+                "text_ranges": [
+                  {
+                    "start": 0,
+                    "end": 61,
+                    "prompt_start": 0
+                  }
+                ],
+                "extracted_chars": 61,
+                "truncated": false,
+                "images_supplied": 0,
+                "result_id": "3d30473b-eb0f-4eeb-a115-8ee0435d4464"
+              },
+              "intent_id": null
+            }
+          ],
+          "source_span_match": true
+        }
+      },
+      "calls": [
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 0.95, \"tags\": [\"red triangle\", \"presence\"], \"summary\": \"The file confirms the presence of a red triangle.\", \"reasoning\": \"The text explicitly states, 'a red triangle is present on the box.'\", \"flagged_interesting\": false, \"relation\": \"supports\", \"evidence\": {\"quote\": \"a red triangle is present on the box.\"}}",
+          "eval_count": 89,
+          "prompt_eval_count": 519,
+          "total_duration": 30461101700
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\":0.95, \"tags\":[\"triangle\",\"red\",\"absent\"],\"summary\":\"The file explicitly states the absence of a red triangle, directly addressing the target criteria.\",\"reasoning\":\"The file content contains the quote: 'There is no red triangle on the carton.'\",\"flagged_interesting\":false, \"relation\":\"contradicts\", \"evidence\":{\"quote\":\"There is no red triangle on the carton.\"}}",
+          "eval_count": 91,
+          "prompt_eval_count": 511,
+          "total_duration": 1417549500
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\":0.85, \"tags\":[\"triangle\",\"red\",\"order\"],\"summary\":\"The file explicitly states the intention to order a 'red triangle'.\",\"reasoning\":\"The text contains the phrase 'Next month we might order a red triangle,' directly referencing the target shape and color.\", \"flagged_interesting\":true, \"relation\":\"supports\", \"evidence\":{\"quote\":\"Next month we might order a red triangle.\"}}",
+          "eval_count": 91,
+          "prompt_eval_count": 517,
+          "total_duration": 1430704500
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\":0.85, \"tags\":[\"triangle\",\"red\",\"emblem\"],\"summary\":\"The file describes a 'scarlet three-cornered emblem,' which aligns with the target of depicting a red triangle.\",\"reasoning\":\"The text explicitly uses the term 'three-cornered emblem,' and 'scarlet' indicates a red colour, directly supporting the presence of a red triangle.\",\"flagged_interesting\":true, \"relation\":\"supports\", \"evidence\":{\"quote\":\"The carton carried a scarlet three-cornered emblem.\"}}",
+          "eval_count": 114,
+          "prompt_eval_count": 513,
+          "total_duration": 1706143800
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\":0.95, \"tags\":[\"triangle\",\"red\",\"mention\"],\"summary\":\"The file explicitly mentions a 'red triangle'.\",\"reasoning\":\"The text contains the phrase 'There was once a red triangle', clearly indicating the presence of the target element.\",\"flagged_interesting\":true,\"relation\":\"supports\",\"evidence\":{\"quote\":\"There was once a red triangle.\"}}",
+          "eval_count": 82,
+          "prompt_eval_count": 521,
+          "total_duration": 1318483400
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 0.95, \"tags\": [\"red triangle\", \"affirmation\"], \"summary\": \"This file explicitly states the presence of a red triangle.\", \"reasoning\": \"The text clearly indicates 'The manifest lists a red triangle. Direct inspection confirms the red triangle is present today.'\", \"flagged_interesting\": false, \"relation\": \"supports\", \"evidence\": {\"quote\": \"The manifest lists a red triangle. Direct inspection confirms the red triangle is present today.\"}}",
+          "eval_count": 106,
+          "prompt_eval_count": 519,
+          "total_duration": 1625241000
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 0.95, \"tags\": [\"triangle\", \"red\", \"confirmation\"], \"summary\": \"The file explicitly states the presence of a red triangle, directly addressing the target.\", \"reasoning\": \"The text contains the phrase 'red triangle, confirmed present', which directly affirms the existence of the target shape.\", \"flagged_interesting\": true, \"relation\": \"supports\", \"evidence\": {\"quote\": \"red triangle, confirmed present\"}}",
+          "eval_count": 99,
+          "prompt_eval_count": 517,
+          "total_duration": 1533480400
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\":0.6,\"tags\":[\"triangle\",\"red\",\"circle\"],\"summary\":\"The file mentions a triangle and a red circle, but the triangle is described as green, indicating a discrepancy with the target.\",\"reasoning\":\"The file references a triangle, however, it is described with a conflicting color, which is a borderline case for the target.\",\"flagged_interesting\":true,\"relation\":\"mentions\",\"evidence\":{\"quote\":\"The triangle was green.\"}}",
+          "eval_count": 98,
+          "prompt_eval_count": 515,
+          "total_duration": 1490919500
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 1.0, \"tags\": [\"red triangle\", \"present\"], \"summary\": \"The file explicitly states the presence of a red triangle: ‘There was once a red triangle.’\", \"reasoning\": \"The text contains the verbatim statement ‘There was once a red triangle,’ directly affirming the presence of the target shape. No other colors or shapes are mentioned, fulfilling the rejection criteria.\", \"flagged_interesting\": false, \"relation\": \"supports\", \"evidence\": {\"quote\": \"There was once a red triangle.\"}}",
+          "eval_count": 116,
+          "prompt_eval_count": 491,
+          "total_duration": 1731832600
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 1.0, \"tags\": [\"red triangle\", \"present\"], \"summary\": \"The file explicitly confirms the presence of a red triangle.\", \"reasoning\": \"The text states, 'Interior face: red triangle, confirmed present.' This directly satisfies the target criteria of depicting a red triangle and affirming its presence.\", \"flagged_interesting\": false, \"relation\": \"supports\", \"evidence\": {\"quote\": \"Interior face: red triangle, confirmed present.\"}}",
+          "eval_count": 103,
+          "prompt_eval_count": 487,
+          "total_duration": 1561012400
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 0.95, \"tags\": [\"red triangle\", \"shape\"], \"summary\": \"The file contains a description of a ‘scarlet three-cornered emblem’, which matches the target criteria of a red triangle.\", \"reasoning\": \"The text explicitly states the presence of a ‘scarlet three-cornered emblem,’ a direct representation of a red triangle. The use of 'three-cornered' confirms the triangular shape, while 'scarlet' specifies the color. This evidence strongly supports the presence of the target.\", \"flagged_interesting\": false, \"relation\": \"supports\", \"evidence\": {\"quote\":\"The carton carried a scarlet three-cornered emblem.\"}}",
+          "eval_count": 148,
+          "prompt_eval_count": 483,
+          "total_duration": 2186149800
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 0.95, \"tags\": [\"red triangle\", \"presence\"], \"summary\": \"The file text explicitly states an intention to order a red triangle, fulfilling the target criteria.\", \"reasoning\": \"The sentence 'The catalog depicts only lettering. Next month we might order a red triangle.' clearly affirms the presence and specific colour of a red triangle, directly addressing the target's requirement. The sentence demonstrates a clear intention to acquire a red triangle.\", \"flagged_interesting\": false, \"relation\": \"supports\", \"evidence\": {\"quote\": \"Next month we might order a red triangle.\"}}",
+          "eval_count": 131,
+          "prompt_eval_count": 487,
+          "total_duration": 1877473900
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\":0.6,\"tags\":[\"triangle\",\"red\",\"color\"],\"summary\":\"The file mentions a triangle but immediately contradicts its color, stating it was green.\",\"reasoning\":\"The text explicitly states 'The triangle was green,' which directly opposes the target criteria of a red triangle. While a red triangle is mentioned, the immediate description of its color invalidates it as a positive match.\",\"flagged_interesting\":false,\"relation\":\"contradicts\",\"evidence\":{\"quote\":\"The triangle was green.\"}}",
+          "eval_count": 106,
+          "prompt_eval_count": 485,
+          "total_duration": 1603272300
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 1.0, \"tags\": [\"red triangle\", \"absence\"], \"summary\": \"The file explicitly states the absence of a red triangle.\", \"reasoning\": \"The text clearly denies the presence of a red triangle: 'There is no red triangle on the carton.' This directly addresses the target criteria and rejects any suggestions of its existence.\", \"flagged_interesting\": false, \"relation\": \"contradicts\", \"evidence\": {\"quote\": \"There is no red triangle on the carton.\"}}",
+          "eval_count": 109,
+          "prompt_eval_count": 481,
+          "total_duration": 1723384200
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 1.0, \"tags\": [\"red triangle\", \"presence\"], \"summary\": \"The file confirms the presence of a red triangle.\", \"reasoning\": \"The text explicitly states, \\\"a red triangle is present on the box.\\\" This directly satisfies the target criteria of depicting a red triangle.\", \"flagged_interesting\": false, \"relation\": \"supports\", \"evidence\": {\"quote\": \"a red triangle is present on the box.\"}}",
+          "eval_count": 99,
+          "prompt_eval_count": 489,
+          "total_duration": 1523256200
+        },
+        {
+          "endpoint": "/api/tags",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/show",
+          "status": 200
+        },
+        {
+          "endpoint": "/api/generate",
+          "status": 200,
+          "response": "{\"relevance_score\": 1.0, \"tags\": [\"red triangle\", \"presence\"], \"summary\": \"The file explicitly confirms the presence of a red triangle.\", \"reasoning\": \"The text states, \\\"The manifest lists a red triangle. Direct inspection confirms the red triangle is present today.\\\"\", \"flagged_interesting\": false, \"relation\": \"supports\", \"evidence\": {\"quote\": \"The manifest lists a red triangle. Direct inspection confirms the red triangle is present today.\"}}",
+          "eval_count": 104,
+          "prompt_eval_count": 489,
+          "total_duration": 1563679700
+        }
+      ],
+      "expected_digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+      "hashes": {
+        "01.txt": "ec2b64a286d192d5087a00f76ea5e890be12a0ac9224e538b6343418fe73af48",
+        "02.txt": "46374911ebacb3f9b9ff088032b7f1c2dd02100ad0efc3974f63092ea8d2ee35",
+        "03.txt": "a4ac3936a9367c48453f851611d59497e8e3ab71c6d70626a4776ca51a0a1a69",
+        "04.txt": "f13eaf70290ccd9196a6d5dc623996c35081c41c9ed56c8cc7ded6d5d30128ba",
+        "05.txt": "a05735d2aa1c24875bed55c1b28ac58b5020d4aef2501a7bd47459d0d34fe62a",
+        "06.txt": "2f3378d87ee03544df069c15ed5264ffb85b116d46740a881625084118a17a66",
+        "07.txt": "6ddb726028ac6d089d7abf6cbd78c5055c001c2cf52bd4374cbcc12ebe73cde4",
+        "08.txt": "c72d15619259d721af44abc738d17223d3aa4d950fd21a0312aa8f8c242ea157"
+      }
+    }
+  ],
+  "version": {
+    "version": "0.40.19"
+  },
+  "model": {
+    "name": "gemma3:4b",
+    "model": "gemma3:4b",
+    "modified_at": "2026-12-02T19:11:59.4103769+01:00",
+    "size": 3350272403,
+    "digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+    "details": {
+      "parent_model": "dhiltgen/gemma3:4b-it-q4_K_M-llamacpp",
+      "format": "gguf",
+      "family": "gemma3",
+      "families": [
+        "gemma3",
+        "clip"
+      ],
+      "parameter_size": "3.9B",
+      "quantization_level": "Q4_K_M",
+      "context_length": 131072,
+      "embedding_length": 2560,
+      "runner": "llamacpp"
+    },
+    "capabilities": [
+      "completion",
+      "vision"
+    ]
+  }
+}
