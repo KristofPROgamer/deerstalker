@@ -330,6 +330,18 @@ def review_pages(page, base, out):
           targets:[...document.querySelectorAll('button,a,input,select,summary')].filter(e=>e.getClientRects().length && !e.classList.contains('skip'))
           .map(e=>{const r=e.getBoundingClientRect();return [e.tagName,r.width,r.height]})})""")
         assert geo["scroll"] <=width
+        form = page.locator("#review form.controls")
+        controls = form.locator("input,select")
+        pane = form.bounding_box()
+        controls.first.focus()
+        for index in range(controls.count()):
+            control = controls.nth(index)
+            assert control.evaluate("element=>element===document.activeElement")
+            bounds = control.bounding_box()
+            assert pane["x"] <= bounds["x"] and bounds["x"] + bounds["width"] <= pane["x"] + pane["width"] + 1
+            page.keyboard.press("Tab")
+        assert page.locator("summary:focus").count()==1
+        geo["toolbar_keyboard_controls"] = controls.count()
         widths.append(geo)
     assert all(row["result_visible_ms"]<100 and row["filter_task_ms"]<100 for row in rows), rows
     return rows,widths
@@ -338,9 +350,9 @@ def review_pages(page, base, out):
 def mixed_case(page,base,out):
     page.goto(base+"/results.html?job_id=interrupted-mixed")
     page.wait_for_function("document.querySelectorAll('.source-row').length===12")
-    assert "1 matched in case" in page.locator("#review [role=status]").inner_text()
+    assert "1 candidate file in case" in page.locator("#review [role=status]").inner_text()
     row=page.locator('.source-row[data-source-id="mixed-00"]')
-    assert "2 matching leads" in row.locator("summary").inner_text()
+    assert "2 candidate leads" in row.locator("summary").inner_text()
     row.locator("summary").click()
     row.get_by_text("fixture offline",exact=False).wait_for()
     assert "SYNTHETIC_MARKER" in row.inner_text() and "fixture" in row.inner_text()
@@ -411,6 +423,30 @@ def accessible_views(page,base):
             "status_live_region":"polite","setup_validation_role":"alert"}
 
 
+def publication_attention(page,base):
+    status = {"status":"exporting", "publication_pending":True, "discovery_complete":True,
+              "counts":{"total":2, "scanned":2, "matched":1, "errored":0, "assessed_sources":1,
+                        "assessed_targets":1, "successful_passes":2, "read_sources":2}}
+    def progress(route):
+        route.fulfill(json=status)
+    def retry(route):
+        status.update(status="done", publication_pending=False)
+        route.fulfill(json=status)
+    page.route("**/api/scan/sized-25/progress",progress)
+    page.route("**/api/scan/sized-25/retry-publication",retry)
+    try:
+        page.goto(base+"/progress.html?job_id=sized-25")
+        page.get_by_role("heading",name="Report publication needs attention").wait_for()
+        assert page.get_by_role("button",name="Cancel investigation").count()==0
+        page.get_by_role("button",name="Retry report publication").click()
+        page.get_by_role("heading",name="Complete",exact=True).wait_for()
+        assert page.get_by_role("button",name="Retry report publication").count()==0
+        return {"pending_notice":True,"cancel_hidden":True,"retry_completed":True}
+    finally:
+        page.unroute("**/api/scan/sized-25/progress",progress)
+        page.unroute("**/api/scan/sized-25/retry-publication",retry)
+
+
 def drive(args):
     from playwright.sync_api import sync_playwright
     out=Path(args.out).resolve()
@@ -429,6 +465,7 @@ def drive(args):
             receipt["accessibility"]=accessible_views(page,base)
             receipt["mixed"]=mixed_case(page,base,out)
             receipt["poll_recovery"]=poll_recovery(page,base)
+            receipt["publication_attention"]=publication_attention(page,base)
             receipt["review"],receipt["viewports"]=review_pages(page,base,out)
         with serve(args.server_python,root) as (base,token):
             page.goto(base+"/cases.html#session="+token)

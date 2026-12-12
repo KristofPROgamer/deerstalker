@@ -1,5 +1,13 @@
 # Deerstalker - Project State
 
+## Post-audit fixes · December 6, 2026
+
+The working candidate addresses the four reproduced P0 failure paths from the independent audit. Standalone reports identify each assessed or unexamined source. Committed reports can be recovered after interruption. Persistent provider outages stop dispatch for the case after bounded retries. Results separate requested, reported and preflight model identity. Positive model assessments are candidates for human review.
+
+Both newly installed Windows profiles, CPython 3.11.7 and 3.14.4 with SQLite 3.54.1, passed the 80-test suite and all eight module self-tests. The active checkout uses the verified 3.11.7 private runtime. The archive at `E:\Deerstalker-audit-2026-12-06.zip` contains the exact candidate patch, the independent audit, the synthetic fixtures and the verification results. Its report is at `audit-work/post-audit-fixes/RESULTS.md`.
+
+Physical MTP, second hardware, screen-reader speech, distribution rights, live commercial providers and the conditional LAN pilot remain open. Local model output still requires review. The previous P0 gate decision and the evidence recorded for that revision follow below. [Desktop and report behavior](docs/desktop.md) · [Original independent audit](docs/audits/2026-12-05/AUDIT.md)
+
 ## Independent release decision · December 5, 2026
 
 The independent audit of `cda5d62` reopened WP-11. Ten of fourteen P0 findings passed their audited scope, two failed acceptance and two were partial. The 41-test suites passed on both qualified Windows profiles. The December 4 entries below record the earlier implementation assessment. [Independent audit](docs/audits/2026-12-05/AUDIT.md) · [P0 decisions and finding matrix](docs/audits/2026-12-05/REQUIREMENTS.md)

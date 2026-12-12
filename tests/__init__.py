@@ -14,7 +14,7 @@ from pathlib import Path
 _runtime = tempfile.TemporaryDirectory(prefix="deerstalker-tests-")
 for _name in tuple(os.environ):
     if _name.startswith(("OLLAMA_", "GEMINI_", "PORTABLE_", "MAX_ARCHIVE_")) or _name in {
-        "APP_PORT", "GOOGLE_API_KEYS", "WORKER_POOL_MAX_SLOTS", "MAX_FILE_READ_MB"
+        "APP_PORT", "APP_MAX_ACTIVE_CASES", "GOOGLE_API_KEYS", "WORKER_POOL_MAX_SLOTS", "MAX_FILE_READ_MB", "MAX_CASE_COPY_MB"
     }:
         del os.environ[_name]
 os.environ.update(

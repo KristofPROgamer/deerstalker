@@ -15,10 +15,12 @@ from __future__ import annotations
 import base64
 import contextlib
 import hashlib
+import json
 import mimetypes
 import os
 import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import time
@@ -34,11 +36,7 @@ from app.models import FileRecord
 
 _ROOT_PREFIX = "mtp://"
 _THIS_PC_NAMESPACE = 17
-_COPY_FLAGS = 0x4 | 0x10 | 0x200 | 0x400  # silent, no confirmations, no UI
 _COPY_TIMEOUT_SECONDS = 300.0
-_COPY_POLL_SECONDS = 0.05
-_COPY_STABLE_SECONDS = 30.0  # stalled known-size transfer — see _copy_file(); the primary
-                            # completion check compares against source_item.Size
 
 
 @dataclass(frozen=True)
@@ -144,6 +142,7 @@ def staged_batches(
     *,
     on_progress: Callable[[str, str, int, int], None] | None = None,
     single_batch: bool = False,
+    cancelled=None,
 ) -> Iterator[Iterator[StagedBatch]]:
     """Yield phone files in temporary batches, deleting each after use.
 
@@ -173,7 +172,8 @@ def staged_batches(
             raise PortableDeviceError("phone storage is no longer available; reconnect and unlock the device")
         title = str(getattr(source_folder, "Title", "Phone storage")).strip() or "Phone storage"
         logger.info("portable staging: reopened '%s', beginning batch enumeration", title)
-        with contextlib.closing(_stage_batches(shell, source_folder, root, title, staging_parent, batch_limit, on_progress, single_batch=single_batch, settings=settings)) as batches:
+        with contextlib.closing(_stage_batches(shell, source_folder, root, title, staging_parent, batch_limit, on_progress,
+                                              single_batch=single_batch, settings=settings, cancelled=cancelled)) as batches:
             yield batches
 
 
@@ -266,7 +266,7 @@ def _stage_batches(
     staging_parent: Path,
     batch_limit: int,
     on_progress: Callable[[str, str, int, int], None] | None,
-    *, single_batch: bool = False, settings: Settings | None = None,
+    *, single_batch: bool = False, settings: Settings | None = None, cancelled=None,
 ) -> Iterator[StagedBatch]:
     """Copy source files in bounded batches and remove each after yielding."""
     batch_index = 1
@@ -330,7 +330,7 @@ def _stage_batches(
                 if on_progress is not None:
                     on_progress("copying", display_path, batch_bytes, batch_limit)
                 occurrence_directory = Path(tempfile.mkdtemp(dir=batch_directory))
-                record = _copy_item_to_record(shell, item, occurrence_directory, root, relative_path, display_path)
+                record = _copy_item_to_record(item, occurrence_directory, root, relative_path, display_path, cancelled)
                 batch_bytes += record.size_bytes
                 total_bytes += record.size_bytes
                 logger.info(
@@ -408,20 +408,28 @@ def _iter_source_files(shell: Any, folder: Any, title: str, relative_path: str) 
 
 
 def _copy_item_to_record(
-    shell: Any,
     item: Any,
     destination_root: Path,
     root: str,
     relative_path: str,
     display_path: str,
+    cancelled=None,
 ) -> FileRecord:
     """Stage one MTP item and construct the normal filesystem record."""
     name = _safe_name(relative_path.rsplit("/", 1)[-1])
     if not name or PureWindowsPath(name).drive or ":" in name or name.endswith((".", " ")):
         raise PortableDeviceError("device name cannot be represented in staging")
     staged_path = destination_root / name
-    copied_path = _copy_file(shell, item, staged_path)
+    copied_path = _copy_file(item, staged_path, cancelled)
     stat = copied_path.stat()
+    metadata = {"source_mtime": None, "mtime_source": "unavailable"}
+    try:
+        value = item.ExtendedProperty("System.DateModified")
+        # A naive date cannot establish an absolute device timestamp.
+        if value is not None and value.utcoffset() is not None:
+            metadata = {"source_mtime": value.timestamp(), "mtime_source": "device_shell_modified"}
+    except Exception:
+        pass
     return FileRecord(
         id=_stable_id(f"{root}/{relative_path}"),
         path=str(copied_path.resolve()),
@@ -434,28 +442,15 @@ def _copy_item_to_record(
         is_from_archive=False,
         status="pending",
         error_message=None,
+        coverage={"source_metadata": metadata},
     )
 
 
-def _copy_file(shell: Any, source_item: Any, destination: Path) -> Path:
-    """Copy a shell/MTP file to disk and wait until Explorer finishes it.
-
-    `CopyHere()` is fire-and-forget, so completion has to be detected by
-    polling the destination. The primary check compares the staged file's
-    size against `source_item.Size` — a byte count Explorer already knows
-    from enumerating the device, no extra device round-trip — so a small
-    file (the overwhelming majority in a typical phone dump) returns the
-    moment its bytes land instead of always sitting through the same wait.
-    Unknown source sizes produce a failed record. A stalled partial file or
-    one that exceeds the advertised size is never accepted as complete.
-    """
+def _copy_file(source_item: Any, destination: Path, cancelled=None) -> Path:
+    """Require a successful item-completion notification and its expected byte count."""
     if not _safe_name(destination.name):
         raise PortableDeviceError("device item name cannot be staged on Windows")
     destination = destination.resolve()
-    target_folder = shell.NameSpace(str(destination.parent))
-    if target_folder is None:
-        raise PortableDeviceError(f"could not open local staging folder {destination.parent}")
-    before = {path.resolve() for path in destination.parent.iterdir() if path.is_file()}
     expected_size = _item_size(source_item)
     if expected_size is None:
         raise PortableDeviceError("source size unavailable; transfer cannot be verified")
@@ -466,58 +461,58 @@ def _copy_file(shell: Any, source_item: Any, destination: Path) -> Path:
         destination,
         f"{expected_size} bytes" if expected_size is not None else "size unknown",
     )
-    target_folder.CopyHere(source_item, _COPY_FLAGS)
+    _copy_completed(source_item, destination, cancelled)
+    info = destination.lstat()
+    if (not stat.S_ISREG(info.st_mode) or destination.resolve() != destination
+            or getattr(info, "st_file_attributes", 0) & 0x400):
+        raise PortableDeviceError("Shell did not create an ordinary staged file")
+    if info.st_size != expected_size:
+        raise PortableDeviceError("completed transfer differs from its declared source size")
+    _log_copy_done(destination, info.st_size, copy_started)
+    return destination
 
-    deadline = copy_started + _COPY_TIMEOUT_SECONDS
-    last_size = -1
-    last_change = time.monotonic()
-    while time.monotonic() < deadline:
-        candidate = _locate_copy_target(destination, before)
-        if candidate is not None:
-            size = candidate.stat().st_size
-            now = time.monotonic()
-            if size == expected_size:
-                _log_copy_done(candidate, size, copy_started)
-                return candidate
-            if size > expected_size:
-                raise PortableDeviceError("transfer exceeded its declared source size")
-            if size != last_size:
-                last_size, last_change = size, now
-            elif now - last_change >= _COPY_STABLE_SECONDS:
-                raise PortableDeviceError("incomplete transfer stalled below its declared size")
-        time.sleep(_COPY_POLL_SECONDS)
-    elapsed = time.monotonic() - copy_started
-    raise PortableDeviceError(f"timed out copying {destination.name} from the phone after {elapsed:.1f}s")
+
+def _copy_completed(source_item, destination, cancelled=None):
+    if cancelled is not None and cancelled.is_set():
+        raise PortableDeviceError("phone transfer cancelled")
+    source_name = getattr(source_item, "Path", "")
+    if not source_name:
+        raise PortableDeviceError("source has no Shell parsing name")
+    payload = json.dumps([source_name, str(destination)]).encode("ascii")
+    environment = {name: value for name, value in os.environ.items()
+                   if name.upper() in {"SYSTEMROOT", "WINDIR", "PATH", "TEMP", "TMP", "SYSTEMDRIVE",
+                                       "APPDATA", "LOCALAPPDATA", "USERPROFILE", "PROGRAMFILES", "PROGRAMFILES(X86)"}}
+    deadline = time.monotonic() + _COPY_TIMEOUT_SECONDS
+    with subprocess.Popen([sys.executable, "-I", str(Path(__file__).with_name("portable_transfer.py"))],
+                          stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                          env=environment, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as child:
+        try:
+            while True:
+                if cancelled is not None and cancelled.is_set():
+                    raise PortableDeviceError("phone transfer cancelled")
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise PortableDeviceError("timed out waiting for Shell transfer completion")
+                try:
+                    child.communicate(payload, timeout=min(remaining, 0.15))
+                    break
+                except subprocess.TimeoutExpired:
+                    payload = None
+            if child.returncode != 0:
+                raise PortableDeviceError("Shell did not complete copying the source")
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait()
 
 
 def _item_size(item: Any) -> int | None:
-    """Best-effort read of a shell item's known size in bytes, or `None` if
-    it's missing/unusable — callers then fall back to the stability
-    heuristic instead of trusting a bad value."""
+    """Return the size supplied by the device, or None if unavailable."""
     try:
         size = int(getattr(item, "Size"))
     except Exception:
         return None
     return size if size >= 0 else None
-
-
-def _locate_copy_target(destination: Path, before: set[Path]) -> Path | None:
-    """Find the file Explorer is actually writing to.
-
-    Usually just `destination`. Some MTP providers normalize a filename
-    during shell copy, so as a fallback, a newly created file that wasn't
-    present before the copy started is used instead of waiting forever for
-    an exact spelling that can never appear.
-    """
-    def regular(path):
-        attributes = path.lstat()
-        return (stat.S_ISREG(attributes.st_mode)
-                and not (getattr(attributes, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
-                and path.resolve().parent == destination.parent)
-    if destination.exists() and regular(destination):
-        return destination
-    created = [path for path in destination.parent.iterdir() if regular(path) and path.resolve() not in before]
-    return created[0] if len(created) == 1 else None
 
 
 def _log_copy_done(path: Path, size_bytes: int, copy_started: float) -> None:

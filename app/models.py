@@ -86,6 +86,9 @@ class SearchIntent(DeerstalkerModel):
     detailed_prompt_template: str
 
 
+ASSESSMENT_OUTCOMES = frozenset({"candidate_match", "verified_match", "explicit_negative"})
+
+
 class AnalysisResult(DeerstalkerModel):
     """One model judgement about one file, for one intent, at one pass
     depth."""
@@ -102,10 +105,18 @@ class AnalysisResult(DeerstalkerModel):
     flagged_interesting: bool
     affirmative: bool | None = None
     relation: str | None = None
+    model_relation: str | None = None
+    review_status: Literal["pending"] | None = None
     locator: dict = Field(default_factory=dict)
     input_partial: bool = False
     provider: str | None = None
     model_digest: str | None = None
+    requested_model: str | None = None
+    reported_model: str | None = None
+    observed_model: str | None = None
+    observed_model_digest: str | None = None
+    model_digest_source: str | None = None
+    model_identity: str | None = None
     model_used: str
     created_at: float
 

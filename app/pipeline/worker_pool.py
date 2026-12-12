@@ -12,8 +12,8 @@ from app.config import Settings
 from app.destinations import Destination, case_policy
 from app.gemini_client import GeminiClient
 from app.log import logger
-from app.ollama_client import OllamaClient, OllamaUnavailableError
-from app.provider_errors import ProviderRateLimitedError, ProviderUnavailableError
+from app.ollama_client import OllamaClient
+from app.provider_errors import ProviderOutageError, ProviderRateLimitedError, ProviderUnavailableError
 
 _DEFAULT_COOLDOWN_SECONDS = 45.0
 _MIN_COOLDOWN_SECONDS = 5.0
@@ -43,6 +43,7 @@ class _Slot:
     client: Any
     label: str
     cooldown_until: float = field(default=0.0)
+    failed: bool = False
 
 
 def _build_ollama_cloud_slots(settings: Settings) -> list[_Slot]:
@@ -156,9 +157,7 @@ class MultiProviderClient:
         json_mode: bool = True,
         model: str | None = None,
     ) -> dict | str:
-        """`model` is accepted for signature compatibility only -- see
-        module docstring's "model argument handling" section for why it's
-        never forwarded to the borrowed slot."""
+        """Use the slot's model pinned by the authorized case settings."""
         return self._call_with_retry(lambda client: client.generate_text(system, prompt, json_mode=json_mode))
 
     def generate_vision(
@@ -209,6 +208,8 @@ class MultiProviderClient:
                     if self.cancelled.is_set():
                         raise RuntimeError("Provider wait cancelled")
                     now = time.monotonic()
+                    if not self._borrowed and all(slot.failed and slot.cooldown_until > now for slot in self._slots):
+                        raise ProviderOutageError("All authorized provider slots failed and are cooling")
                     if now >= deadline:
                         raise TimeoutError("Timed out waiting for an available provider slot")
                     index = next((i for i, slot in enumerate(self._slots)
@@ -219,19 +220,22 @@ class MultiProviderClient:
                     self._available.wait(min(0.1, deadline - now))
             slot = self._slots[index]
             cooldown = 0.0
+            failed = False
             try:
                 return invoke(slot.client)
-            except (ProviderRateLimitedError, ProviderUnavailableError, OllamaUnavailableError) as exc:
+            except (ProviderRateLimitedError, ProviderUnavailableError, ProviderOutageError) as exc:
                 tried.add(index)
                 last_error = exc
+                failed = True
                 cooldown = _cooldown_seconds_for(exc)
                 logger.warning("Provider slot unavailable; cooldown %.0f seconds", cooldown)
             finally:
                 with self._available:
                     self._borrowed.remove(index)
                     slot.cooldown_until = time.monotonic() + cooldown
+                    slot.failed = failed
                     self._available.notify_all()
-        raise RuntimeError("All authorized provider slots failed for this request") from last_error
+        raise ProviderOutageError("All authorized provider slots failed for this request") from last_error
 
 
 def build_client(settings: Settings, destination: Destination = "local") -> OllamaClient | MultiProviderClient:

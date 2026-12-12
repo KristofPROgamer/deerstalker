@@ -45,6 +45,9 @@
     return res;
   }
   async function json(path, options) { return (await get(path,options)).json(); }
+  function removeCase(caseId, revision) {
+    return json("/api/cases/" + encodeURIComponent(caseId) + "?revision=" + revision, {method:"DELETE"});
+  }
   async function openFolder() {
     try {
       const result=await json("/api/open-folder",{method:"POST",headers:{"Content-Type":"application/json"},
@@ -84,11 +87,33 @@
         for (const j of jobs) {
           const row = el("p");
           row.append(link(j.roots.join(" · ") || j.id,caseUrl(active ? "Activity" : "Evidence",j.id)),
-            el("span"," — " + name(j.status) + " · " + j.counts.scanned + " examined · " +
-              j.counts.matched + " matched · " + new Date(j.created_at*1000).toLocaleString()));
+            el("span"," — " + name(j.status) + " · " + (j.counts.assessed_sources ?? j.counts.scanned) +
+              (j.counts.assessed_sources == null ? " processed · " : " assessed · ") +
+              j.counts.matched + " candidate files · " + new Date(j.created_at*1000).toLocaleString()));
           section.append(row);
         }
         $("library").append(section);
+      }
+      if (data.pending_removals?.length) {
+        const pending = el("section");
+        pending.append(el("h2","Pending case removal"));
+        for (const removal of data.pending_removals) {
+          const item = el("div");
+          item.append(el("p",(removal.roots.join(" · ") || removal.case_id) +
+            " · " + removal.files.length + " files awaiting removal"));
+          const retry = button("Retry removal", async () => {
+            retry.disabled = true;
+            try {
+              const result = await removeCase(removal.case_id, removal.revision);
+              if (result.removed) await library();
+              else notice(result.cleanup_pending.length + " files still await removal. Close open files and retry.");
+            } catch { notice("Removal could not finish. Refresh Cases and retry."); }
+            finally { retry.disabled = false; }
+          });
+          item.append(retry);
+          pending.append(item);
+        }
+        $("library").append(pending);
       }
       $("pages").replaceChildren();
       if (offset) $("pages").append(link("Previous cases","?offset=" + Math.max(0,offset-50)));
@@ -103,14 +128,20 @@
       clearTimeout(timer);
       try {
         const data = demo ? {...sample,discovery_complete:true} : await json(scan+"/progress");
-        $("phase").textContent = name(data.status);
+        const phase = $("phase");
+        const phaseLabel = data.publication_pending ? "Report publication needs attention" : name(data.status);
+        if (phase.textContent !== phaseLabel) phase.textContent = phaseLabel;
         const dl = $("counts");
         dl.replaceChildren();
         const c = data.counts;
         detail(dl,data.discovery_complete ? "Observed sources" : "Discovered so far",c.total);
         if(data.unknown_subtrees) detail(dl,"Subtrees of unknown size",data.unknown_subtrees);
-        detail(dl,"Examined",c.scanned);
-        detail(dl,"Matched files",c.matched);
+        detail(dl,"Processed source records",c.scanned);
+        if (c.read_sources != null) detail(dl,"Sources read",c.read_sources);
+        if (c.assessed_sources != null) detail(dl,"Sources with an assessment",c.assessed_sources);
+        if (c.successful_passes != null) detail(dl,"Distinct targets assessed",c.assessed_targets);
+        if (c.successful_passes != null) detail(dl,"Pass assessments recorded",c.successful_passes);
+        detail(dl,"Candidate files",c.matched);
         detail(dl,"Source errors",c.source_errors ?? c.errored);
         for (const [k,v] of Object.entries(c)) {
           if (k.startsWith("portable_")) detail(dl,"Phone " + k.slice(9),v);
@@ -119,7 +150,10 @@
         $("updated").textContent = "Last update " + new Date().toLocaleTimeString();
         const actions = $("actions");
         // Preserve the focused control while successive polls report the same phase.
-        const group = terminal.has(data.status) ? "terminal" : data.status === "cancel_requested" ? "draining" : "active";
+        let group = "active";
+        if (terminal.has(data.status)) group = "terminal";
+        else if (data.publication_pending) group = "publication";
+        else if (data.status === "cancel_requested") group = "draining";
         if (actions.dataset.group !== group) {
           actions.dataset.group = group;
           actions.replaceChildren(link("Review committed evidence",caseUrl("Evidence")));
@@ -137,9 +171,16 @@
             try { await json(scan+"/cancel",{method:"POST"}); await poll(); }
             catch { notice("Cancellation could not be confirmed. Retry after reconnecting."); }
           }));
+          if (group === "publication") actions.append(button("Retry report publication",async e => {
+            const retry = e.currentTarget;
+            retry.disabled = true;
+            try { await json(scan+"/retry-publication",{method:"POST"}); await poll(); }
+            catch { notice("Publication is still pending. Check that the output folder is writable and retry."); }
+            finally { retry.disabled = false; }
+          }));
         }
-        notice("");
-        if (!terminal.has(data.status)) timer = setTimeout(poll,1200);
+        notice(data.publication_pending ? "Review committed evidence while report publication is pending." : "");
+        if (!terminal.has(data.status) && !data.publication_pending) timer = setTimeout(poll,1200);
       } catch (e) {
         if (e.status === 404) { notice("This case was not found."); return; }
         notice("Connection lost. Showing the last received counts and retrying.");
@@ -155,7 +196,7 @@
     row.className = "source-row";
     row.dataset.sourceId = f.id;
     const matches = item.preferred.filter(r => r.affirmative ?? (r.relevance_score>=.5 || r.flagged_interesting));
-    row.append(el("summary",f.display_path + " — " + (coverage ? f.read_status : matches.length+" matching lead"+(matches.length===1?"":"s"))));
+    row.append(el("summary",f.display_path + " — " + (coverage ? f.read_status : matches.length+" candidate lead"+(matches.length===1?"":"s"))));
     function expand() {
       if (row.children.length > 1) return;
       const body = el("div");
@@ -164,7 +205,14 @@
       detail(dl,"Source",f.occurrence_id || f.id);
       detail(dl,"Full SHA-256",f.observed_sha256 || "Unverified");
       detail(dl,"Read status",f.read_status);
-      if(f.mtime) detail(dl,"Source modified",new Date(f.mtime*1000).toLocaleString());
+      const sourceMetadata = f.coverage?.source_metadata;
+      if (sourceMetadata) {
+        const mtime = sourceMetadata.source_mtime;
+        const label = {tar_member_header:"TAR header modification time",
+          device_shell_modified:"Device-reported modification time"}[sourceMetadata.mtime_source] || "Source modification time";
+        detail(dl,label,mtime == null ? "Unavailable" : new Date(mtime*1000).toLocaleString());
+      } else if (f.is_from_archive) detail(dl,"Source modification time","Unavailable");
+      else if (f.mtime) detail(dl,"Recorded modification time",new Date(f.mtime*1000).toLocaleString());
       if(item.duplicate) {
         const duplicates=new URL(caseUrl("Evidence"),location.href);
         duplicates.searchParams.set("sha256",item.duplicate.sha256);
@@ -177,18 +225,26 @@
       for (const r of item.preferred) {
         const lead = el("article");
         const info = el("dl");
-        detail(info,"Assessment",r.relation ?? "Legacy assessment");
-        detail(info,"Pass and model",r.pass_type+" · "+r.model_used);
-        detail(info,"Executor",r.provider);
-        if(r.model_digest) detail(info,"Model digest",r.model_digest);
+        detail(info,"Model assessment",r.model_relation ?? r.relation ?? "Legacy assessment");
+        if (r.review_status === "pending") detail(info,"Review","Pending human review");
+        detail(info,"Pass",r.pass_type);
+        if (r.requested_model) {
+          detail(info,"Requested model",r.requested_model);
+          detail(info,"Server-reported model",r.reported_model);
+        } else detail(info,"Recorded model",r.model_used);
+        detail(info,"Provider",r.provider);
+        if(r.model_digest) detail(info,"Recorded model digest",r.model_digest);
+        if(r.observed_model_digest) detail(info,"Preflight digest",
+          r.observed_model_digest + (r.observed_model ? " · " + r.observed_model : ""));
         const loc=r.locator || {};
-        detail(info,"Evidence",loc.quote || (loc.kind ? JSON.stringify(loc) : "Locator unavailable"));
+        detail(info,"Checked locator",loc.quote || (loc.kind ? JSON.stringify(loc) : "Locator unavailable"));
         lead.append(el("h2",prettyLead(r.intent_id)),el("p",r.summary),info);
         if(loc.kind==="image") lead.append(button("Show checked image",async e=>{
           const b=e.currentTarget;
           try {
             const image=el("img");
-            image.alt="Image supplied for "+prettyLead(r.intent_id)+"; checked region "+loc.box.join(", ");
+            image.alt="Image supplied for "+prettyLead(r.intent_id)+
+              (loc.box ? ". Cited region " + loc.box.join(", ") : ". Whole image cited.");
             image.style.maxWidth="100%";
             const obj=URL.createObjectURL(await (await get(base+"/images/"+encodeURIComponent(loc.sha256))).blob());
             image.onload=()=>URL.revokeObjectURL(obj);
@@ -222,7 +278,7 @@
     let state=JSON.parse(sessionStorage.getItem(stateKey)||"{}");
     input.value=state.q || ""; label.append(input);
     const filterLabel=el("label","Show"), select=el("select");
-    for(const [v,t] of [["all","All sources"],["matches","Matching sources"],["error","Failed sources"]])
+    for(const [v,t] of [["all","All sources"],["matches","Candidate sources"],["error","Failed sources"]])
       select.add(new Option(t,v));
     select.value=state.filter||"all"; filterLabel.append(select);
     form.append(label,filterLabel);
@@ -237,8 +293,8 @@
     };
     const lead=makeFilter("Lead",[["all","All leads"]],null);
     const depth=makeFilter("Pass",[["all","Both passes"],["fast","Fast"],["detailed","Detailed"]],state.depth);
-    const outcome=makeFilter("Outcome",[["all","All outcomes"],["verified_match","Verified match"],
-      ["explicit_negative","Explicit negative"],["partial","Partial input"],
+    const outcome=makeFilter("Outcome",[["all","All outcomes"],["candidate_match","Candidate for review"],
+      ["verified_match","Legacy positive assessment"],["explicit_negative","Model negative"],["partial","Partial input"],
       ["unsupported","Unsupported"],["unreadable","Unreadable"],["provider_unavailable","Provider unavailable"],
       ["provider_failure","Provider failure"],["invalid_response","Invalid response"],["cancelled","Cancelled"]],state.outcome);
     let loadedLeads=false;
@@ -270,7 +326,9 @@
         }
         state.revision=data.revision;
         sessionStorage.setItem(stateKey,JSON.stringify(state));
-        summary.textContent=(data.total ?? data.items.length)+" sources in view · "+data.job.counts.matched+" matched in case · "+name(data.job.status);
+        const candidates = data.job.counts.matched;
+        const claim = candidates===1 ? " candidate file" : " candidate files";
+        summary.textContent=(data.total ?? data.items.length)+" sources in view · "+candidates+claim+" in case · "+name(data.job.status);
         const selected=sessionStorage.getItem(key+":selected");
         list.replaceChildren(...data.items.map(item=>sourceRow(item,coverage,selected)));
         if(!data.items.length) list.append(el("p","No sources found for this view."));
@@ -317,7 +375,7 @@
       tools.setAttribute("aria-label","Case retention");
       panel.append(tools);
       panel.append(button("Open case folder",openFolder));
-      const showPreview=button("Preview case removal",async()=>{
+      async function reviewRemoval() {
         try {
           const plan=await json(base+"/retention");
           const description=el("p",plan.counts.sources+" saved sources and "+plan.files.length+" owned files. Store backups are retained.");
@@ -325,17 +383,27 @@
           actions.className="controls";
           for(const file of plan.files) description.append(el("small",file));
           tools.replaceChildren(description,actions);
-          if(plan.eligible) actions.append(button("Remove this case",async()=>{
-            if(!window.confirm("Remove this case and the listed files?")) return;
-            try { await get(base+"?revision="+plan.revision,{method:"DELETE"}); location.assign("cases.html"); }
-            catch { notice("Case removal could not finish. Refresh the preview before retrying."); }
+          if(plan.eligible) actions.append(button(plan.cleanup_started ? "Retry removal" : "Remove this case",async e=>{
+            if(!plan.cleanup_started && !window.confirm("Remove this case and the listed files?")) return;
+            const control=e.currentTarget;
+            control.disabled=true;
+            try {
+              const result=await removeCase(id,plan.revision);
+              if (result.removed) location.assign("cases.html");
+              else {
+                await reviewRemoval();
+                notice(result.cleanup_pending.length+" files still await removal. Close open files and retry.");
+              }
+            } catch { notice("Case removal could not finish. Refresh the preview before retrying."); }
+            finally { control.disabled=false; }
           }));
           else description.append(el("small","Removal becomes available when the investigation stops."));
           actions.append(button("Close preview",()=>{tools.replaceChildren(showPreview);showPreview.focus();}));
           description.tabIndex=-1;
           description.focus();
         } catch {notice("Case removal preview is unavailable.");}
-      });
+      }
+      const showPreview=button("Preview case removal",reviewRemoval);
       tools.append(showPreview);
     }
   }

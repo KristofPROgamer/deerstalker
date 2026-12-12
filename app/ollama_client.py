@@ -1,80 +1,17 @@
-"""Ollama HTTP client — the one module every analysis segment (fast pass,
-detailed pass, and anything else that needs a model judgement) calls into.
+"""Generate text and vision replies through an authorized Ollama recipient.
 
-Deliberately talks to `POST {OLLAMA_HOST}/api/generate`, not `/api/chat` —
-see PLAN.md §0. This is a documented, load-bearing choice: don't let a
-later segment quietly assume the `/api/chat` message-list shape instead.
+Local dispatch verifies the installed tag and capability before sending evidence.
+The generation envelope supplies the reported model name. The tag list supplies
+a separate digest observation that describes the model registry before dispatch.
 
-Every method here is synchronous/blocking. Callers that want concurrency
-(Segment 8/9) are expected to wrap calls to this class in their own
-`ThreadPoolExecutor`, bounded by `settings.ollama_max_concurrency` — this
-client does not manage concurrency itself.
-
-Reachability vs. errors, on purpose:
-  - Connection-level failures (Ollama not running / host unreachable /
-    request timeout) are retried with backoff, then raised as
-    `OllamaUnavailableError` once retries are exhausted. This is the
-    "is Ollama even up" failure mode.
-  - A transient server-side HTTP error response
-    (`_RETRYABLE_SERVER_ERROR_STATUS_CODES` -- 500/502/503/504: Ollama's
-    own backend having a bad moment, not a problem with the request) is
-    retried with the same backoff, then raised as `app.provider_errors
-    .ProviderUnavailableError` once exhausted -- see "Real-world addition"
-    below for why this is `ProviderUnavailableError`, not
-    `OllamaUnavailableError`, even for a plain local client.
-  - Any other HTTP error response (e.g. 404 for a model that isn't
-    pulled, 400 for a malformed request) means the server responded with
-    something retrying won't fix, so it's not retried here --
-    `response.raise_for_status()` lets `requests.HTTPError` propagate
-    directly. Callers (fast/detailed pass) should catch broadly per-file
-    regardless, per PLAN.md Segment 8's "one file's exception never kills
-    the pass" requirement, so this distinction mainly affects log
-    messages / retry behavior, not whether the pipeline survives.
-
-v1.5 addition (see DEERSTALKER_PLAN_v1_5.md, Segment 19): this same class
-also speaks to Ollama Cloud (`https://ollama.com`), not just a local
-`OLLAMA_HOST`. Pass `host_override=`/`api_key=`/`label=` to the
-constructor to get an Ollama-Cloud-flavored instance -- one such instance
-per configured Cloud API key is how `app.pipeline.worker_pool` builds its
-Ollama Cloud slots. All three params default to today's plain-local
-behavior, so every existing call site (`OllamaClient(settings)`) is
-unaffected. The one real behavioral change: an HTTP 429 response (rate
-limit / quota) is now raised as `app.provider_errors
-.ProviderRateLimitedError` instead of a generic `requests.HTTPError`, so
-the worker pool can retry that call on a different slot instead of
-failing it outright -- see that module's docstring for why this is kept
-distinct from `OllamaUnavailableError` below. This does not touch the
-connection-error/timeout retry path at all; that's still exactly the "is
-this slot even reachable" signal it always was.
-
-Real-world addition (post-Segment 24): the worker pool only caught
-`ProviderRateLimitedError`/`ProviderUnavailableError` from a borrowed
-slot -- a plain non-429 HTTP error (esp. 500/502/503/504, which cloud
-LLM backends throw fairly often under load, transiently) fell straight
-through the pool uncaught, permanently failing that one file's result
-even with other healthy slots sitting idle. `_post_with_retry` now
-retries those four status codes with the same backoff as a connection
-failure, then raises `app.provider_errors.ProviderUnavailableError` (not
-`OllamaUnavailableError`) once exhausted -- so a pool-wrapped Cloud slot
-gets retried on a different slot exactly like a 429 or a connection
-failure would be. This applies identically to a plain local client (no
-`host_override`/`api_key`): the pass engines only specially handle
-`OllamaUnavailableError`, so a `ProviderUnavailableError` from a local
-call is simply caught by their existing broad per-file handler -- the
-same "fail this one file, move on" outcome as before, just after a few
-backoff retries first instead of failing on the very first 500. Every
-other non-retryable HTTP error (400, 401, 403, 404, and any 5xx outside
-`_RETRYABLE_SERVER_ERROR_STATUS_CODES`) is completely untouched -- still
-an immediate, unretried `requests.HTTPError`, exactly as before. Segment
-19's own connection-error/timeout -> `OllamaUnavailableError` path (see
-"watch out for" in PROJECT_STATE.md's Segment 19 section) is also
-completely untouched -- this is a new, parallel retry path for a
-different failure mode, not a change to that one.
+Connection errors and transient server failures share a three-attempt budget.
+Exhaustion stops further requests in a local case. A commercial credential slot
+instead reports failure to its pool, which may try another authorized slot.
 """
 
 from __future__ import annotations
 
-from app.provider_reply import AdapterReply
+from app.provider_reply import AdapterReply, reported_identifier
 
 import json
 import time
@@ -85,7 +22,7 @@ import requests
 from app.destinations import OLLAMA_CLOUD, local_origin, model_name, request_direct
 from app.config import Settings, get_settings
 from app.log import logger
-from app.provider_errors import ProviderRateLimitedError, ProviderUnavailableError
+from app.provider_errors import ProviderOutageError, ProviderRateLimitedError, ProviderUnavailableError
 
 _MAX_ATTEMPTS = 3
 _BACKOFF_BASE_SECONDS = 1.0
@@ -101,11 +38,12 @@ _HEALTH_CHECK_TIMEOUT_SECONDS = 5
 _RETRYABLE_SERVER_ERROR_STATUS_CODES = frozenset({500, 502, 503, 504})
 
 
-class OllamaUnavailableError(Exception):
-    """Raised when Ollama can't be reached at all (connection refused,
-    DNS failure, repeated timeouts, ...) after retries are exhausted.
-    Distinct from an HTTP error response, which means Ollama *was*
-    reachable but returned a failure (see module docstring)."""
+class OllamaUnavailableError(ProviderOutageError):
+    """The local Ollama recipient is unavailable after bounded retries."""
+
+
+def _explicit_tag(model: str) -> str:
+    return model if ":" in model.rsplit("/", 1)[-1] else model + ":latest"
 
 
 class OllamaClient:
@@ -209,7 +147,7 @@ class OllamaClient:
 
     def _installed_model(self, model: str, tags: dict) -> dict:
         model_name(model, local=True)
-        requested = model if ":" in model.rsplit("/", 1)[-1] else model + ":latest"
+        requested = _explicit_tag(model)
         for entry in tags.get("models", []):
             if entry.get("name") in {model, requested}:
                 if entry.get("remote_model") or entry.get("remote_host") or not entry.get("digest"):
@@ -217,7 +155,7 @@ class OllamaClient:
                 return entry
         raise ValueError(f"Ollama requires an installed local model: {model}")
 
-    def _check_dispatch(self, model: str, vision: bool) -> str | None:
+    def _check_dispatch(self, model: str, vision: bool) -> tuple[str, str] | None:
         model_name(model, local=self._local)
         if not self._local:
             return None
@@ -233,7 +171,7 @@ class OllamaClient:
         required = "vision" if vision else "completion"
         if required not in spec.get("capabilities", []):
             raise ValueError(f"Ollama model {model} lacks the required {required} capability")
-        return installed["digest"]
+        return installed["name"], installed["digest"]
 
     def _generate(
         self,
@@ -255,115 +193,67 @@ class OllamaClient:
         if json_mode:
             payload["format"] = "json"
 
-        response_body = self._post_with_retry("/api/generate", payload)
+        response_body, observation = self._post_with_retry("/api/generate", payload)
         text = response_body.get("response", "")
 
         if json_mode:
-            return AdapterReply(_parse_json_response(text), provider=self._base_url,
-                                model=payload["model"], digest=response_body.get("_executor_digest"))
+            requested = payload["model"]
+            reported = reported_identifier(response_body.get("model"))
+            observed_model, observed_digest = observation or (None, None)
+            identity = "not_reported"
+            if reported:
+                identity = "reported"
+                if self._local:
+                    identity = ("request_consistent" if _explicit_tag(reported) == _explicit_tag(requested)
+                                else "mismatch")
+            return AdapterReply(
+                _parse_json_response(text), provider=self._base_url, model=reported or requested,
+                requested_model=requested, reported_model=reported, observed_model=observed_model,
+                observed_model_digest=observed_digest,
+                model_digest_source="ollama_tags_preflight" if observed_digest else None,
+                model_identity=identity,
+            )
         return text
 
-    def _post_with_retry(self, path: str, payload: dict) -> dict:
-        """POST to `{base_url}{path}` with retry+backoff on connection
-        errors/timeouts and on transient server errors
-        (`_RETRYABLE_SERVER_ERROR_STATUS_CODES` -- 500/502/503/504).
-        Raises `OllamaUnavailableError` if every attempt fails to
-        connect; raises `app.provider_errors.ProviderUnavailableError` if
-        every attempt instead gets one of those transient server-error
-        statuses (see module docstring's "Real-world addition" paragraph
-        for why these two exhaustion cases raise different exception
-        types even though the retry shape is identical). Any other HTTP
-        error response propagates immediately as `requests.HTTPError`,
-        unretried (see module docstring)."""
-        url = f"{self._base_url}{path}"
-        last_error: Exception | None = None
-
+    def _post_with_retry(self, path: str, payload: dict) -> tuple[dict, tuple[str, str] | None]:
+        """Bound retries for preflight and generation together, per authorized recipient."""
         for attempt in range(1, _MAX_ATTEMPTS + 1):
+            status = None
             try:
-                digest = self._check_dispatch(payload["model"], bool(payload.get("images")))
+                observation = self._check_dispatch(payload["model"], bool(payload.get("images")))
                 response = request_direct(
                     "POST", self._base_url, path,
                     json=payload,
                     headers=self._headers(),
                     timeout=self._settings.ollama_timeout_seconds,
                 )
-                if response.status_code == 429:
-                    # One slot's rate limit, not "Ollama is down" -- raised
-                    # immediately (not retried in this loop, same as any
-                    # other HTTP error response per the module docstring)
-                    # so the worker pool (Segment 21) can retry this same
-                    # call on a different slot instead.
-                    retry_after = response.headers.get("Retry-After")
-                    detail = f"; Retry-After={retry_after}" if retry_after else ""
-                    logger.warning(
-                        "ollama slot '%s' at %s was rate limited (HTTP 429)%s",
-                        self._label,
-                        url,
-                        detail,
-                    )
-                    raise ProviderRateLimitedError(
-                        f"ollama slot '{self._label}' at {url} was rate limited (HTTP 429){detail}"
-                    )
-                if response.status_code in _RETRYABLE_SERVER_ERROR_STATUS_CODES:
-                    # The server responded but with a transient-looking
-                    # error (its own backend having a bad moment, not a
-                    # problem with this request) -- retried with the same
-                    # backoff as a connection failure, below, rather than
-                    # the immediate-unretried treatment other HTTP errors
-                    # get.
-                    try:
-                        response.raise_for_status()
-                    except requests.HTTPError as exc:
-                        last_error = exc
-                        if attempt < _MAX_ATTEMPTS:
-                            backoff = _BACKOFF_BASE_SECONDS * (2 ** (attempt - 1))
-                            logger.warning(
-                                "ollama slot '%s' at %s returned HTTP %d (attempt %d/%d): %s — retrying in %.1fs",
-                                self._label,
-                                url,
-                                response.status_code,
-                                attempt,
-                                _MAX_ATTEMPTS,
-                                exc,
-                                backoff,
-                            )
-                            time.sleep(backoff)
-                            continue
-                        logger.error(
-                            "ollama slot '%s' at %s kept returning HTTP %d after %d attempts: %s",
-                            self._label,
-                            url,
-                            response.status_code,
-                            _MAX_ATTEMPTS,
-                            exc,
-                        )
-                        raise ProviderUnavailableError(
-                            f"ollama slot '{self._label}' at {url} kept returning "
-                            f"HTTP {response.status_code} after {_MAX_ATTEMPTS} attempts"
-                        ) from last_error
                 response.raise_for_status()
-                body = response.json()
-                body["_executor_digest"] = digest
-                return body
+                return response.json(), observation
+            except requests.HTTPError as exc:
+                if exc.response is None:
+                    raise
+                status = exc.response.status_code
+                if status == 429:
+                    if self._local:
+                        raise OllamaUnavailableError("Local Ollama is rate limited", status_code=429) from exc
+                    retry_after = exc.response.headers.get("Retry-After")
+                    detail = f"; Retry-After={retry_after}" if retry_after else ""
+                    raise ProviderRateLimitedError(f"Ollama slot rate limited (HTTP 429){detail}") from exc
+                if status not in _RETRYABLE_SERVER_ERROR_STATUS_CODES:
+                    raise
+                last_error = exc
             except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as exc:
                 last_error = exc
-                if attempt < _MAX_ATTEMPTS:
-                    backoff = _BACKOFF_BASE_SECONDS * (2 ** (attempt - 1))
-                    logger.warning(
-                        "ollama request to %s failed (attempt %d/%d): %s — retrying in %.1fs",
-                        url,
-                        attempt,
-                        _MAX_ATTEMPTS,
-                        exc,
-                        backoff,
-                    )
-                    time.sleep(backoff)
-                else:
-                    logger.error("ollama unreachable at %s after %d attempts: %s", url, _MAX_ATTEMPTS, exc)
+            if attempt < _MAX_ATTEMPTS:
+                backoff = _BACKOFF_BASE_SECONDS * (2 ** (attempt - 1))
+                logger.warning("Ollama request failed on attempt %d/%d (HTTP %s); retry in %.2fs",
+                               attempt, _MAX_ATTEMPTS, status, backoff)
+                time.sleep(backoff)
 
-        raise OllamaUnavailableError(
-            f"could not reach Ollama at {self._base_url} after {_MAX_ATTEMPTS} attempts"
-        ) from last_error
+        message = f"Ollama transport unavailable after {_MAX_ATTEMPTS} attempts"
+        if self._local:
+            raise OllamaUnavailableError(message, status_code=status) from last_error
+        raise ProviderUnavailableError(message) from last_error
 
 
 # --------------------------------------------------------------------------

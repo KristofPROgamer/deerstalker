@@ -25,8 +25,8 @@ from dataclasses import dataclass, field, replace
 from app import archives, db, portable_devices, scanner
 from app.config import Settings, get_settings
 from app.log import logger
-from app.models import AnalysisResult, FileRecord, ScanJob
-from app.output import finalize_output, preserve_staged_matches
+from app.models import ASSESSMENT_OUTCOMES, AnalysisResult, FileRecord, ScanJob
+from app.output import discard_preparation, finalize_output, preserve_staged_matches, verified_retained_copy
 from app.pipeline.detailed_pass import run_detailed_pass, select_candidates
 from app.pipeline.fast_pass import run_fast_pass
 from app.destinations import Destination, case_policy
@@ -39,6 +39,10 @@ _TERMINAL_STATUSES = {"done", "cancelled", "error", "interrupted", "complete_wit
 
 class _JobCancelled(Exception):
     """Internal control-flow signal; cancellation is an expected outcome."""
+
+
+class CaseCapacityError(RuntimeError):
+    """The desktop has reached its configured active case limit."""
 
 
 @dataclass
@@ -83,6 +87,14 @@ class Orchestrator:
         with self._lock:
             if job_id in self._case_stores:
                 return self._case_stores[job_id]
+            known_stores = tuple(self._stores.values())
+        if self._default_store is not None:
+            return self._default_store.for_case(job_id)
+        if len(known_stores) == 1:
+            return known_stores[0].for_case(job_id)
+        for store in known_stores:
+            if store.contains_case(job_id):
+                return store.for_case(job_id)
         return self.store_for_settings(get_settings()).for_case(job_id)
 
     def start_job(
@@ -118,7 +130,8 @@ class Orchestrator:
             intent_ids=normalized_intents,
             custom_query=normalized_query,
             status="pending",
-            counts={"total": 0, "scanned": 0, "matched": 0, "errored": 0},
+            counts={"total": 0, "scanned": 0, "matched": 0, "errored": 0, "read_sources": 0,
+                    "assessed_sources": 0, "assessed_targets": 0, "successful_passes": 0},
             output_folder=output_folder,
             report_path=None,
             created_at=time.time(),
@@ -137,6 +150,8 @@ class Orchestrator:
         live.thread = thread
         receipt = job.model_copy(deep=True)
         with self._lock:
+            if len(self._jobs) >= settings.max_active_cases:
+                raise CaseCapacityError("The active case limit has been reached. Try again after a case finishes.")
             store.create_job(job)
             self._case_stores[job.id] = store
             self._jobs[job_id] = live
@@ -156,7 +171,8 @@ class Orchestrator:
         exports = {(x["file_id"], x["intent_id"]): x for x in case.get_exports()}
         results = {(r.file_id, r.intent_id, r.pass_type): r for r in case.get_results(job_id)}
 
-        def finished(fid, lead):
+        def finished(record, lead):
+            fid = record.id
             fast = results.get((fid, lead, "fast"))
             if not fast:
                 return False
@@ -165,13 +181,14 @@ class Orchestrator:
             stage = "detailed" if deepen else "fast"
             result = results.get((fid, lead, stage))
             attempt = attempts.get((fid, lead, stage), {})
-            if not result or attempt.get("outcome") not in {"explicit_negative", "verified_match"}:
+            if not result or attempt.get("outcome") not in ASSESSMENT_OUTCOMES:
                 return False
             if attempt.get("details", {}).get("truncated"):
                 return False
-            return not result.is_match or bool(exports.get((fid, lead), {}).get("sha256"))
+            return not result.is_match or verified_retained_copy(prior, record, exports.get((fid, lead)))
 
-        return {r.id for r in case.get_files_for_job(job_id) if leads and all(finished(r.id, lead) for lead in leads)}
+        return {record.id for record in case.get_files_for_job(job_id)
+                if leads and all(finished(record, lead) for lead in leads)}
 
     def restart(self, job_id, settings):
         old = self.store_for(job_id).get_job(job_id)
@@ -195,7 +212,8 @@ class Orchestrator:
 
     def get_progress(self, job_id: str) -> dict:
         """Return durable progress plus the active item's label when available."""
-        job = self.store_for(job_id).get_job(job_id)
+        store = self.store_for(job_id)
+        job = store.get_job(job_id)
         if job is None:
             raise KeyError(job_id)
         with self._lock:
@@ -208,6 +226,7 @@ class Orchestrator:
             "current_file": current_file,
             "output_folder": job.output_folder,
             "report_path": job.report_path,
+            "publication_pending": live is None and job.status == "exporting" and store.has_committed_publication(),
             "cancel_requested": job.status in {"cancel_requested", "cancelled"},
             "discovery_complete": bool(job.counts.get("discovery_complete")),
             "unknown_subtrees": int(job.counts.get("unknown_subtrees", 0)),
@@ -216,15 +235,34 @@ class Orchestrator:
     def cancel(self, job_id: str) -> None:
         """Persist the cancellation request and let the owner settle in-flight work."""
         with self._lock:
-            job = self.store_for(job_id).get_job(job_id)
+            store = self.store_for(job_id)
+            job = store.get_job(job_id)
             if job is None:
                 raise KeyError(job_id)
             if job.status in _TERMINAL_STATUSES or job.status == "cancel_requested":
                 return
-            live = self._jobs.setdefault(job_id, _LiveJob())
+            if job.status == "exporting" and store.has_committed_publication():
+                return
+            live = self._jobs.get(job_id)
+            if live is None:
+                return
             live.cancel_event.set()
             job.status = "cancel_requested"
-            self.store_for(job.id).update_job(job)
+            store.update_job(job)
+
+    def retry_publication(self, job_id: str) -> dict:
+        """Complete a committed report generation after a transient publish error."""
+        with self._lock:
+            store = self.store_for(job_id)
+            job = store.get_job(job_id)
+            if job is None:
+                raise KeyError(job_id)
+            if job.status in _TERMINAL_STATUSES and job.report_path is not None:
+                return self.get_progress(job_id)
+            if job_id in self._jobs or not store.has_committed_publication():
+                raise ValueError("No report publication is awaiting retry")
+            store.finish_publication()
+            return self.get_progress(job_id)
 
     # ------------------------------------------------------------------
     # Worker-pool resolution (PLAN_v1_5.md §7 Segment 22)
@@ -247,8 +285,8 @@ class Orchestrator:
 
     def _run_job(self, job: ScanJob, settings: Settings, live: _LiveJob) -> None:
         """Run scan -> fast -> detailed -> output, persisting each transition."""
+        store = self.store_for(job.id)
         try:
-            store = self.store_for(job.id)
             with ExitStack() as resources:
                 resources.enter_context(store.analysis_workspace(settings))
                 self._set_status(job, live, "scanning")
@@ -256,25 +294,31 @@ class Orchestrator:
                 if isinstance(client, MultiProviderClient):
                     client.cancelled = live.cancel_event
                 if any(portable_devices.is_portable_root(root) for root in job.roots):
-                    final_job, write_report = self._run_portable_batched_job(job, effective, live, client)
+                    final_job, report_digests = self._run_portable_batched_job(job, effective, live, client)
                 else:
                     records, gaps = self._discover_files(job, settings, live, resources)
                     job.counts.update(total=len(records)+len(gaps), errored=len(gaps), discovery_complete=1)
                     self._analyze_batch(job, effective, live, records, client=client)
-                    final_job, write_report = self._prepare_export(job, settings, live)
+                    final_job, report_digests = self._prepare_export(job, settings, live)
             with self._lock:
                 self._raise_if_cancelled(live)
-                write_report()
-                store.update_job(final_job)
+                store.commit_publication(final_job, report_digests)
+            store.finish_publication()
             self._set_current_file(job.id, live, None)
             logger.info("scan job %s completed", job.id)
         except _JobCancelled:
             self._set_current_file(job.id, live, None)
+            self._discard_report_preparation(job)
             self._mark_cancelled(job, live)
             logger.info("scan job %s cancelled", job.id)
         except Exception as exc:
             self._set_current_file(job.id, live, None)
             logger.exception("scan job %s failed: %s", job.id, exc)
+            if job.status == "exporting" and store.has_committed_publication():
+                # The durable outcome owns these bytes. Startup can replay a
+                # failed rename without downgrading an already visible report.
+                return
+            self._discard_report_preparation(job)
             # A concurrent cancellation wins over an unrelated late failure.
             if live.cancel_event.is_set():
                 self._mark_cancelled(job, live)
@@ -286,6 +330,15 @@ class Orchestrator:
         finally:
             with self._lock:
                 self._jobs.pop(job.id, None)
+                self._case_stores.pop(job.id, None)
+
+    @staticmethod
+    def _discard_report_preparation(job):
+        if job.status == "exporting":
+            try:
+                discard_preparation(job)
+            except (OSError, ValueError):
+                logger.warning("Uncommitted report staging could not be removed")
 
     def _discover_files(
         self,
@@ -390,7 +443,9 @@ class Orchestrator:
                         self._set_current_file(job.id, live, f"Could not copy phone file: {display_path}")
 
                 try:
-                    with portable_devices.staged_batches(root, settings, on_progress=on_stage_progress) as batches:
+                    with portable_devices.staged_batches(
+                        root, settings, on_progress=on_stage_progress, cancelled=live.cancel_event,
+                    ) as batches:
                         for batch in batches:
                             self._raise_if_cancelled(live)
                             logger.info(
@@ -413,7 +468,7 @@ class Orchestrator:
                                 self._analyze_batch(job, settings, live, records, client=client)
                                 self._raise_if_cancelled(live)
                                 preserved = preserve_staged_matches(
-                                    job, {record.id for record in records}, store=self.store_for(job.id),
+                                    job, settings, {record.id for record in records}, store=self.store_for(job.id),
                                     check=lambda: self._raise_if_cancelled(live))
                                 logger.info("portable batch %d: preserved %d matching file(s)", batch.index, preserved)
                                 self._refresh_match_count(job)
@@ -443,9 +498,9 @@ class Orchestrator:
         store = self.store_for(job.id)
         publication = None
 
-        def capture(final_job, write_report):
+        def capture(final_job, report_digests):
             nonlocal publication
-            publication = final_job, write_report
+            publication = final_job, report_digests
 
         finalize_output(job, settings, store=store, check=lambda: self._raise_if_cancelled(live), publish=capture)
         return publication

@@ -233,7 +233,8 @@ _ENV_FILE_BASENAME_PREFIX = ".env."  # .env.local, .env.production, ...
 _MAX_TABULAR_LINES = 500            # .csv / .tsv
 _MAX_XLSX_ROWS_PER_SHEET = 50       # .xlsx — PLAN.md: "sample first N rows/sheet"
 _PDF_RENDER_PAGE_COUNT = 3          # pages rendered when a PDF looks scanned
-_PDF_MIN_AVG_CHARS_PER_PAGE = 30.0  # below this average -> "suspiciously little text"
+_PDF_MIN_TEXT_CHARS = 30
+_XLSX_MAX_COLUMNS = 256
 _PDF_RENDER_MAX_LONG_EDGE_PX = 1024  # matches PLAN.md Segment 6's stated image convention
 _PDF_RENDER_JPEG_QUALITY = 85
 _PDF_RENDER_MAX_ZOOM = 4.0          # sanity cap for unusually small/odd page sizes
@@ -268,7 +269,8 @@ def extract(
     """
     detail_level = _normalized_detail_level(detail_level)
     ext = record.ext.lower()
-    basename = os.path.basename(record.path).lower()
+    # Snapshot names and temporary archive member paths are storage details.
+    basename = record.display_path.replace("\\", "/").rsplit("/", 1)[-1].lower()
 
     if ext in _PLAIN_TEXT_EXTENSIONS or ext in _CODE_EXTENSIONS or _is_known_text_basename(basename):
         return _extract_plain_text(record, settings, detail_level)
@@ -326,27 +328,34 @@ def _decode_bytes(raw: bytes, truncated: bool = False) -> tuple[str, str]:
     import codecs
     for bom, encoding in ((codecs.BOM_UTF32_LE, "utf-32"), (codecs.BOM_UTF32_BE, "utf-32"),
                           (codecs.BOM_UTF16_LE, "utf-16"), (codecs.BOM_UTF16_BE, "utf-16"),
-                          (codecs.BOM_UTF8, "utf-8-sig"), (b"", "utf-8")):
+                          (codecs.BOM_UTF8, "utf-8-sig")):
         if raw.startswith(bom):
             decoder = codecs.getincrementaldecoder(encoding)()
             try:
                 return decoder.decode(raw, final=not truncated), encoding
             except UnicodeDecodeError:
                 return raw.decode("latin-1"), "latin-1"
-    raise AssertionError("unreachable")
 
-
-def _cap_lines(text: str, max_lines: int) -> tuple[str, bool]:
-    """Cap `text` to its first `max_lines` lines. Returns `(text,
-    truncated)`. A note is appended when truncated, so it's obvious to
-    a reader (human or model) that rows were cut, not just silently
-    absent."""
-    lines = text.split("\n")
-    if len(lines) <= max_lines:
-        return text, False
-    kept = lines[:max_lines]
-    kept.append(f"... ({len(lines) - max_lines} more line(s) not shown)")
-    return "\n".join(kept), True
+    sample = raw[:4096]
+    if b"\0" in sample and len(sample) >= 8:
+        # ASCII-heavy wide text has a strongly asymmetric NUL-byte pattern.
+        # Leave other encodings uncertain instead of guessing from a single NUL.
+        sample = sample[:len(sample) // 2 * 2]
+        even, odd = sample[::2], sample[1::2]
+        for zero_lane, text_lane, encoding in ((odd, even, "utf-16-le"), (even, odd, "utf-16-be")):
+            if zero_lane.count(0) * 5 < len(zero_lane) * 4 or text_lane.count(0) * 20 > len(text_lane):
+                continue
+            try:
+                text = codecs.getincrementaldecoder(encoding)().decode(raw, final=not truncated)
+            except UnicodeDecodeError:
+                break
+            if all(ch.isprintable() or ch in "\r\n\t" for ch in text[:2048]):
+                return text, encoding
+            break
+    try:
+        return codecs.getincrementaldecoder("utf-8")().decode(raw, final=not truncated), "utf-8"
+    except UnicodeDecodeError:
+        return raw.decode("latin-1"), "latin-1"
 
 
 def _char_budget(settings: Settings) -> int:
@@ -369,8 +378,8 @@ def _metadata_only_payload(record: FileRecord, error: str) -> ContentPayload:
         kind="metadata_only",
         text_excerpt=None,
         images_b64=[],
-        metadata={"error": error},
-        truncated=False,
+        metadata={"error": error, "unexamined_ranges": [{"unit": "source", "reason": "extraction failed"}]},
+        truncated=True,
     )
 
 
@@ -387,19 +396,32 @@ def _extract_plain_text(record: FileRecord, settings: Settings, detail_level: st
         return _metadata_only_payload(record, f"could not read file: {exc}")
 
     text, encoding_used = _decode_bytes(raw, byte_truncated)
-    truncated = byte_truncated
-
+    unexamined = []
+    if byte_truncated:
+        unexamined.append({"unit": "byte", "start": len(raw), "end": max(len(raw) + 1, record.size_bytes),
+                           "reason": "file read byte limit"})
+    if "\0" in text:
+        unexamined.append({"unit": "source", "component": "text encoding", "reason": "embedded NULs leave decoding uncertain"})
+    coverage = {}
     if record.ext.lower() in (".csv", ".tsv"):
-        text, line_truncated = _cap_lines(text, _tabular_line_limit(detail_level))
-        truncated = truncated or line_truncated
+        line_limit = _tabular_line_limit(detail_level)
+        lines = text.split("\n", line_limit)
+        if len(lines) > line_limit and lines[-1]:
+            unexamined.append({"unit": "line", "start": line_limit + 1,
+                               "reason": "tabular line sample limit"})
+            lines.pop()
+            text = "\n".join(lines)
+        coverage["lines_examined"] = {"start": 1, "end": len(lines) - int(lines[-1] == "")}
 
     return ContentPayload(
         file_id=record.id,
         kind="text",
         text_excerpt=text,
         images_b64=[],
-        metadata={"encoding": encoding_used, "encoding_fallback": encoding_used == "latin-1", "byte_range": [0, len(raw)], "bytes_read": len(raw), "detail_level": detail_level},
-        truncated=truncated,
+        metadata={"encoding": encoding_used, "encoding_fallback": encoding_used in {"latin-1", "utf-16-le", "utf-16-be"},
+                  "byte_range": [0, len(raw)], "bytes_read": len(raw), "detail_level": detail_level,
+                  "coverage": coverage, "unexamined_ranges": unexamined},
+        truncated=bool(unexamined),
     )
 
 
@@ -430,70 +452,82 @@ def _extract_pdf(record: FileRecord, settings: Settings, detail_level: str) -> C
 
     char_budget = _char_budget(settings)
     text_parts: list[str] = []
-    total_chars = 0
-    pages_read = 0
-    budget_hit = False
-    for page in reader.pages[:min(page_count, 128)]:
+    text_regions = []
+    unexamined = []
+    visual_pages = []
+    cursor = 0
+    pages_examined = 0
+    for index in range(min(page_count, 128)):
+        if cursor >= char_budget:
+            break
+        page = reader.pages[index]
+        page_number = index + 1
+        text_failed = False
         try:
             page_text = page.extract_text() or ""
         except Exception as exc:
             logger.debug("pypdf failed to extract text from one page of %s: %s", record.display_path, exc)
             page_text = ""
-        text_parts.append(page_text)
-        total_chars += len(page_text)
-        pages_read += 1
-        if total_chars >= char_budget:
-            budget_hit = True
-            break
+            text_failed = True
+        if len(page_text.strip()) < _PDF_MIN_TEXT_CHARS or _pdf_has_graphics(page):
+            visual_pages.append(page_number)
+        if text_failed:
+            unexamined.append({"unit": "page", "start": page_number, "end": page_number, "component": "text",
+                               "reason": "page text extraction failed"})
+        if page_text:
+            joiner = "\n\n" if text_parts else ""
+            remaining = max(0, char_budget - cursor - len(joiner))
+            excerpt = page_text[:remaining]
+            if excerpt:
+                text_parts.append(joiner + excerpt)
+                start = cursor + len(joiner)
+                cursor = start + len(excerpt)
+                text_regions.append({"page": page_number, "start": start, "end": cursor})
+            if len(excerpt) < len(page_text):
+                unexamined.append({"unit": "page", "start": page_number, "end": page_number, "component": "text",
+                                   "reason": "structured document text limit"})
+        pages_examined = page_number
 
-    text = "\n\n".join(text_parts)
-    avg_chars_per_page = total_chars / pages_read if pages_read else 0.0
-    truncated = budget_hit or pages_read < page_count
+    if pages_examined < page_count:
+        unexamined.append({"unit": "page", "start": pages_examined + 1, "end": page_count,
+                           "reason": "structured document text or page limit"})
 
-    if avg_chars_per_page >= _PDF_MIN_AVG_CHARS_PER_PAGE:
-        return ContentPayload(
-            file_id=record.id,
-            kind="text",
-            text_excerpt=text,
-            images_b64=[],
-            metadata={"page_count": page_count, "avg_chars_per_page": round(avg_chars_per_page, 1), "detail_level": detail_level},
-            truncated=truncated,
-        )
-
-    # Suspiciously little text relative to page count -- likely a
-    # scanned/image-only PDF. Render the first few pages as images so
-    # the vision model has something to actually look at.
-    images_b64, render_error = _render_pdf_pages(record.path, detail_level)
-    metadata: dict[str, Any] = {
-        "page_count": page_count,
-        "avg_chars_per_page": round(avg_chars_per_page, 1),
-        "rendered_pages": len(images_b64),
-        "detail_level": detail_level,
-    }
-    if render_error:
-        metadata["render_error"] = render_error
-
-    if images_b64:
-        return ContentPayload(
-            file_id=record.id,
-            kind="mixed",
-            text_excerpt=text or None,
-            images_b64=images_b64,
-            metadata=metadata,
-            truncated=truncated or page_count > _pdf_render_page_count(detail_level),
-        )
-
-    # Couldn't render either (pymupdf missing, or every page failed to
-    # render) -- fall back to whatever thin text was found, rather than
-    # giving up on the file entirely.
+    page_limit = _pdf_render_page_count(detail_level)
+    sample = visual_pages[:page_limit]
+    rendered = _render_pdf_pages(record.path, detail_level, sample)
+    for number in visual_pages:
+        if number not in rendered:
+            reason = "PDF image sample limit" if number not in sample else "page rendering unavailable"
+            unexamined.append({"unit": "page", "start": number, "end": number, "component": "visual",
+                               "reason": reason})
+    text = "".join(text_parts)
+    kind = "mixed" if rendered else ("text" if text.strip() else "metadata_only")
     return ContentPayload(
         file_id=record.id,
-        kind="text" if text.strip() else "metadata_only",
+        kind=kind,
         text_excerpt=text or None,
-        images_b64=[],
-        metadata=metadata,
-        truncated=truncated,
+        images_b64=list(rendered.values()),
+        metadata={"page_count": page_count, "pages_examined": pages_examined, "rendered_pages": len(rendered),
+                  "avg_chars_per_page": round(len(text) / max(pages_examined, 1), 1),
+                  "detail_level": detail_level, "unexamined_ranges": unexamined,
+                  "coverage": {"text_regions": text_regions,
+                               "image_regions": [{"image": image, "page": number}
+                                                 for image, number in enumerate(rendered, 1)]}},
+        truncated=bool(unexamined),
     )
+
+
+def _pdf_has_graphics(page):
+    """Include images, forms, painted paths and annotations on text-bearing pages."""
+    paint = {b"Do", b"INLINE IMAGE", b"S", b"s", b"f", b"F", b"f*", b"B", b"B*", b"b", b"b*", b"sh"}
+    try:
+        if page.get("/Annots"):
+            return True
+        contents = page.get_contents()
+        return contents is not None and any(op in paint for _, op in contents.operations)
+    except Exception:
+        # A failed inspection can't establish that the text alone covers a page.
+        return True
 
 
 def _pdf_render_page_count(detail_level: str) -> int:
@@ -508,45 +542,34 @@ def _pdf_render_jpeg_quality(detail_level: str) -> int:
     return _DETAIL_PDF_RENDER_JPEG_QUALITY if detail_level == "detailed" else _PDF_RENDER_JPEG_QUALITY
 
 
-def _render_pdf_pages(path: str, detail_level: str) -> tuple[list[str], str | None]:
-    """Render the first `_PDF_RENDER_PAGE_COUNT` pages of the PDF at
-    `path` to base64-encoded JPEGs (no data-uri prefix, matching
-    `ContentPayload.images_b64`'s documented shape), scaled so each
-    page's long edge is about `_PDF_RENDER_MAX_LONG_EDGE_PX` pixels —
-    the convention PLAN.md's Segment 6 spec states for images generally
-    ("downscale to a max long edge (e.g. 1024px)"), applied here since
-    Segment 6 doesn't exist yet for this module to delegate to (worth
-    reconciling once it does — see PROJECT_STATE.md). Returns
-    `(images_b64, error_message_or_None)`. Never raises: a mid-loop
-    failure on one page just returns whatever pages rendered
-    successfully before it; total failure returns `([], error)`."""
-    if not _HAS_FITZ:
-        return [], "pymupdf not installed"
+def _render_pdf_pages(path: str, detail_level: str, pages: list[int]) -> dict[int, str]:
+    """Return bounded JPEG derivatives keyed by one-based source page."""
+    if not pages or not _HAS_FITZ:
+        return {}
 
     try:
         doc = fitz.open(path)
-    except Exception as exc:
-        return [], f"could not open PDF for rendering: {exc}"
+    except Exception:
+        return {}
 
-    images: list[str] = []
+    images = {}
     try:
-        page_count = doc.page_count
-        for i in range(min(_pdf_render_page_count(detail_level), page_count)):
+        for number in pages:
             try:
-                page = doc[i]
+                page = doc[number - 1]
                 rect = page.rect
                 long_edge_pts = max(rect.width, rect.height) or 1.0
                 zoom = min(_pdf_render_long_edge(detail_level) / long_edge_pts, _PDF_RENDER_MAX_ZOOM)
                 pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom))
                 jpg_bytes = pix.tobytes("jpg", jpg_quality=_pdf_render_jpeg_quality(detail_level))
-                images.append(base64.b64encode(jpg_bytes).decode("ascii"))
+                images[number] = base64.b64encode(jpg_bytes).decode("ascii")
             except Exception as exc:
-                logger.debug("could not render PDF page %d of %s: %s", i, path, exc)
+                logger.debug("could not render PDF page %d of %s: %s", number, path, exc)
                 continue
     finally:
         doc.close()
 
-    return images, None
+    return images
 
 
 # --------------------------------------------------------------------------
@@ -563,45 +586,87 @@ def _extract_docx(record: FileRecord, settings: Settings, detail_level: str) -> 
     except Exception as exc:
         return _metadata_only_payload(record, f"could not open DOCX: {exc}")
 
+    from docx.opc.constants import RELATIONSHIP_TYPE
+    from docx.text.paragraph import Paragraph
+    from docx.table import Table
+
     char_budget = _char_budget(settings)
-    parts: list[str] = []
-    total_chars = 0
-    truncated = False
+    parts = []
+    regions = []
+    unexamined = _office_package_gaps(document.part.package.parts)
+    containers = [(str(document.part.partname), document.element.body, document)]
+    for relation in document.part.rels.values():
+        if not relation.is_external and relation.reltype in {RELATIONSHIP_TYPE.HEADER, RELATIONSHIP_TYPE.FOOTER}:
+            part = relation.target_part
+            containers.append((str(part.partname), part.element, document))
 
-    for para in document.paragraphs:
-        text = para.text
-        if not text.strip():
+    cursor = 0
+    handled = set()
+    for name, element, owner in containers:
+        if name in handled:
             continue
-        parts.append(text)
-        total_chars += len(text)
-        if total_chars >= char_budget:
-            truncated = True
-            break
-
-    if not truncated:
-        for table in document.tables:
-            row_break = False
-            for row in table.rows:
-                row_text = "\t".join(cell.text for cell in row.cells)
-                if not row_text.strip():
-                    continue
-                parts.append(row_text)
-                total_chars += len(row_text)
-                if total_chars >= char_budget:
-                    truncated = True
-                    row_break = True
-                    break
-            if row_break:
+        handled.add(name)
+        for index, block in enumerate(element.iterchildren(), 1):
+            tag = block.tag.rsplit("}", 1)[-1]
+            if tag == "p":
+                text = Paragraph(block, owner).text
+            elif tag == "tbl":
+                table = Table(block, owner)
+                text = "\n".join("\t".join(cell.text for cell in row.cells) for row in table.rows)
+            elif tag in {"sectPr"}:
+                continue
+            else:
+                unexamined.append({"unit": "block", "start": index, "end": index, "part": name,
+                                   "component": tag, "reason": "unsupported Word block"})
+                continue
+            if any(child.tag.rsplit("}", 1)[-1] in {"txbxContent", "sdt", "ins", "del", "altChunk", "oMath", "oMathPara"}
+                   for child in block.iter()):
+                unexamined.append({"unit": "block", "start": index, "end": index, "part": name,
+                                   "component": "complex Word content", "reason": "not all XML content is represented as paragraph or table text"})
+            if not text.strip():
+                continue
+            joiner = "\n" if parts else ""
+            remaining = max(0, char_budget - cursor - len(joiner))
+            excerpt = text[:remaining]
+            if excerpt:
+                parts.append(joiner + excerpt)
+                start = cursor + len(joiner)
+                cursor = start + len(excerpt)
+                regions.append({"part": name, "block": index, "start": start, "end": cursor})
+            if len(excerpt) < len(text):
+                unexamined.append({"unit": "block", "start": index, "part": name,
+                                   "reason": "structured document text limit"})
                 break
 
     return ContentPayload(
         file_id=record.id,
         kind="text",
-        text_excerpt="\n".join(parts),
+        text_excerpt="".join(parts),
         images_b64=[],
-        metadata={"paragraph_count": len(document.paragraphs), "table_count": len(document.tables), "detail_level": detail_level},
-        truncated=truncated,
+        metadata={"paragraph_count": len(document.paragraphs), "table_count": len(document.tables), "detail_level": detail_level,
+                  "coverage": {"text_regions": regions}, "unexamined_ranges": unexamined},
+        truncated=bool(unexamined),
     )
+
+
+def _office_package_gaps(parts):
+    """Identify parts the current text extraction does not examine."""
+    groups = {
+        "embedded media": ("/media/", "/drawings/", "/embeddings/", "/charts/", "/diagrams/", "/activex/"),
+        "comments": ("/comments", "/threadedcomments/"),
+        "footnotes and endnotes": ("/footnotes", "/endnotes"),
+        "linked data": ("/externallinks/", "/querytables/", "/pivot"),
+    }
+    counts = dict.fromkeys(groups, 0)
+    for part in parts:
+        name = ("/" + str(getattr(part, "partname", part)).lstrip("/")).lower()
+        for component, patterns in groups.items():
+            if any(pattern in name for pattern in patterns):
+                counts[component] += 1
+                break
+    return [{"unit": "package_part", "component": component, "count": count,
+             "reason": "Office component outside the text extractor scope"}
+            for component, count in counts.items() if count]
 
 
 # --------------------------------------------------------------------------
@@ -613,49 +678,89 @@ def _extract_xlsx(record: FileRecord, settings: Settings, detail_level: str) -> 
     if not _HAS_OPENPYXL:
         return _metadata_only_payload(record, "openpyxl not installed")
 
-    try:
-        workbook = openpyxl.load_workbook(record.path, read_only=True, data_only=True)
-    except Exception as exc:
-        return _metadata_only_payload(record, f"could not open XLSX: {exc}")
+    from contextlib import ExitStack
+    from zipfile import ZipFile
 
     char_budget = _char_budget(settings)
-    parts: list[str] = []
-    total_chars = 0
-    truncated = False
-    sheet_names = list(workbook.sheetnames)
-
+    row_limit = _xlsx_row_limit(detail_level)
+    parts = []
+    cursor = 0
+    rows_examined = {}
+    regions = []
     try:
-        for sheet_name in sheet_names:
-            sheet = workbook[sheet_name]
-            parts.append(f"## Sheet: {sheet_name}")
-            row_count = 0
-            budget_hit = False
-            for row in sheet.iter_rows(values_only=True):
-                row_limit = _xlsx_row_limit(detail_level)
-                if row_count >= row_limit:
-                    parts.append(f"... (more rows not shown, capped at {row_limit}/sheet)")
-                    truncated = True
-                    break
-                row_text = "\t".join("" if v is None else str(v) for v in row)
-                parts.append(row_text)
-                total_chars += len(row_text)
-                row_count += 1
-                if total_chars >= char_budget:
-                    truncated = True
-                    budget_hit = True
-                    break
-            if budget_hit:
-                break
-    finally:
-        workbook.close()
+        with ExitStack() as resources:
+            workbook = openpyxl.load_workbook(record.path, read_only=True, data_only=False)
+            resources.callback(workbook.close)
+            cached = openpyxl.load_workbook(record.path, read_only=True, data_only=True)
+            resources.callback(cached.close)
+            with ZipFile(record.path) as package:
+                unexamined = _office_package_gaps(package.namelist())
+            sheet_names = workbook.sheetnames
+            for sheet_name in sheet_names:
+                sheet = workbook[sheet_name]
+                if cursor >= char_budget:
+                    unexamined.append({"unit": "worksheet", "sheet": sheet_name, "reason": "structured document text limit"})
+                    continue
+                if not hasattr(sheet, "iter_rows"):
+                    unexamined.append({"unit": "worksheet", "sheet": sheet_name, "reason": "non-tabular worksheet"})
+                    continue
+                column_count = sheet.max_column
+                column_limit = min(column_count or _XLSX_MAX_COLUMNS, _XLSX_MAX_COLUMNS)
+                if column_count is None or column_count > column_limit:
+                    gap = {"unit": "column", "start": column_limit + 1, "sheet": sheet_name,
+                           "reason": "column sample limit"}
+                    if column_count is not None:
+                        gap["end"] = column_count
+                    unexamined.append(gap)
+                separator = "\n" if parts else ""
+                heading = f"{separator}## Sheet: {sheet_name}"
+                parts.append(heading[:char_budget - cursor])
+                cursor += len(parts[-1])
+
+                formula_rows = sheet.iter_rows(max_col=column_limit)
+                saved_rows = cached[sheet_name].iter_rows(max_col=column_limit, values_only=True)
+                rows_examined[sheet_name] = 0
+                for row_index, (row, saved) in enumerate(zip(formula_rows, saved_rows), 1):
+                    if row_index > row_limit or cursor >= char_budget:
+                        gap = {"unit": "row", "start": row_index, "sheet": sheet_name,
+                               "reason": "worksheet row sample limit" if row_index > row_limit else "structured document text limit"}
+                        if sheet.max_row is not None and sheet.max_row >= row_index:
+                            gap["end"] = sheet.max_row
+                        unexamined.append(gap)
+                        break
+                    values = []
+                    for cell, cached_value in zip(row, saved):
+                        value = cell.value
+                        if cell.data_type == "f":
+                            formula = value if isinstance(value, str) else getattr(value, "text", None)
+                            if formula is None:
+                                unexamined.append({"unit": "cell", "sheet": sheet_name, "cell": cell.coordinate,
+                                                   "component": "formula", "reason": "formula expression unavailable"})
+                            value = " ".join(str(entry) for entry in (formula, cached_value) if entry is not None)
+                        values.append("" if value is None else str(value))
+                    row_text = "\t".join(values)
+                    excerpt = row_text[:max(0, char_budget - cursor - 1)]
+                    start = cursor + 1
+                    parts.append("\n" + excerpt)
+                    cursor = start + len(excerpt)
+                    rows_examined[sheet_name] = row_index
+                    if excerpt:
+                        regions.append({"sheet": sheet_name, "row": row_index, "start": start, "end": cursor})
+                    if len(excerpt) < len(row_text):
+                        unexamined.append({"unit": "row", "start": row_index, "end": row_index, "sheet": sheet_name,
+                                           "reason": "structured document text limit"})
+    except Exception as exc:
+        return _metadata_only_payload(record, f"could not read XLSX: {exc}")
 
     return ContentPayload(
         file_id=record.id,
         kind="text",
-        text_excerpt="\n".join(parts),
+        text_excerpt="".join(parts),
         images_b64=[],
-        metadata={"sheet_count": len(sheet_names), "sheet_names": sheet_names, "detail_level": detail_level},
-        truncated=truncated,
+        metadata={"sheet_count": len(sheet_names), "sheet_names": sheet_names, "detail_level": detail_level,
+                  "rows_examined": rows_examined, "coverage": {"text_regions": regions},
+                  "unexamined_ranges": unexamined},
+        truncated=bool(unexamined),
     )
 
 
@@ -676,24 +781,35 @@ def _extract_pptx(record: FileRecord, settings: Settings, detail_level: str) -> 
     slide_count = len(presentation.slides)
     char_budget = _char_budget(settings)
     parts: list[str] = []
-    total_chars = 0
-    truncated = False
-    slides_read = 0
+    cursor = 0
+    regions = []
+    unexamined = []
 
     for i, slide in enumerate(presentation.slides, start=1):
+        if cursor >= char_budget:
+            unexamined.append({"unit": "slide", "start": i, "end": slide_count,
+                               "reason": "structured document text limit"})
+            break
         slide_parts = [f"## Slide {i}"]
-        for shape in slide.shapes:
+        for shape_number, shape in enumerate(slide.shapes, 1):
+            reason = None
             try:
-                if getattr(shape, "has_text_frame", False) and shape.text_frame.text.strip():
-                    slide_parts.append(shape.text_frame.text)
+                if getattr(shape, "has_text_frame", False):
+                    if shape.text_frame.text.strip():
+                        slide_parts.append(shape.text_frame.text)
                 elif getattr(shape, "has_table", False):
                     for row in shape.table.rows:
                         row_text = "\t".join(cell.text for cell in row.cells)
                         if row_text.strip():
                             slide_parts.append(row_text)
+                else:
+                    reason = "slide shape outside the text extractor scope"
             except Exception as exc:
                 logger.debug("skipping one shape on slide %d of %s: %s", i, record.display_path, exc)
-                continue
+                reason = "slide shape extraction failed"
+            if reason:
+                unexamined.append({"unit": "shape", "slide": i, "start": shape_number, "end": shape_number,
+                                   "reason": reason})
 
         # `slide.notes_slide` *creates* a notes slide as a side effect if
         # one doesn't already exist -- `has_notes_slide` is the
@@ -705,22 +821,30 @@ def _extract_pptx(record: FileRecord, settings: Settings, detail_level: str) -> 
                     slide_parts.append(f"[speaker notes] {notes_text}")
         except Exception as exc:
             logger.debug("skipping notes on slide %d of %s: %s", i, record.display_path, exc)
+            unexamined.append({"unit": "slide", "start": i, "end": i, "component": "speaker notes",
+                               "reason": "speaker note extraction failed"})
 
         slide_text = "\n".join(slide_parts)
-        parts.append(slide_text)
-        total_chars += len(slide_text)
-        slides_read += 1
-        if total_chars >= char_budget:
-            truncated = True
+        joiner = "\n\n" if parts else ""
+        excerpt = slide_text[:max(0, char_budget - cursor - len(joiner))]
+        if excerpt:
+            parts.append(joiner + excerpt)
+            start = cursor + len(joiner)
+            cursor = start + len(excerpt)
+            regions.append({"slide": i, "start": start, "end": cursor})
+        if len(excerpt) < len(slide_text):
+            unexamined.append({"unit": "slide", "start": i, "end": slide_count,
+                               "reason": "structured document text limit"})
             break
 
     return ContentPayload(
         file_id=record.id,
         kind="text",
-        text_excerpt="\n\n".join(parts),
+        text_excerpt="".join(parts),
         images_b64=[],
-        metadata={"slide_count": slide_count, "detail_level": detail_level},
-        truncated=truncated or slides_read < slide_count,
+        metadata={"slide_count": slide_count, "detail_level": detail_level,
+                  "coverage": {"text_regions": regions}, "unexamined_ranges": unexamined},
+        truncated=bool(unexamined),
     )
 
 
@@ -874,7 +998,7 @@ def _run_selftest() -> None:  # noqa: C901 - linear fixture-building test, not w
             payload = extract(make_record(text_pdf_path), settings)
             report("sample.pdf (real text)", payload)
             assert payload is not None and payload.kind == "text"
-            assert payload.metadata["avg_chars_per_page"] >= _PDF_MIN_AVG_CHARS_PER_PAGE
+            assert payload.metadata["avg_chars_per_page"] >= _PDF_MIN_TEXT_CHARS
         else:
             print("  [sample.pdf] skipped -- pymupdf not installed, can't build a fixture")
 

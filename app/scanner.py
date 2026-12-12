@@ -228,6 +228,9 @@ def walk(root: str, settings: Settings) -> Iterator[FileRecord]:
         if excluded(root):
             yield gap(root, "selected root contains application-owned state")
             return
+        # Windows returns the filesystem's spelling, including in
+        # case-sensitive directories. Do this after rejecting link aliases.
+        root = root.resolve(strict=True)
     except OSError:
         yield gap(root, "selected root unavailable; subtree size unknown")
         return

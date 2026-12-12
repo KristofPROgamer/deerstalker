@@ -64,6 +64,7 @@ any other binary they don't recognize, and comes out `kind="metadata_only"`
 
 from __future__ import annotations
 
+import math
 import os
 import re
 import shutil
@@ -380,6 +381,7 @@ def _expand_one_archive(
                 budget=budget,
                 source_archive_id=source_archive_id,
                 out=out,
+                tar_header_mtime=member.mtime if fmt == "tar" else None,
             )
     finally:
         try:
@@ -401,6 +403,7 @@ def _process_extracted_member(
     budget: ExtractionBudget,
     source_archive_id: str,
     out: list[FileRecord],
+    tar_header_mtime: float | None = None,
 ) -> None:
     """A file has just been extracted to `on_disk_path`. If it's itself
     an archive and we haven't hit `max_depth`, recurse into it (its
@@ -408,6 +411,12 @@ def _process_extracted_member(
     normal leaf `FileRecord`."""
     record = _leaf_file_record(on_disk_path, display_path, source_archive_id)
     record.id = identity
+    if tar_header_mtime and math.isfinite(tar_header_mtime):
+        # A TAR member's declared POSIX modification time is independent
+        # of its staging file. Epoch zero also serves as a missing-date marker.
+        record.coverage["source_metadata"] = {
+            "source_mtime": tar_header_mtime, "mtime_source": "tar_member_header",
+        }
     if depth < max_depth and is_archive(on_disk_path):
         first_child = len(out)
         expanded = _expand_one_archive(

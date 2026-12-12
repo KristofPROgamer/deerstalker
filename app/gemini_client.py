@@ -78,7 +78,7 @@ this parsing logic in sync across both copies by hand.
 
 from __future__ import annotations
 
-from app.provider_reply import AdapterReply
+from app.provider_reply import AdapterReply, reported_identifier
 
 import json
 import time
@@ -217,12 +217,17 @@ class GeminiClient:
         if json_mode:
             payload["generationConfig"] = {"responseMimeType": "application/json"}
 
-        response_body = self._post_with_retry(model or self._model, payload)
+        requested = model or self._model
+        response_body = self._post_with_retry(requested, payload)
         text = _extract_text(response_body, label=self._label)
 
         if json_mode:
-            return AdapterReply(_parse_json_response(text), provider=GEMINI,
-                                model=response_body.get("modelVersion") or model or self._model)
+            reported = reported_identifier(response_body.get("modelVersion"))
+            return AdapterReply(
+                _parse_json_response(text), provider=GEMINI, model=reported or requested,
+                requested_model=requested, reported_model=reported,
+                model_identity="reported" if reported else "not_reported",
+            )
         return text
 
     def _post_with_retry(self, model: str, payload: dict) -> dict:

@@ -44,16 +44,11 @@ class Shell:
         self.copies = []
         self.copying = copying
 
-    def NameSpace(self, folder):
-        directory = Path(folder)
-        shell = self
-        class Target:
-            def CopyHere(self, item, flags):
-                if shell.copying:
-                    shell.copying(item, directory)
-                shell.copies.append((item.Name, directory))
-                (directory / item.Name).write_bytes(item.data)
-        return Target()
+    def complete_copy(self, item, destination, cancelled=None):
+        if self.copying:
+            self.copying(item, destination.parent)
+        self.copies.append((item.Name, destination.parent))
+        destination.write_bytes(item.data)
 
 
 class StagingTest(unittest.TestCase):
@@ -140,12 +135,15 @@ class StagingTest(unittest.TestCase):
         shell = Shell(items)
         events = []
         files = [(item, item.Name, item.Name) for item in items]
-        with patch.object(phone, "_iter_source_files", return_value=files), patch.object(phone, "_COPY_TIMEOUT_SECONDS", .15):
+        with (
+            patch.object(phone, "_iter_source_files", return_value=files),
+            patch.object(phone, "_copy_completed", side_effect=shell.complete_copy),
+        ):
             batches = list(phone._stage_batches(shell, object(), "synthetic-root", "sample", self.staging, 16,
                                                 lambda name, *rest: events.append(name)))
         rows = [r for batch in batches for r in batch.records]
         self.assertEqual([r.status for r in rows], ["error", "error", "pending"])
-        self.assertIn("timed out", rows[0].error_message)
+        self.assertIn("differs from its declared source size", rows[0].error_message)
         self.assertIn("limit", rows[1].error_message)
         self.assertEqual([name for name, _ in shell.copies], ["partial.txt", "ok.txt"])
         self.assertEqual(events.count("staged"), 1)
@@ -181,6 +179,7 @@ class StagingTest(unittest.TestCase):
         with patch.object(phone, "_shell_session", return_value=contextlib.nullcontext(shell)), \
              patch.object(phone, "_find_storage_folder", return_value=object()), \
              patch.object(phone, "_iter_source_files", return_value=files), \
+             patch.object(phone, "_copy_completed", side_effect=shell.complete_copy), \
              patch.object(phone, "_stage_batches", side_effect=small_batches):
             orchestrator = Orchestrator(client=FixedModel())
             job = orchestrator.start_job([str(local), phone.encode_root("synthetic-phone")], ["work_docs"],

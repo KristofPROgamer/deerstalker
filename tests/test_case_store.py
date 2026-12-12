@@ -45,7 +45,8 @@ def local_api():
                 raise RuntimeError("Local API did not start")
             session.trust_env = False
             session.headers["Authorization"] = "Bearer " + owned.token
-            yield lambda path, **kwargs: session.get(f"http://127.0.0.1:{port}"+path, timeout=10, **kwargs)
+            yield lambda path, method="GET", **kwargs: session.request(
+                method, f"http://127.0.0.1:{port}"+path, timeout=10, **kwargs)
         finally:
             server.should_exit = True
             thread.join(10)

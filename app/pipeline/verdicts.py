@@ -3,7 +3,6 @@
 import base64
 import hashlib
 import math
-import re
 import time
 import uuid
 
@@ -37,11 +36,11 @@ def _locator(evidence, payload, ranges):
         image, box = evidence["image"], evidence.get("box")
         if type(image) is not int or not 1 <= image <= len(payload.images_b64):
             raise InvalidVerdict("image index outside supplied images")
-        if (not isinstance(box, list) or len(box) != 4
+        if "box" in evidence and (not isinstance(box, list) or len(box) != 4
                 or not all(type(v) in (float, int) and 0 <= v <= 1 for v in box)
                 or box[0] >= box[2] or box[1] >= box[3]):
             raise InvalidVerdict("invalid normalized image region")
-        return {"kind": "image", "image": image, "box": box,
+        return {"kind": "image", "image": image, "box": box, "scope": "region" if box else "whole_image",
                 "sha256": hashlib.sha256(base64.b64decode(payload.images_b64[image-1])).hexdigest()}
     if "metadata_key" in evidence:
         key = evidence["metadata_key"]
@@ -55,7 +54,23 @@ def _locator(evidence, payload, ranges):
     return {}
 
 
+def _include_source_regions(locator, record, pass_type):
+    coverage = record.coverage.get(pass_type, {}).get("coverage", {})
+    if locator.get("kind") == "text":
+        regions = [region for region in coverage.get("text_regions", [])
+                   if region["start"] < locator["end"] and region["end"] > locator["start"]]
+    elif locator.get("kind") == "image":
+        regions = [region for region in coverage.get("image_regions", []) if region["image"] == locator["image"]]
+    else:
+        return
+    if regions:
+        locator["source_regions"] = regions
+
+
 def parse_verdict(response, record, job, intent_id, pass_type, payload, model, client, ranges):
+    attested = isinstance(response, AdapterReply)
+    if attested and response.model_identity == "mismatch":
+        raise InvalidVerdict("Provider reported a model inconsistent with the requested model")
     if not isinstance(response, dict) or "_parse_error" in response:
         raise InvalidVerdict("provider did not return valid JSON")
     score = response.get("relevance_score")
@@ -74,24 +89,20 @@ def parse_verdict(response, record, job, intent_id, pass_type, payload, model, c
     locator = _locator(response.get("evidence"), payload, ranges)
     if relation != "absent" and not locator:
         raise InvalidVerdict("missing evidence pointer")
-    if relation == "supports" and locator.get("kind") == "text":
-        # If a supplied sentence explicitly denies its own evidence, defer it
-        # for review. A short quote alone can remove the qualifying clause.
-        text = payload.text_excerpt
-        start = locator["prompt_offset"]
-        left = max(text.rfind(ch, 0, start) for ch in ".!?\n") + 1
-        ends = [text.find(ch, start + len(locator["quote"])) for ch in ".!?\n"]
-        end = min((i for i in ends if i >= 0), default=len(text))
-        if re.search(r"\b(explicitly absent|not present|does not (?:depict|contain)|was absent)\b",
-                     text[left:end], re.IGNORECASE):
-            relation = "contradicts"
-    attested = isinstance(response, AdapterReply)
+    _include_source_regions(locator, record, pass_type)
+    # A grounded pointer identifies the source material. The relation is still
+    # a model assertion, including when a sentence has several entities or clauses.
+    candidate = relation == "supports" and score >= 0.5
+    review_status = "pending" if relation == "supports" or response["flagged_interesting"] else None
+    provenance = response.provenance() if attested else {"provider": type(client).__name__}
     return AnalysisResult(
         id=str(uuid.uuid4()), file_id=record.id, job_id=job.id, intent_id=intent_id,
         pass_type=pass_type, tags=tags, relevance_score=score, summary=response["summary"],
         reasoning=response["reasoning"], flagged_interesting=response["flagged_interesting"],
-        affirmative=relation == "supports" and score >= 0.5, relation=relation, locator=locator,
+        affirmative=candidate, relation=relation, model_relation=relation, review_status=review_status,
+        locator=locator,
         input_partial=payload.truncated,
-        model_used=response.model if attested else model, model_digest=response.digest if attested else None,
-        provider=response.provider if attested else type(client).__name__, created_at=time.time(),
+        model_used=response.model if attested else model,
+        requested_model=(response.requested_model or model) if attested else model,
+        created_at=time.time(), **provenance,
     )

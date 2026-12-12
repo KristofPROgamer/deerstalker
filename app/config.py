@@ -63,14 +63,18 @@ class Settings:
     # by a literal anywhere in v1.5 -- slot counts themselves are always
     # len(ollama_cloud_api_keys) + len(google_api_keys).
     worker_pool_max_slots: int | None = None
+    max_active_cases: int = 4
+    max_case_copy_mb: int = 5120
 
     def __post_init__(self) -> None:
         for name in ("ollama_timeout_seconds", "gemini_timeout_seconds", "ollama_max_concurrency",
-                     "max_archive_total_mb", "max_file_read_mb", "portable_stage_batch_gib"):
+                     "max_archive_total_mb", "max_file_read_mb", "portable_stage_batch_gib", "max_case_copy_mb"):
             if getattr(self, name) < 1:
                 raise ValueError(f"{name.upper()} must be positive")
         if not 1 <= self.app_port <= 65535:
             raise ValueError("APP_PORT must be between 1 and 65535")
+        if not 1 <= self.max_active_cases <= 16:
+            raise ValueError("APP_MAX_ACTIVE_CASES must be between 1 and 16")
         if self.max_archive_depth < 0:
             raise ValueError("MAX_ARCHIVE_DEPTH must be nonnegative")
         if self.worker_pool_max_slots is not None and self.worker_pool_max_slots < 0:
@@ -117,6 +121,8 @@ class Settings:
             max_archive_total_mb=_integer("MAX_ARCHIVE_TOTAL_MB", 2000),
             max_file_read_mb=_integer("MAX_FILE_READ_MB", 25),
             app_port=_integer("APP_PORT", 8731),
+            max_active_cases=_integer("APP_MAX_ACTIVE_CASES", 4),
+            max_case_copy_mb=_integer("MAX_CASE_COPY_MB", 5120),
             portable_stage_dir=os.getenv("PORTABLE_STAGE_DIR") or None,
             portable_stage_batch_gib=_integer("PORTABLE_STAGE_BATCH_GIB", 5),
             ollama_cloud_host=os.getenv("OLLAMA_CLOUD_HOST", "https://ollama.com"),

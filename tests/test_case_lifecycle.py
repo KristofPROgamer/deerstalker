@@ -79,7 +79,7 @@ class LifecycleTests(unittest.TestCase):
                 orchestrator, job, case = self.start(Model())
                 state = self.poll(orchestrator, job)
                 self.assertEqual(state["status"], "complete_with_gaps")
-                self.assertEqual([a["outcome"] for a in case.get_attempts()], ["verified_match", "invalid_response"])
+                self.assertEqual([a["outcome"] for a in case.get_attempts()], ["candidate_match", "invalid_response"])
                 [result] = case.get_results(job.id)
                 self.assertEqual((result.pass_type, result.provider, result.model_used, result.model_digest),
                                  ("fast", "actual", "test-fast", "executor-digest"))

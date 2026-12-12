@@ -166,17 +166,19 @@ INTENTS: dict[str, SearchIntent] = {
     "forgotten": SearchIntent(
         id="forgotten",
         label="Old & Forgotten",
-        description="Files untouched for years or orphaned from software you no longer have.",
+        description="Files with old modification dates or signs that they belong to obsolete software.",
         icon="🕸️",
         fast_prompt_template=(
-            "Look for old, forgotten files: content that appears untouched for a very long time "
-            "based on whatever timestamp metadata is available, or files that look orphaned from "
-            "software that's probably no longer installed."
+            "Look for files with old modification dates or evidence that they belong to obsolete software. "
+            "The supplied mtime_age_days_at_case_start is the number of whole days since last modification. "
+            "A modification date does not establish access, use, or installed software. "
+            "Treat a missing age as unknown."
         ),
         detailed_prompt_template=(
-            "This file was already flagged as possibly old or forgotten. Use whatever timestamp or "
-            "version metadata is available to judge how stale it really is, and note if it looks "
-            "tied to software or data that's probably gone now."
+            "Review the age or version evidence supplied in this pass. "
+            "The supplied mtime_age_days_at_case_start is the number of whole days since last modification. "
+            "Use modification age only as evidence for modification. "
+            "Describe any separate source evidence about obsolete software or an older version."
         ),
     ),
     "interesting": SearchIntent(

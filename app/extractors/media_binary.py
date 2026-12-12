@@ -315,7 +315,8 @@ def _metadata_only_payload(record: FileRecord, error: str, extra_metadata: dict 
     two extractors, and this keeps each extractor file self-contained,
     matching how neither imports private helpers from the other)."""
     logger.warning("could not extract %s (%s): %s", record.display_path, record.ext, error)
-    metadata: dict[str, Any] = {"error": error}
+    metadata: dict[str, Any] = {"error": error,
+                                "unexamined_ranges": [{"unit": "source", "reason": "extraction failed"}]}
     if extra_metadata:
         metadata.update(extra_metadata)
     return ContentPayload(
@@ -324,7 +325,7 @@ def _metadata_only_payload(record: FileRecord, error: str, extra_metadata: dict 
         text_excerpt=None,
         images_b64=[],
         metadata=metadata,
-        truncated=False,
+        truncated=True,
     )
 
 
@@ -338,8 +339,9 @@ def _bare_metadata_fallback(record: FileRecord, note: str) -> ContentPayload:
         kind="metadata_only",
         text_excerpt=None,
         images_b64=[],
-        metadata={"ext": record.ext, "mime_type": record.mime_type, "note": note},
-        truncated=False,
+        metadata={"ext": record.ext, "mime_type": record.mime_type, "note": note,
+                  "unexamined_ranges": [{"unit": "source", "reason": "content extractor unavailable"}]},
+        truncated=True,
     )
 
 
@@ -352,44 +354,66 @@ def _extract_image(record: FileRecord, settings: Settings, detail_level: str) ->
     if not _HAS_PILLOW:
         return _metadata_only_payload(record, "Pillow not installed")
 
+    images = []
+    regions = []
+    unexamined = []
+    max_long_edge, jpeg_quality = _image_limits(detail_level)
+    sample_limit = 3 if detail_level == "detailed" else 1
     try:
         with Image.open(record.path) as img:
-            if img.width * img.height > 32_000_000:
-                return _metadata_only_payload(record, "image exceeds decoded pixel limit")
-            img.load()  # forces the actual pixel decode now, inside this try — this
-            # is what surfaces "truncated image" errors; without it, Image.open()'s
-            # lazy loading would let a corrupt file slip past unnoticed until some
-            # later, harder-to-attribute point.
             width, height = img.size
+            frames = getattr(img, "n_frames", 1)
             metadata: dict[str, Any] = {
                 "width": width,
                 "height": height,
                 "format": img.format,
                 "mode": img.mode,
+                "frame_count": frames,
             }
             metadata.update(_extract_exif_metadata(img))
-
-            max_long_edge, jpeg_quality = _image_limits(detail_level)
-            resized = _downscale_for_model(img, max_long_edge)
-            jpeg_bytes = _encode_jpeg(resized, jpeg_quality)
+            for index in range(min(frames, sample_limit)):
+                frame = index + 1
+                try:
+                    img.seek(index)
+                    if img.width * img.height > 32_000_000:
+                        raise ValueError("image exceeds decoded pixel limit")
+                    img.load()
+                    resized = _downscale_for_model(img, max_long_edge)
+                    encoded = _encode_jpeg(resized, jpeg_quality)
+                except Exception:
+                    unexamined.append({"unit": "frame", "start": frame, "end": frame,
+                                       "reason": "image frame unavailable or exceeds decoded pixel limit"})
+                    continue
+                images.append(base64.b64encode(encoded).decode("ascii"))
+                regions.append({"image": len(images), "frame": frame, "width": resized.width,
+                                "height": resized.height, "source_width": img.width, "source_height": img.height})
+                if max(img.size) > max_long_edge:
+                    unexamined.append({"unit": "frame", "start": frame, "end": frame, "component": "original resolution",
+                                       "reason": "image downscaled to the model input limit"})
 
     except Exception as exc:
         return _metadata_only_payload(record, f"could not open/process image: {exc}")
 
-    image_b64 = base64.b64encode(jpeg_bytes).decode("ascii")
-    long_edge = max(width, height)
+    if frames > sample_limit:
+        unexamined.append({"unit": "frame", "start": sample_limit + 1, "end": frames,
+                           "reason": "frame sample limit"})
+    if not images:
+        return _metadata_only_payload(record, "no image frame could be decoded",
+                                      {**metadata, "unexamined_ranges": unexamined})
 
     return ContentPayload(
         file_id=record.id,
         kind="image",
         text_excerpt=None,
-        images_b64=[image_b64],
+        images_b64=images,
         metadata={
             **metadata,
             "detail_level": detail_level,
             "model_max_long_edge_px": max_long_edge,
+            "coverage": {"image_regions": regions},
+            "unexamined_ranges": unexamined,
         },
-        truncated=long_edge > max_long_edge,
+        truncated=bool(unexamined),
     )
 
 
@@ -536,6 +560,9 @@ def _extract_audio_video(record: FileRecord, settings: Settings) -> ContentPaylo
         notes.append("no technical metadata could be extracted (unsupported/corrupt file, or both mutagen and ffprobe unavailable)")
     if notes:
         metadata["extraction_notes"] = notes
+    metadata["unexamined_ranges"] = [
+        {"unit": "stream", "component": media_kind, "reason": "media content outside the metadata extractor scope"}
+    ]
 
     return ContentPayload(
         file_id=record.id,
@@ -543,7 +570,7 @@ def _extract_audio_video(record: FileRecord, settings: Settings) -> ContentPaylo
         text_excerpt=None,
         images_b64=[],
         metadata=metadata,
-        truncated=False,
+        truncated=True,
     )
 
 
@@ -694,6 +721,7 @@ def _extract_unknown(record: FileRecord, settings: Settings) -> ContentPayload:
         "declared_mime_type": record.mime_type,
         "sniffed_mime_type": sniffed_mime,
         "magic_available": _HAS_MAGIC,
+        "unexamined_ranges": [{"unit": "source", "reason": "unsupported format; metadata only"}],
     }
     try:
         metadata["size_bytes"] = os.path.getsize(record.path)
@@ -706,7 +734,7 @@ def _extract_unknown(record: FileRecord, settings: Settings) -> ContentPayload:
         text_excerpt=None,
         images_b64=[],
         metadata=metadata,
-        truncated=False,
+        truncated=True,
     )
 
 

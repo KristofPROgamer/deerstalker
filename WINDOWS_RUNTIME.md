@@ -6,14 +6,19 @@ From the application checkout, select the exact installed interpreter. For examp
 
 ```powershell
 py -3.11 tools\prepare_windows_runtime.py .runtime
+starter.bat --check-runtime
 .runtime\venv\Scripts\python.exe -m unittest discover -v
 .runtime\venv\Scripts\python.exe -m app.archives --selftest
-.runtime\venv\Scripts\python.exe main.py
+starter.bat
 ```
 
 The installer requires a new destination. Keep the private base and its venv together at their original paths. A failed installation leaves an INSTALL_INCOMPLETE marker. Choose another new destination for a retry. To revert an installation, start the prior interpreter from the same checkout. Restore the matching case database backup before reverting a schema revision.
 
-The installer copies the selected CPython standard library and desktop runtime, excludes its installed site packages, verifies the official Windows x64 SQLite ZIP by SHA3-256, creates a private venv, and installs exact hashes from the two requirements locks. The proxy-tools dependency uses a source distribution built with the pinned build tools. Use --sqlite-zip and --wheels to install from previously downloaded archives. Test installations used both options with network-independent package resolution.
+The installer copies the selected CPython standard library and desktop runtime, excludes its installed site packages, verifies the official Windows x64 SQLite ZIP by SHA3-256, creates a private venv, and installs exact hashes from the two requirements locks. The proxy-tools dependency uses a source distribution built with the pinned build tools. Bootstrapping the build lock accepts wheels only. Use `--sqlite-zip` and `--wheels` to install from previously downloaded archives. Test installations used both options with network-independent package resolution.
+
+`starter.bat` checks the private interpreter version and its base and venv paths before launch. The desktop process verifies the on-disk SQLite SHA-256, the library path loaded by Windows, and SQLite's reported version and source ID. The check-only command runs the same validation without opening the desktop. To refresh existing build tools, prepare a new private runtime with the current lock. Keep the previous runtime in place until the replacement passes verification, and reinstall at the final destination so the venv retains valid paths.
+
+The Windows build lock uses pip 26.3, setuptools 84.2.1, wheel 0.48.0 and packaging 26.4. The first three pins include the fixes identified for the older tools in the independent audit. `packaging` is wheel's runtime dependency and uses the same pin as the application lock. [pip release](https://pypi.org/project/pip/26.3/) · [setuptools release](https://pypi.org/project/setuptools/84.2.1/) · [wheel release](https://pypi.org/project/wheel/0.48.0/) · [independent audit](docs/audits/2026-12-05/supply/SUPPLY.md)
 
 ## Native component manifest
 
@@ -45,7 +50,9 @@ Archive, PDF, Office, image and media decoding on Windows runs in child processe
 
 A case shares MAX_ARCHIVE_TOTAL_MB between its simultaneously retained extraction contexts. Closing a context releases its scratch reservation. The case budget counts up to 4,096 archive members, including directories. The ZIP central directory is bounded to 8 MiB. ZIP and TAR entry ordinals retain separate occurrences even when member names coincide on Windows. The optional 7z reader marks a duplicate-name list as ambiguous when its reader cannot select an individual entry.
 
-Portable batches use PORTABLE_STAGE_BATCH_GIB and a separate temporary directory per batch. A file with an unavailable size or a size above the configured limit produces an explicit failed record. A transfer ends on an exact size match, or fails after a 30-second stall or five-minute deadline. Removing a physical device mid-call still depends on the response of the host's Explorer driver. The controlled phone tests exercise two batches, temporary cleanup, partial transfer and digest-preserving exports. Physical MTP certification remains pending.
+Concurrent snapshots within one store share a separate in-flight byte allowance of MAX_ARCHIVE_TOTAL_MB. Waiting snapshots observe cancellation and have a 30-second reservation deadline. APP_MAX_ACTIVE_CASES defaults to four. A submission receives HTTP 429 when the desktop has filled all configured slots. MAX_CASE_COPY_MB defaults to 5120 MiB and bounds the cumulative source copies of each investigation, including copies retained from earlier phone batches. Copies already verified for that case count once per retained path.
+
+Portable batches use PORTABLE_STAGE_BATCH_GIB and a separate temporary directory per batch. A file with an unavailable size or a size above the configured limit produces an explicit failed record. The staging process requires successful Shell item-completion notification, an ordinary destination file and the exact device-reported size. It can stop a copy worker on cancellation or after five minutes. Explorer enumeration and source-property queries depend on the driver. Physical-device qualification still requires matching trusted device hashes to the whole staged and exported bytes. [Windows Shell operation contract](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifileoperation-performoperations)
 
 The operational log retains three files of up to 1 MiB each. Event names, durations and numeric counts remain available. Runtime text operands and exception content are suppressed. Historical logs from older builds may contain paths or queries and require the operator's retention decision.
 
@@ -53,3 +60,5 @@ The operational log retains three files of up to 1 MiB each. Event names, durati
 ## Interrupted scratch recovery
 
 The desktop startup acquires its case-store ownership lock and checks scratch leases before marking interrupted investigations. Each active archive, phone batch and native-analysis snapshot has a unique directory, a matching ownership marker and a process-held OS lock. A new process can reclaim an abandoned allocation in the configured scratch roots after its creator exits. A changed root, an unmarked legacy folder, a mismatched marker or a live lease remains available for manual review.
+
+Case removal records its pending paths before deleting files. Cases displays a retry action when a reader or filesystem error blocks removal. Startup also retries unfinished removals. Store migration backups remain available for rollback and follow the operator's backup retention policy.

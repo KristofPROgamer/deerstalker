@@ -1,18 +1,4 @@
-"""Shared exception types for multi-provider (Ollama Cloud + Gemini) worker
-slots. See DEERSTALKER_PLAN_v1_5.md section 4.
-
-These exist so a single provider client (`OllamaClient` in Ollama-Cloud
-mode, `GeminiClient`) can report "this one slot/key had a problem" in a way
-the worker pool (Segment 21) can tell apart from "the whole backend is
-down" -- which is what `app.ollama_client.OllamaUnavailableError` means
-today and must go on meaning: both pass engines treat it as a signal to
-stop the entire fast/detailed pass (see plan section 1). A rate limit on
-one of ten Ollama Cloud keys, or a timeout hitting one of seven Gemini
-keys, is not that. It's the pool's job to catch these two types, retry the
-same call on a different slot, and only fall back to a plain `RuntimeError`
-if every slot has been tried and failed -- never re-raising or converting
-either of these into `OllamaUnavailableError`.
-"""
+"""Distinguish a failed credential slot from loss of the case's recipient."""
 
 from __future__ import annotations
 
@@ -42,3 +28,11 @@ class ProviderUnavailableError(Exception):
     distinguish "rate limited" from "network/connectivity/server problem"
     on a per-slot basis.
     """
+
+
+class ProviderOutageError(RuntimeError):
+    """The selected case recipient exhausted its available transport retries."""
+
+    def __init__(self, message: str, *, status_code: int | None = None):
+        super().__init__(message)
+        self.status_code = status_code

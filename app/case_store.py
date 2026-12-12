@@ -6,6 +6,8 @@ import json
 import os
 import sqlite3
 import stat
+import threading
+import time
 import uuid
 from contextlib import contextmanager, closing, nullcontext
 from pathlib import Path
@@ -13,7 +15,7 @@ from pathlib import Path
 from app import scratch
 from app.models import AnalysisResult, FileRecord, ScanJob
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 TERMINAL = frozenset({"done", "cancelled", "error", "interrupted", "complete_with_gaps", "failed"})
 _SCHEMA = (
     """CREATE TABLE cases(id TEXT PRIMARY KEY, created_at REAL NOT NULL, status TEXT NOT NULL,
@@ -58,6 +60,11 @@ _IDENTITY_SCHEMA = (
 )
 
 
+_PUBLICATION_SCHEMA = """CREATE TABLE IF NOT EXISTS report_publications(
+    case_id TEXT PRIMARY KEY REFERENCES cases ON DELETE CASCADE,
+    job_doc TEXT NOT NULL, digests TEXT NOT NULL)"""
+
+
 def _occurrence(job_id, file_id):
     return uuid.uuid5(uuid.NAMESPACE_URL, job_id + "\0" + file_id).hex
 
@@ -73,6 +80,8 @@ class Store:
 
     def __init__(self, path):
         self.path = Path(path).resolve()
+        self._snapshot_capacity = threading.Condition()
+        self._snapshot_bytes = 0
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with closing(self.connect()) as conn:
             version = conn.execute("PRAGMA user_version").fetchone()[0]
@@ -87,6 +96,11 @@ class Store:
                 version = conn.execute("PRAGMA user_version").fetchone()[0]
                 if version == SCHEMA_VERSION:
                     return
+                if version == 2:
+                    self._backup(3)
+                    conn.execute(_PUBLICATION_SCHEMA)
+                    conn.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
+                    return
                 if version == 1:
                     self._backup(2)
                     for sql in _IDENTITY_SCHEMA:
@@ -95,6 +109,7 @@ class Store:
                         json_extract(doc,'$.observed_sha256'),min(rev) FROM source_versions
                         WHERE json_extract(doc,'$.observed_sha256') IS NOT NULL AND
                         json_extract(doc,'$.digest_ranges[0].whole')=1 GROUP BY case_id,file_id""")
+                    conn.execute(_PUBLICATION_SCHEMA)
                     conn.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
                     return
                 if version != 0:
@@ -106,7 +121,7 @@ class Store:
                     raise RuntimeError("Unrecognized database layout; migration was stopped")
                 if names:
                     self._backup()
-                for sql in _SCHEMA + _IDENTITY_SCHEMA:
+                for sql in _SCHEMA + _IDENTITY_SCHEMA + (_PUBLICATION_SCHEMA,):
                     conn.execute(sql)
                 if names:
                     self._migrate_legacy(conn)
@@ -117,6 +132,7 @@ class Store:
     def connect(self):
         conn = sqlite3.connect(self.path, timeout=30)
         conn.row_factory = sqlite3.Row
+        conn.create_function("casefold", 1, str.casefold, deterministic=True)
         conn.execute("PRAGMA foreign_keys=ON")
         return conn
 
@@ -190,17 +206,81 @@ class Store:
 
     def reconcile_interrupted(self):
         """Call once after the desktop has exclusive ownership of this store."""
+        from app.log import logger
+        from app.output import archive_legacy_partial_publication, discard_preparation
+
+        with self.transaction() as conn:
+            pending = {row[0] for row in conn.execute("SELECT case_id FROM report_publications")}
+        recovered = 0
+        for case_id in sorted(pending):
+            try:
+                self.for_case(case_id).finish_publication()
+                recovered += 1
+            except (OSError, ValueError):
+                logger.warning("Prepared report could not be published during recovery")
+
         with self.transaction(write=True) as conn:
             placeholders = ",".join("?" for _ in TERMINAL)
-            rows = conn.execute(f"SELECT * FROM cases WHERE status NOT IN ({placeholders})", tuple(TERMINAL)).fetchall()
+            rows = conn.execute(f"""SELECT * FROM cases WHERE status NOT IN ({placeholders})
+                                 OR (status='interrupted' AND json_extract(doc,'$.report_path') IS NULL)""",
+                                tuple(TERMINAL)).fetchall()
             for row in rows:
+                if row["id"] in pending:
+                    continue
                 job = ScanJob.from_json(row["doc"])
+                if job.status in {"exporting", "cancel_requested", "interrupted"}:
+                    try:
+                        discard_preparation(job)
+                        archive_legacy_partial_publication(job)
+                    except (OSError, ValueError):
+                        logger.warning("Uncommitted report files could not be reconciled")
+                if job.status == "interrupted":
+                    continue
                 job.status = "interrupted"
+                job.report_path = None
                 self.for_case(job.id)._update_job(conn, job, row)
-            return len(rows)
+                recovered += 1
+            return recovered
 
     def for_case(self, job_id):
         return CaseStore(self, job_id)
+
+    def contains_case(self, job_id):
+        with self.transaction() as conn:
+            return conn.execute(
+                "SELECT 1 FROM cases WHERE id=? UNION ALL SELECT 1 FROM removals WHERE case_id=? LIMIT 1",
+                (job_id, job_id),
+            ).fetchone() is not None
+
+    @contextmanager
+    def reserve_snapshot(self, size, limit, cancelled):
+        deadline = time.monotonic() + 30
+        with self._snapshot_capacity:
+            while self._snapshot_bytes + size > limit:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or (cancelled is not None and cancelled.is_set()):
+                    raise ValueError("Shared analysis snapshot capacity is unavailable")
+                self._snapshot_capacity.wait(min(remaining, 0.1))
+            if cancelled is not None and cancelled.is_set():
+                raise ValueError("Source read cancelled before snapshot")
+            self._snapshot_bytes += size
+        try:
+            yield
+        finally:
+            with self._snapshot_capacity:
+                self._snapshot_bytes -= size
+                self._snapshot_capacity.notify_all()
+
+    def retry_removals(self):
+        with self.transaction() as conn:
+            pending = conn.execute("""SELECT r.case_id,coalesce(c.revision,0) FROM removals r
+                                      LEFT JOIN cases c ON c.id=r.case_id""").fetchall()
+        for case_id, revision in pending:
+            try:
+                self.for_case(case_id).remove(revision)
+            except KeyError:
+                # Another retry may have finished the removal.
+                continue
 
     def list_cases(self, limit=50, offset=0):
         with self.transaction() as conn:
@@ -209,7 +289,11 @@ class Store:
             for row in conn.execute("SELECT * FROM cases ORDER BY created_at DESC,id LIMIT ? OFFSET ?", (limit, offset)):
                 job = self.for_case(row["id"])._job(row)
                 cases.append({**job.to_dict(), "report_status": _report_status(job)})
-            return {"cases": cases, "total": total}
+            pending = [{"case_id": row["case_id"], "revision": row["revision"], "files": json.loads(row["files"]), "roots": json.loads(row["roots"] or "[]")}
+                       for row in conn.execute("""SELECT r.case_id,r.files,coalesce(c.revision,0) AS revision,
+                            json_extract(c.doc,'$.roots') AS roots FROM removals r
+                            LEFT JOIN cases c ON c.id=r.case_id ORDER BY r.case_id""")]
+            return {"cases": cases, "total": total, "pending_removals": pending}
 
 
 class CaseStore:
@@ -263,7 +347,8 @@ class CaseStore:
             if hasattr(stored, field):
                 setattr(job, field, getattr(stored, field))
         job.counts = dict(job.counts, matched=old["matched"])
-        for name in ("scanned", "source_errors", "observed_sources"):
+        for name in ("scanned", "source_errors", "observed_sources", "read_sources",
+                     "assessed_sources", "assessed_targets", "successful_passes", "copy_bytes"):
             if name in stored.counts:
                 job.counts[name] = stored.counts[name]
         job.counts["errored"] = max(job.counts.get("source_errors", 0), job.counts.get("errored", 0))
@@ -280,6 +365,34 @@ class CaseStore:
                 raise KeyError(job.id)
             if row["status"] not in TERMINAL:
                 self._update_job(conn, job, row)
+
+    def commit_publication(self, job, digests):
+        """Record a fully prepared generation while the case is still exporting."""
+        self._check(job.id)
+        with self.store.transaction(write=True) as conn:
+            row = self._row(conn)
+            if not row or row["status"] != "exporting" or job.status not in TERMINAL:
+                raise RuntimeError("Only an exporting case can commit a terminal report")
+            conn.execute("INSERT INTO report_publications VALUES (?,?,?)",
+                         (self.id, job.to_json(), json.dumps(digests)))
+
+    def has_committed_publication(self):
+        with self.store.transaction() as conn:
+            return conn.execute("SELECT 1 FROM report_publications WHERE case_id=?", (self.id,)).fetchone() is not None
+
+    def finish_publication(self):
+        """Promote all reports, then publish the terminal state and consume the journal."""
+        from app.output import promote_publication
+
+        with self.store.transaction() as conn:
+            pending = conn.execute("SELECT * FROM report_publications WHERE case_id=?", (self.id,)).fetchone()
+        if pending is None:
+            return
+        job = ScanJob.from_json(pending["job_doc"])
+        promote_publication(job, json.loads(pending["digests"]))
+        with self.store.transaction(write=True) as conn:
+            self._update_job(conn, job, self._row(conn))
+            conn.execute("DELETE FROM report_publications WHERE case_id=?", (self.id,))
 
     def _save_count_changes(self, conn, revision, **changes):
         row = self._row(conn)
@@ -314,7 +427,8 @@ class CaseStore:
         conn.execute("INSERT INTO source_versions VALUES(?,?,?,?,?,?)",
                      (self.id, record.id, rev, record.status, previous["matched"] if previous else 0, record.to_json()))
 
-        if record.observed_sha256 and not (previous and previous_doc.observed_sha256):
+        newly_read = bool(record.observed_sha256 and not (previous and previous_doc.observed_sha256))
+        if newly_read:
             whole = any(r.get("whole") is True and r.get("start") == 0 and r.get("end") == record.size_bytes
                         and r.get("sha256") == record.observed_sha256 for r in record.digest_ranges)
             if whole:
@@ -329,9 +443,9 @@ class CaseStore:
                     AND rev<? AND status!='skipped' AND json_extract(doc,'$.error_message') IS NOT NULL LIMIT 1""",
                     (self.id, record.id, rev)).fetchone() is None
             added = int(previous is None and record.status != "skipped") - int(previous_status == "pending" and record.status == "skipped")
-            if added or first_completed or first_error:
+            if added or first_completed or first_error or newly_read:
                 self._save_count_changes(conn, rev, observed_sources=added, scanned=int(first_completed),
-                                         source_errors=int(first_error))
+                                         source_errors=int(first_error), read_sources=int(newly_read))
 
     def upsert_file(self, record):
         with self.store.transaction(write=True) as conn:
@@ -418,7 +532,13 @@ class CaseStore:
         with self.store.transaction(write=True) as conn:
             rev = self._advance(conn)
             if result is not None:
+                existing_leads = conn.execute(
+                    "SELECT lead FROM winners WHERE case_id=? AND file_id=?", (self.id, file_id)
+                ).fetchall()
                 self._insert_result(conn, result, rev)
+                self._save_count_changes(conn, rev, assessed_sources=int(not existing_leads),
+                                         assessed_targets=int(not any(row[0] == (intent_id or "") for row in existing_leads)),
+                                         successful_passes=1)
             conn.execute("""INSERT INTO attempts(case_id,file_id,lead,pass_type,outcome,rev,details)
                             VALUES(?,?,?,?,?,?,?)""",
                          (self.id,file_id,intent_id or "",pass_type,outcome,rev,json.dumps(details or {})))
@@ -426,11 +546,22 @@ class CaseStore:
     def record_attempt(self, file_id, intent_id, pass_type, outcome, details=None):
         self.commit_attempt(file_id, intent_id, pass_type, outcome, details)
 
-    def record_export(self, file_id, intent_id, path, sha256, error):
+    def record_export(self, file_id, intent_id, path, sha256, error, *, size_bytes=0):
         with self.store.transaction(write=True) as conn:
             rev = self._advance(conn)
+            spent = self._job(self._row(conn)).counts.get("copy_bytes", 0)
+            charge = 0
+            if size_bytes and path and sha256 and not error:
+                exists = conn.execute("""SELECT 1 FROM exports WHERE case_id=? AND file_id=?
+                                         AND path=? AND sha256=? AND error IS NULL LIMIT 1""",
+                                      (self.id, file_id, path, sha256)).fetchone()
+                if exists is None:
+                    charge = size_bytes
             conn.execute("INSERT INTO exports(case_id,file_id,lead,path,sha256,error,rev) VALUES(?,?,?,?,?,?,?)",
                          (self.id,file_id,intent_id or "",path,sha256,error,rev))
+            if charge:
+                self._save_count_changes(conn, rev, copy_bytes=charge)
+            return spent + charge
 
     @staticmethod
     def _child(row, kind):
@@ -475,7 +606,7 @@ class CaseStore:
             finally:
                 snapshot.unlink(missing_ok=True)
 
-    def extract(self, record, settings, detail_level, extractor):
+    def extract(self, record, settings, detail_level, extractor, cancelled=None):
         """Hash and analyze the same private snapshot, with bounded scratch and chunk reads."""
         budget = settings.max_archive_total_mb * 1024 * 1024
         try:
@@ -487,7 +618,10 @@ class CaseStore:
             if (not stat.S_ISREG(link_stat.st_mode) or source_path.resolve() != source_path.absolute()
                     or getattr(link_stat, "st_file_attributes", 0) & blocked_attributes):
                 raise ValueError("Source became a link, offline placeholder or unsupported object")
-            with self._snapshot(settings, source_path.suffix) as snapshot:
+            with (
+                self.store.reserve_snapshot(record.size_bytes, budget, cancelled),
+                self._snapshot(settings, source_path.suffix) as snapshot,
+            ):
                 digest = hashlib.sha256()
                 count = 0
                 with open(record.path, "rb") as src, snapshot.open("xb") as dst:
@@ -499,6 +633,8 @@ class CaseStore:
                     if not stat.S_ISREG(before.st_mode) or before.st_size != record.size_bytes:
                         raise ValueError("Source changed since discovery")
                     while chunk := src.read(65536):
+                        if cancelled is not None and cancelled.is_set():
+                            raise ValueError("Source read cancelled during snapshot")
                         count += len(chunk)
                         if count > budget or count > record.size_bytes:
                             raise ValueError("Source grew during snapshot")
@@ -577,8 +713,8 @@ class CaseStore:
                             WHERE case_id=? AND sha256=? AND first_rev<=?)"""
                 args.extend([self.id,sha256,rev])
             if q:
-                joins += " AND instr(lower(s.display_path),lower(?))>0"
-                args.append(q)
+                joins += " AND instr(casefold(s.display_path),?)>0"
+                args.append(q.casefold())
             if status:
                 joins += " AND (v.status=? OR json_extract(v.doc,'$.read_status')=?)"
                 args.extend([status,status])
@@ -645,11 +781,14 @@ class CaseStore:
 
     def _owned_files(self, conn, job):
         """Remove only registered artifacts beneath the canonical case output folder."""
+        from app.output import ABANDONED_PUBLICATION
+
         folder = self.store.path.parent / "output" / self.id
         if folder.parent != self.store.path.parent/"output" or Path(job.output_folder).absolute() != folder:
             return []
-        names = {"REPORT.md","results.json","manifest.json",".staged_matches.json"}
+        names = {"REPORT.md","results.json","manifest.json","coverage.json",".staged_matches.json"}
         candidates = [folder / name for name in names]
+        candidates.extend(folder / ABANDONED_PUBLICATION / name for name in {"REPORT.md", "results.json", "manifest.json"})
         candidates.extend(Path(r[0]) for r in conn.execute(
             "SELECT path FROM exports WHERE case_id=? AND error IS NULL AND path IS NOT NULL", (self.id,)))
         for row in conn.execute("""SELECT DISTINCT json_extract(doc,'$.locator.sha256') FROM artifacts
@@ -669,26 +808,26 @@ class CaseStore:
             if row is None:
                 raise KeyError(self.id)
             job = self._job(row)
-            files = self._owned_files(conn,job)
+            pending = conn.execute("SELECT files FROM removals WHERE case_id=?", (self.id,)).fetchone()
+            files = json.loads(pending["files"]) if pending else self._owned_files(conn, job)
             counts = {name:conn.execute(f"SELECT count(*) FROM {name} WHERE case_id=?", (self.id,)).fetchone()[0]
                       for name in ("sources","artifacts","attempts","exports")}
             return {"case_id":self.id,"revision":row["revision"],"eligible":job.status in TERMINAL,
-                    "counts":counts,"files":files,"backups_retained":True}
+                    "counts":counts,"files":files,"backups_retained":True,"cleanup_started":bool(pending)}
 
     def remove(self, revision):
         with self.store.transaction(write=True) as conn:
             row = self._row(conn)
             pending = conn.execute("SELECT * FROM removals WHERE case_id=?", (self.id,)).fetchone()
-            if row:
-                if row["revision"] != revision or row["status"] not in TERMINAL:
-                    raise ValueError("Case changed or is still running; refresh the removal preview")
+            if row and (row["revision"] != revision or row["status"] not in TERMINAL):
+                raise ValueError("Case changed or is still running; refresh the removal preview")
+            if pending:
+                files, folder = json.loads(pending["files"]), pending["folder"]
+            elif row:
                 job = self._job(row)
                 files = self._owned_files(conn,job)
                 folder = str(self.store.path.parent / "output" / self.id)
                 conn.execute("INSERT INTO removals VALUES(?,?,?)",(self.id,folder,json.dumps(files)))
-                conn.execute("DELETE FROM cases WHERE id=?",(self.id,))
-            elif pending:
-                files,folder = json.loads(pending["files"]),pending["folder"]
             else:
                 raise KeyError(self.id)
         errors = []
@@ -705,4 +844,5 @@ class CaseStore:
                 conn.execute("UPDATE removals SET files=? WHERE case_id=?", (json.dumps(errors),self.id))
             else:
                 conn.execute("DELETE FROM removals WHERE case_id=?", (self.id,))
-        return {"case_id": self.id,"removed":True,"cleanup_pending":errors}
+                conn.execute("DELETE FROM cases WHERE id=?", (self.id,))
+        return {"case_id": self.id,"removed":not errors,"cleanup_pending":errors}

@@ -22,7 +22,7 @@ from app.destinations import Destination, case_policy
 from app.config import get_settings
 from app.intents import INTENTS
 from app.output import _preferred_results
-from app.pipeline.orchestrator import Orchestrator
+from app.pipeline.orchestrator import CaseCapacityError, Orchestrator
 from app.scratch import recover
 
 
@@ -32,6 +32,7 @@ async def lifespan(_app: FastAPI):
     with store.desktop_owner():
         recover(settings)
         store.reconcile_interrupted()
+        store.retry_removals()
         try:
             yield
         finally:
@@ -186,6 +187,8 @@ def start_scan(request: ScanRequest) -> dict[str, str]:
     try:
         job = orchestrator.start_job(request.roots, request.intent_ids, custom_query, settings,
                                      destination=request.destination, coverage_mode=request.coverage_mode)
+    except CaseCapacityError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"job_id": job.id}
@@ -267,6 +270,8 @@ def checked_image(job_id: str, digest: str):
 def restart_unfinished(job_id: str) -> dict[str, str]:
     try:
         job = orchestrator.restart(job_id, settings)
+    except CaseCapacityError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
     except KeyError:
         _unknown_job(job_id)
     except ValueError as exc:
@@ -283,6 +288,18 @@ def get_scan_report(job_id: str) -> FileResponse:
     if not job.report_path or not os.path.isfile(job.report_path):
         raise HTTPException(status_code=404, detail="report is not available yet")
     return FileResponse(job.report_path, media_type="text/markdown; charset=utf-8", filename="REPORT.md")
+
+
+@app.post("/api/scan/{job_id}/retry-publication")
+def retry_report_publication(job_id: str) -> dict[str, Any]:
+    try:
+        return orchestrator.retry_publication(job_id)
+    except KeyError:
+        _unknown_job(job_id)
+    except ValueError:
+        raise HTTPException(409, "No report publication is awaiting retry") from None
+    except OSError:
+        raise HTTPException(503, "Prepared reports could not be published. Check output access and try again.") from None
 
 
 @app.post("/api/open-folder")

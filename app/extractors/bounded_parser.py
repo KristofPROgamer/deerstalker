@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import json
 import logging
@@ -10,6 +11,7 @@ from pathlib import Path
 import subprocess
 import sys
 import threading
+import time
 import uuid
 
 PARSER_SECONDS = 30
@@ -55,6 +57,44 @@ def expand(record, settings, directory, budget):
     return rows
 
 
+def _read_reply(pipe):
+    reply = bytearray()
+    while len(reply) <= REPLY_BYTES:
+        chunk = pipe.read(min(65536, REPLY_BYTES + 1 - len(reply)))
+        if not chunk:
+            return reply
+        reply.extend(chunk)
+    raise ValueError("native decoder failed or exceeded its resource limit")
+
+
+def _write_request(pipe, request):
+    with pipe:
+        remaining = memoryview(request)
+        while remaining:
+            written = pipe.write(remaining)
+            if not written:
+                raise OSError("Decoder request pipe stopped accepting bytes")
+            remaining = remaining[written:]
+
+
+def _exchange(child, request, terminate):
+    deadline = time.monotonic() + PARSER_SECONDS
+    with ThreadPoolExecutor(max_workers=2) as pipes:
+        writer = pipes.submit(_write_request, child.stdin, request)
+        reader = pipes.submit(_read_reply, child.stdout)
+        try:
+            reply = reader.result(timeout=PARSER_SECONDS)
+            code = child.wait(timeout=max(0, deadline - time.monotonic()))
+            if code != 0:
+                raise ValueError("native decoder failed or exceeded its resource limit")
+            writer.result()
+            return reply
+        except BaseException:
+            # Ending the whole job also closes pipes held by decoder descendants.
+            terminate()
+            raise
+
+
 def _run(settings, request):
     import win32api
     import win32con
@@ -76,18 +116,15 @@ def _run(settings, request):
         with _handle(_windows_job()) as job:
             with subprocess.Popen(command, cwd=Path(__file__).resolve().parents[2], env=env,
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                  creationflags=subprocess.CREATE_NO_WINDOW) as child:
+                                  bufsize=0, creationflags=subprocess.CREATE_NO_WINDOW) as child:
                 try:
                     access = win32con.PROCESS_SET_QUOTA | win32con.PROCESS_TERMINATE
                     with _handle(win32api.OpenProcess(access, False, child.pid)) as handle:
                         win32job.AssignProcessToJobObject(job, handle)
-                    reply, _ = child.communicate(request, timeout=PARSER_SECONDS)
+                    return _exchange(child, request, lambda: win32job.TerminateJobObject(job, 1))
                 finally:
                     if child.poll() is None:
                         child.kill()
-                if child.returncode != 0 or len(reply) > REPLY_BYTES:
-                    raise ValueError("native decoder failed or exceeded its resource limit")
-        return reply
     finally:
         _slots.release()
 
