@@ -4,18 +4,28 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Evidence · Deerstalker</title>
-  <link rel="stylesheet" href="static/css/workspace.css">
+  <link rel="stylesheet" href="static/css/shell.css">
+  <link rel="stylesheet" href="static/css/review.css">
   <script src="static/js/session.js"></script>
+  <script src="static/js/shell.js" defer></script>
   <script src="static/js/workspace.js" defer></script>
 </head>
-<body data-view="review">
-  <a class="skip" href="#content">Skip to evidence</a>
-  <header><a class="brand" href="cases.html">Deerstalker</a><nav aria-label="Workspace"><a href="cases.html">Cases</a><a href="index.html">New investigation</a></nav></header>
-  <main id="content">
-    <h1 id="title">Evidence</h1>
-    <p id="subtitle"></p>
-    <nav id="views" aria-label="Case views" hidden></nav>
-    <p id="notice" role="status" aria-live="polite"></p>
-    <div id="review"></div>
-  </main>
-</body></html>
+<body class="app-shell" data-view="review">
+  <a class="skip" href="#content">Skip to case review</a>
+  <aside data-shell-nav></aside>
+  <div class="app-main">
+    <header data-shell-bar></header>
+    <main id="content" class="page-content case-workspace">
+      <header class="page-heading">
+        <div>
+          <h1 id="title" class="page-title">Evidence</h1>
+          <p id="subtitle" class="page-description"></p>
+        </div>
+      </header>
+      <nav id="views" class="case-tabs" aria-label="Case views" hidden></nav>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <div id="review"></div>
+    </main>
+  </div>
+</body>
+</html>

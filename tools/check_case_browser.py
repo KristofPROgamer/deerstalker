@@ -133,8 +133,11 @@ def native_views():
                     let d=document.getElementById('destination');d.value='local';d.dispatchEvent(new Event('input',{bubbles:true}));true""")
                 run("Completed local case", "document.getElementById('begin-button').click();true",
                     "document.getElementById('phase')?.innerText==='Complete'")
-                run("Evidence for a completed case", "document.querySelector('a[href*=evidence]').click();true",
-                    "document.querySelector('.source-row')")
+                case_id = win.evaluate_js("new URLSearchParams(location.search).get('job_id')")
+                assert case_id and case_id != "demo-case"
+                run("Evidence for a completed case", "document.querySelector('#views a[href*=evidence]').click();true",
+                    "new URLSearchParams(location.search).get('job_id')===" + json.dumps(case_id)
+                    + " && document.querySelector('.source-row')")
                 run("Second investigation", "location.assign('index.html');true", "document.querySelector('[data-intent-id=financial]')")
                 run("Second scope", "document.getElementById('choose-root-button').click();true",
                     "document.querySelectorAll('input[name=roots]:checked').length===1")

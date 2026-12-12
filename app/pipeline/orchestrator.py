@@ -222,6 +222,7 @@ class Orchestrator:
         return {
             "job_id": job.id,
             "status": job.status,
+            "roots": job.roots,
             "counts": self._complete_counts(job.counts),
             "current_file": current_file,
             "output_folder": job.output_folder,

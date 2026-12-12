@@ -52,9 +52,9 @@ def local_api():
             thread.join(10)
 
 
-def case(store, case_id="synthetic", status="scanning"):
+def case(store, case_id="synthetic", status="scanning", *, roots=None):
     handle = store.for_case(case_id)
-    job = ScanJob(id=case_id, roots=["synthetic-root"], intent_ids=["financial"], custom_query=None,
+    job = ScanJob(id=case_id, roots=roots if roots is not None else ["synthetic-root"], intent_ids=["financial"], custom_query=None,
                   status=status, counts=dict(total=0, scanned=0, matched=0, errored=0),
                   output_folder=str(store.path.parent/"output"/case_id), report_path=None, created_at=1)
     handle.create_job(job)
@@ -80,6 +80,18 @@ class StoreChecks(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
+
+    def test_library_search_filters_before_pagination(self):
+        store = db.Store(self.root / "library.db")
+        case(store, "alpha", "done")
+        case(store, "bravo", "fast_pass", roots=["First folder", "Árvíztűrő"])
+        case(store, "charlie", "interrupted", roots=["Árvíztűrő"])
+        self.assertEqual(store.list_cases(limit=1)["cases"][0]["id"], "alpha")
+        results = store.list_cases(limit=1, q="ÁRVÍZTŰRŐ")
+        self.assertEqual((results["total"], results["cases"][0]["id"]), (2, "bravo"))
+        self.assertEqual(store.list_cases(q="árvíztűrő", group="history")["cases"][0]["id"], "charlie")
+        self.assertEqual(store.list_cases(q="BRAVO", group="active")["total"], 1)
+        self.assertEqual(store.list_cases(q="bravo", group="history")["total"], 0)
 
     def test_interrupted_migration_and_restored_known_ids(self):
         original = self.root / "original.db"

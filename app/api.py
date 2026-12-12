@@ -329,8 +329,9 @@ def open_folder(request: OpenFolderRequest) -> dict[str, Any]:
 
 
 @app.get("/api/cases")
-def case_index(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)):
-    return orchestrator.store_for_settings(settings).list_cases(limit, offset)
+def case_index(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
+               q: str = Query("", max_length=1024), group: Literal["all", "active", "history"] = "all"):
+    return orchestrator.store_for_settings(settings).list_cases(limit, offset, q=q, group=group)
 
 
 @app.get("/api/cases/{job_id}/sources")
@@ -342,9 +343,11 @@ def case_sources(job_id: str, limit: int = Query(100, ge=1, le=100), cursor: int
                  analysis_pass: Literal["fast", "detailed"] | None = None,
                  outcome: str | None = Query(None, max_length=80)):
     try:
-        return orchestrator.store_for(job_id).page_sources(limit=limit, cursor=cursor, revision=revision,
-                                                           q=q, status=status, matched=matched, sha256=sha256,
-                                                           lead=lead, analysis_pass=analysis_pass, outcome=outcome)
+        page = orchestrator.store_for(job_id).page_sources(limit=limit, cursor=cursor, revision=revision,
+                                                          q=q, status=status, matched=matched, sha256=sha256,
+                                                          lead=lead, analysis_pass=analysis_pass, outcome=outcome)
+        page["lead_labels"] = {key: INTENTS[key].label for key in page["job"]["intent_ids"] if key in INTENTS}
+        return page
     except KeyError:
         _unknown_job(job_id)
     except ValueError as exc:

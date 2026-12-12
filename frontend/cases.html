@@ -3,19 +3,54 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cases · Deerstalker</title>
-  <link rel="stylesheet" href="static/css/workspace.css">
+  <meta name="color-scheme" content="light">
+  <title>Case library · Deerstalker</title>
+  <link rel="stylesheet" href="static/css/shell.css">
+  <link rel="stylesheet" href="static/css/library.css">
   <script src="static/js/session.js"></script>
+  <script src="static/js/shell.js" defer></script>
   <script src="static/js/workspace.js" defer></script>
 </head>
-<body data-view="cases">
+<body class="app-shell" data-view="cases">
   <a class="skip" href="#content">Skip to cases</a>
-  <header><a class="brand" href="cases.html">Deerstalker</a><nav aria-label="Workspace"><a href="cases.html">Cases</a><a href="index.html">New investigation</a></nav></header>
-  <main id="content">
-    <h1 id="title">Cases</h1>
-    <p id="subtitle"></p>
-    <nav id="views" aria-label="Case views" hidden></nav>
-    <p id="notice" role="status" aria-live="polite"></p>
-    <div id="library"></div><div id="pages"></div>
-  </main>
-</body></html>
+  <aside data-shell-nav></aside>
+  <div class="app-main">
+    <header data-shell-bar></header>
+    <main id="content" class="page-content library-page">
+      <header class="page-heading">
+        <div>
+          <h1 class="page-title" id="title">Case library</h1>
+          <p class="page-description">Start a search or pick up an investigation where you left off.</p>
+        </div>
+        <a class="button button--primary" href="index.html"><span data-icon="plus"></span>New investigation</a>
+      </header>
+      <section id="sample-banner" class="sample-banner" aria-labelledby="sample-title">
+        <img class="sample-art" src="static/media/field-notes.webp" alt="" width="1350" height="900">
+        <div class="sample-copy">
+          <span class="sample-label"><span data-icon="compass"></span>Sample investigation</span>
+          <h2 id="sample-title">The field notes case</h2>
+          <p>Follow a meeting note from its source file to the passage behind a candidate finding.</p>
+          <a class="sample-action" href="results.html?job_id=demo-case&amp;demo=1&amp;view=evidence">Explore sample case<span data-icon="arrow-right"></span></a>
+        </div>
+        <button id="dismiss-sample" type="button" aria-label="Hide sample introduction" title="Hide sample introduction"><span data-icon="close"></span></button>
+      </section>
+      <section class="library-panel panel" aria-labelledby="library-title">
+        <div class="library-heading">
+          <div class="library-caption"><h2 id="library-title" tabindex="-1">Investigations</h2><span id="case-total" hidden></span></div>
+          <label class="case-search"><span data-icon="search"></span><input id="case-search" type="search" maxlength="1024" placeholder="Search by folder or case ID" aria-label="Search cases by folder or case ID"></label>
+        </div>
+        <div class="library-filters" role="group" aria-label="Filter investigations">
+          <button type="button" data-group="all" aria-pressed="true">All cases</button>
+          <button type="button" data-group="active" aria-pressed="false">Active</button>
+          <button type="button" data-group="history" aria-pressed="false">History</button>
+        </div>
+        <p id="notice" role="status" aria-live="polite"></p>
+        <div id="library" aria-busy="true"><p class="library-loading">Loading cases…</p></div>
+        <div id="pending-removals"></div>
+        <div id="pages"></div>
+        <span class="sr-only" id="library-announcement" role="status"></span>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

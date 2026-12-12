@@ -5,128 +5,142 @@
     <script src="static/js/session.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
-    <title>Deerstalker | Open a case</title>
-    <link rel="stylesheet" href="static/css/detective.css">
+    <meta name="application-name" content="DEERSTALKER">
+    <title>New investigation · Deerstalker</title>
+    <link rel="stylesheet" href="static/css/shell.css">
+    <link rel="stylesheet" href="static/css/setup.css">
+    <script defer src="static/js/shell.js"></script>
+    <script defer src="static/js/setup.js"></script>
   </head>
-  <body>
-    <main class="page-shell">
-      <section class="case-sheet" aria-labelledby="page-title">
-        <header class="app-header">
-          <a class="brand" href="index.html" aria-label="Deerstalker home">
-            <span class="brand-mark" aria-hidden="true">D</span>
-            <span>
-              <span class="brand-name">DEERSTALKER</span>
-              <span class="brand-note">Local file investigation desk</span>
-            </span>
-          </a>
-          <nav aria-label="Workspace"><a href="cases.html">Cases</a> · New investigation</nav>
+  <body class="app-shell" data-view="setup">
+    <a class="skip" href="#main-content">Skip to investigation setup</a>
+    <aside data-shell-nav></aside>
+    <div class="app-main">
+      <header data-shell-bar></header>
+      <main class="page-content setup-page" id="main-content">
+        <header class="page-heading">
+          <div>
+            <h1 class="page-title" id="page-title">New investigation</h1>
+            <p class="page-description">Choose where to look, what to look for, and how to examine your files.</p>
+          </div>
         </header>
+        <div id="service-status" class="resource-status" role="status"></div>
+        <form id="scan-form" class="setup-layout" novalidate>
+          <div class="setup-sections">
+            <section id="locations" class="setup-panel panel" aria-labelledby="roots-title">
+              <div class="setup-panel-head">
+                <span class="section-symbol" aria-hidden="true" data-setup-icon="folder"></span>
+                <div>
+                  <h2 id="roots-title">Search locations</h2>
+                  <p>Select a suggested location or add a specific folder.</p>
+                </div>
+              </div>
+              <button id="choose-root-button" class="button button--secondary button--compact pick-button" type="button">
+                <span aria-hidden="true" data-setup-icon="plus"></span><span class="button-label">Add a folder or drive</span>
+              </button>
+              <div id="roots-status" class="resource-status" role="status"></div>
+              <div id="folder-picker-status" class="resource-status" role="alert" hidden></div>
+              <div id="roots-list" class="roots-list">
+                <p class="loading-note">Looking for drives and folders…</p>
+              </div>
+              <details id="phone-options" class="phone-options">
+                <summary><span aria-hidden="true" data-setup-icon="phone"></span>Connected-phone settings<span class="disclosure-arrow" aria-hidden="true" data-setup-icon="chevron-down"></span></summary>
+                <div class="phone-body">
+                  <p>Unlock your phone and enable file transfer to make its storage available.</p>
+                  <h3>Local staging folder</h3>
+                  <p id="portable-stage-directory" class="path">Loading folder…</p>
+                  <p id="portable-stage-note"></p>
+                  <button id="choose-portable-stage-button" class="button button--secondary button--compact" disabled type="button">Choose staging folder</button>
+                  <div id="stage-picker-status" class="resource-status" role="alert" hidden></div>
+                </div>
+              </details>
+              <div id="staging-status" class="resource-status" role="status"></div>
+            </section>
 
-        <div class="page-content">
-          <header class="masthead">
-            <div>
-              <span class="eyebrow">Open a new case</span>
-              <h1 id="page-title">What are you looking for?</h1>
-              <p>Select the folders, independent leads and analysis destination for this case.</p>
-            </div>
-            <a class="button button--secondary" href="progress.html?job_id=demo-case&amp;demo=1">View sample case</a>
-          </header>
+            <section id="leads" class="setup-panel panel" aria-labelledby="intents-title">
+              <div class="setup-panel-head">
+                <span class="section-symbol lead-symbol" aria-hidden="true" data-setup-icon="search"></span>
+                <div>
+                  <h2 id="intents-title">Investigation leads</h2>
+                  <p>Write a lead, choose presets, or use both. Each lead is assessed independently.</p>
+                </div>
+              </div>
+              <div class="setup-field custom-lead">
+                <label for="custom-query">Your own lead</label>
+                <textarea id="custom-query" class="form-control" rows="2" name="custom_query" placeholder="e.g. Meeting notes for the Falcon project"></textarea>
+              </div>
+              <h3 id="preset-heading">Preset leads</h3>
+              <div id="intents-status" class="resource-status" role="status"></div>
+              <div id="intent-grid" class="intent-grid" role="group" aria-labelledby="preset-heading">
+                <p class="loading-note">Loading preset leads…</p>
+              </div>
+              <button id="more-leads" class="more-leads" type="button" aria-expanded="false" aria-controls="intent-grid" hidden>
+                <span class="button-label"></span><span class="disclosure-arrow" aria-hidden="true" data-setup-icon="chevron-down"></span>
+              </button>
+            </section>
 
-          <div id="service-status" role="status" aria-live="polite"></div>
-          <form id="scan-form" class="setup-layout" novalidate>
-            <div class="main-dossier">
-              <section class="panel" aria-labelledby="roots-title">
-                <div class="section-heading">
-                  <div>
-                    <span class="eyebrow">Search locations</span>
-                    <h2 id="roots-title">Where should I look?</h2>
-                  </div>
-                  <div class="root-heading-actions">
-                    <p>Choose drives, folders, or an unlocked connected phone. Connected-phone files use the local staging folder below.</p>
-                    <button id="choose-root-button" class="button button--secondary button--compact" type="button">
-                      <span aria-hidden="true">+</span> Add a folder or drive
-                    </button>
-                  </div>
+            <section id="analysis" class="setup-panel panel" aria-labelledby="destination-title">
+              <div class="setup-panel-head">
+                <span class="section-symbol analysis-symbol" aria-hidden="true" data-setup-icon="settings"></span>
+                <div>
+                  <h2 id="destination-title">Analysis settings</h2>
+                  <p>Set where the analysis runs and how much text it examines.</p>
                 </div>
-                <div id="roots-status"></div>
-                <div id="roots-list" class="roots-list" aria-live="polite">
-                  <p class="loading-note">Opening the map cabinet…</p>
+              </div>
+              <div id="destinations-status" class="resource-status" role="status"></div>
+              <div class="setting-fields">
+                <div class="setup-field">
+                  <label for="destination">Analysis destination</label>
+                  <select id="destination" class="form-control" disabled aria-describedby="destination-description"><option>Loading destinations…</option></select>
+                  <p class="field-help" id="destination-description"></p>
                 </div>
-                <div id="staging-status"></div>
-                <div class="portable-staging" aria-labelledby="portable-staging-title">
-                  <div>
-                    <span class="eyebrow" id="portable-staging-title">Connected-phone staging</span>
-                    <strong id="portable-stage-directory">Loading local staging folder…</strong>
-                    <p id="portable-stage-note">Phone files are copied, examined, and cleared in 5 GiB batches.</p>
-                  </div>
-                  <button id="choose-portable-stage-button" class="button button--secondary button--compact" type="button">
-                    Choose staging folder
-                  </button>
-                </div>
-              </section>
-
-              <section class="panel" aria-labelledby="intents-title">
-                <div class="section-heading">
-                  <div>
-                    <span class="eyebrow">Investigation brief</span>
-                    <h2 id="intents-title">What matters in this case?</h2>
-                  </div>
-                  <p>Mark as many leads as you need. The first pass is broad; only promising files get a closer look.</p>
-                </div>
-                <div id="intents-status"></div>
-                <div id="intent-grid" class="intent-grid" aria-live="polite">
-                  <p class="loading-note">Laying out the evidence cards…</p>
-                </div>
-              </section>
-
-              <section class="panel" aria-labelledby="custom-title">
-                <div class="section-heading">
-                  <div>
-                    <span class="eyebrow">Your own lead</span>
-                    <h2 id="custom-title">Add a custom lead</h2>
-                  </div>
-                </div>
-                <label class="form-field" for="custom-query">
-                  <span class="label">A name, a project, a phrase, or a hunch</span>
-                  <textarea id="custom-query" class="form-control" name="custom_query" placeholder="For example: anything related to my old startup, codename Falcon"></textarea>
-                  <span class="form-help">Each selected card and your custom lead are assessed independently.</span>
-                </label>
-              </section>
-              <section class="panel" aria-labelledby="destination-title">
-                <h2 id="destination-title">Where should analysis run?</h2>
-                <div id="destinations-status"></div>
-                <label class="form-field" for="destination"><span class="label">Analysis destination</span>
-                  <select id="destination" class="form-control" disabled></select>
-                </label>
-                <p id="destination-description" class="form-help"></p>
-                <label class="form-field" for="coverage-mode"><span class="label">Reading depth</span>
-                  <select id="coverage-mode" class="form-control">
+                <div class="setup-field">
+                  <label for="coverage-mode">Reading depth</label>
+                  <select id="coverage-mode" class="form-control" aria-describedby="depth-description">
                     <option value="bounded">Standard coverage</option>
                     <option value="deeper">Deeper coverage</option>
                   </select>
-                </label>
-              </section>
-            </div>
-
-            <aside class="case-rail panel panel--ink" aria-labelledby="case-summary-title">
-              <span class="eyebrow">Case docket</span>
-              <h2 id="case-summary-title">Before you begin</h2>
-              <div aria-live="polite" class="scope-review">
-                <h3>Locations (<span id="root-count">0</span>)</h3><ul id="review-roots"></ul>
-                <h3>Independent leads (<span id="intent-count">0</span>)</h3><ul id="review-leads"></ul>
-                <h3>Analysis destination</h3><p id="review-destination">Loading…</p>
+                  <p class="field-help" id="depth-description"></p>
+                </div>
               </div>
-              <button id="begin-button" disabled class="button button--primary button--block" type="submit">
-                <span aria-hidden="true">⌕</span> Begin the investigation
+            </section>
+          </div>
+
+          <aside class="case-rail" aria-labelledby="case-summary-title">
+            <div class="brief-header">
+              <span class="brief-symbol" aria-hidden="true" data-setup-icon="layers"></span>
+              <h2 id="case-summary-title">Case brief</h2>
+            </div>
+            <div class="brief-body">
+              <div class="brief-section">
+                <h3 class="eyebrow"><a href="#locations">Locations <span aria-hidden="true" data-setup-icon="arrow-right"></span></a><span id="root-count" class="brief-count">0</span></h3>
+                <p id="roots-empty" class="brief-empty">Choose at least one location.</p>
+                <ul id="review-roots"></ul>
+              </div>
+              <div class="brief-section">
+                <h3 class="eyebrow"><a href="#leads">Independent leads <span aria-hidden="true" data-setup-icon="arrow-right"></span></a><span id="intent-count" class="brief-count">0</span></h3>
+                <p id="leads-empty" class="brief-empty">Choose a preset or write a lead.</p>
+                <ul id="review-leads"></ul>
+              </div>
+              <div class="brief-section">
+                <h3 class="eyebrow"><a href="#analysis">Analysis destination <span aria-hidden="true" data-setup-icon="arrow-right"></span></a></h3>
+                <div id="review-destination">Loading destinations…</div>
+                <dl id="review-policy"></dl>
+                <p id="review-depth"></p>
+              </div>
+            </div>
+            <div class="brief-footer">
+              <button id="begin-button" disabled class="button button--primary" type="submit">
+                <span class="button-label">Start investigation</span><span aria-hidden="true" data-setup-icon="arrow-right"></span>
               </button>
-              <p class="form-help">You can cancel between files at any time. Original files are never moved.</p>
-              <div id="form-alert" class="alert" role="alert" hidden></div>
-            </aside>
-          </form>
-        </div>
-      </section>
-    </main>
-    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-    <script src="static/js/setup.js"></script>
+              <p>Original files stay in place.</p>
+              <div id="form-alert" class="setup-alert" role="alert" hidden></div>
+            </div>
+            <span id="scope-status" class="setup-sr-only" role="status"></span>
+          </aside>
+        </form>
+      </main>
+    </div>
+    <div id="toast" class="setup-toast" role="status" hidden></div>
   </body>
 </html>

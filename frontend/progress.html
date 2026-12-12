@@ -4,18 +4,48 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Activity · Deerstalker</title>
-  <link rel="stylesheet" href="static/css/workspace.css">
+  <link rel="stylesheet" href="static/css/shell.css">
+  <link rel="stylesheet" href="static/css/review.css">
   <script src="static/js/session.js"></script>
+  <script src="static/js/shell.js" defer></script>
   <script src="static/js/workspace.js" defer></script>
 </head>
-<body data-view="activity">
+<body class="app-shell" data-view="activity">
   <a class="skip" href="#content">Skip to activity</a>
-  <header><a class="brand" href="cases.html">Deerstalker</a><nav aria-label="Workspace"><a href="cases.html">Cases</a><a href="index.html">New investigation</a></nav></header>
-  <main id="content">
-    <h1 id="title">Activity</h1>
-    <p id="subtitle"></p>
-    <nav id="views" aria-label="Case views" hidden></nav>
-    <p id="notice" role="status" aria-live="polite"></p>
-    <section aria-label="Investigation activity"><h2 id="phase">Loading case…</h2><dl id="counts"></dl><p id="current"></p><p id="updated"></p><div id="actions"></div></section>
-  </main>
-</body></html>
+  <aside data-shell-nav></aside>
+  <div class="app-main">
+    <header data-shell-bar></header>
+    <main id="content" class="page-content case-workspace">
+      <header class="page-heading">
+        <div>
+          <h1 id="title" class="page-title">Activity</h1>
+          <p id="subtitle" class="page-description"></p>
+        </div>
+      </header>
+      <nav id="views" class="case-tabs" aria-label="Case views" hidden></nav>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <section id="activity-status" class="phase-panel" aria-labelledby="phase">
+        <div class="phase-emblem" aria-hidden="true" id="phase-emblem"></div>
+        <div class="phase-copy">
+          <p class="review-kicker">Investigation status</p>
+          <h2 id="phase" aria-live="polite">Loading case…</h2>
+          <p id="phase-description"></p>
+          <p id="current"></p>
+          <div id="actions" class="review-actions"></div>
+        </div>
+      </section>
+      <section id="activity-counts" class="panel activity-counts" aria-labelledby="counts-title" hidden>
+        <div class="review-section-heading">
+          <h2 id="counts-title">Source activity</h2>
+          <p id="updated" class="review-secondary"></p>
+        </div>
+        <dl id="counts" class="count-strip"></dl>
+        <div id="process-details" hidden>
+          <h3>Processing details</h3>
+          <dl id="process-counts" class="record-facts"></dl>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

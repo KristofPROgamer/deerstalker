@@ -282,11 +282,26 @@ class Store:
                 # Another retry may have finished the removal.
                 continue
 
-    def list_cases(self, limit=50, offset=0):
+    def list_cases(self, limit=50, offset=0, *, q="", group="all"):
+        predicates = []
+        values = []
+        query = q.strip().casefold()
+        if query:
+            predicates.append("""(instr(casefold(id), ?) > 0 OR EXISTS (
+                SELECT 1 FROM json_each(cases.doc, '$.roots') AS root
+                WHERE instr(casefold(root.value), ?) > 0))""")
+            values.extend((query, query))
+        if group in ("active", "history"):
+            operator = "NOT IN" if group == "active" else "IN"
+            placeholders = ",".join("?" for _ in TERMINAL)
+            predicates.append(f"status {operator} ({placeholders})")
+            values.extend(TERMINAL)
+        where = " WHERE " + " AND ".join(predicates) if predicates else ""
         with self.transaction() as conn:
-            total = conn.execute("SELECT count(*) FROM cases").fetchone()[0]
+            total = conn.execute("SELECT count(*) FROM cases" + where, values).fetchone()[0]
             cases = []
-            for row in conn.execute("SELECT * FROM cases ORDER BY created_at DESC,id LIMIT ? OFFSET ?", (limit, offset)):
+            for row in conn.execute("SELECT * FROM cases" + where + " ORDER BY created_at DESC,id LIMIT ? OFFSET ?",
+                                    (*values, limit, offset)):
                 job = self.for_case(row["id"])._job(row)
                 cases.append({**job.to_dict(), "report_status": _report_status(job)})
             pending = [{"case_id": row["case_id"], "revision": row["revision"], "files": json.loads(row["files"]), "roots": json.loads(row["roots"] or "[]")}
