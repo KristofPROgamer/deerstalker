@@ -31,6 +31,10 @@ The [GPU agent](DEERSTALKER_AGENT_COLAB.ipynb) and [CPU router](DEERSTALKER_ROUT
 
 The desktop schedules assessments directly across approved workers. Hybrid mode also uses a matching model on this computer. The hosted deployment and trusted worker pilot still need qualification.
 
+## Companion roadmap
+
+The [Windows Companion implementation guide](docs/Deerstalker-Companion-Implementation-Guide.md) describes how a paired laptop could prepare files for investigations controlled from this desktop. Start with M00 and follow the 14 modules through packaging and hardware checks. Companion is still in planning.
+
 ## Development roadmap — 2026-11-29
 
 The [Colab GPU agent plan](docs/colab-agent-plan.md) records the design, tradeoffs and qualification targets.
