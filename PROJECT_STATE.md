@@ -1,5 +1,9 @@
 # Deerstalker - Project State
 
+## Experimental GPU agent integration
+
+The [agent and router notebooks](docs/colab-agents.md) connect through the desktop's **Agents** panel. The experimental destinations use a fixed roster per investigation, authenticated direct channels, shared slot limits and a local dispatch journal. Local-only investigations keep their existing provider path. Synthetic loopback and local Gemma checks cover the implementation. Live ngrok, T4 performance, trusted worker testing and independent release approval remain open. The [qualification plan](docs/colab-agent-plan.md) and WP-11 and WP-12 conditions still apply.
+
 ## Post-audit fixes · December 6, 2026
 
 The working candidate addresses the four reproduced P0 failure paths from the independent audit. Standalone reports identify each assessed or unexamined source. Committed reports can be recovered after interruption. Persistent provider outages stop dispatch for the case after bounded retries. Results separate requested, reported and preflight model identity. Positive model assessments are candidates for human review.

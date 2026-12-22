@@ -25,9 +25,17 @@ py -3.11 tools\prepare_windows_runtime.py .runtime
 
 Install Ollama and configure a compatible model as described in [the original setup guide](README.original.md). Local-only use needs no cloud credentials. For an optional commercial destination, supply comma-separated `GOOGLE_API_KEYS` or `OLLAMA_API_KEYS` and select that recipient during setup. Keep values in the untracked `.env` file or process environment.
 
+## Experimental GPU agents
+
+The [GPU agent](DEERSTALKER_AGENT_COLAB.ipynb) and [CPU router](DEERSTALKER_ROUTER_COLAB.ipynb) notebooks work with the desktop's **Agents** panel. Follow [Connect GPU agents](docs/colab-agents.md) to pair, review the recipients, try a synthetic investigation and disconnect. The default destination stays local. Each notebook needs its own reachable ngrok address.
+
+The desktop schedules assessments directly across approved workers. Hybrid mode also uses a matching model on this computer. The hosted deployment and trusted worker pilot still need qualification.
+
 ## Development roadmap — 2026-11-29
 
-Next development cycle (after the SAT):
+The [Colab GPU agent plan](docs/colab-agent-plan.md) records the design, tradeoffs and qualification targets.
+
+Original development objectives
 
 - **UI overhaul:** redesign the investigation interface for a clearer, more polished workflow, including parallel-job progress and evidence review.
 - **Self-managed distributed inference:** adapt the router/worker architecture developed in [Phone Studio](https://github.com/KristofPROgamer/phone-studio) and [Colab Swarm](https://github.com/KristofPROgamer/colab-swarm) for Deerstalker's file-analysis workloads. Run compatible open-weight vision/language models on user-controlled GPU workers (including Colab where permitted), avoiding dependence on commercial model-inference APIs or per-request API charges.
@@ -35,7 +43,7 @@ Next development cycle (after the SAT):
 - Keep discovery, extraction, case storage, deduplication and reports local. Send only the minimum relevant text/image payload to authorized workers, disable unnecessary persistence, and retain a strictly local-only mode for confidential investigations. Cloud notebook execution is not equivalent to local privacy: assess provider access, retention, terms of service and the suitability of each case before sending evidence remotely. Self-hosted or trusted LAN GPU workers should also be supported.
 - Compare end-to-end files/minute, latency, analysis quality, failure recovery and data exposure against local Ollama and existing API backends. Preserve the working application and optional existing providers until the new backend is validated.
 
-This is a proposed direction, not an implemented feature or a guarantee of free GPU availability, confidentiality or speed. The objective is faster, cost-conscious inference using open-weight models without requiring a third-party model-inference API. Remote workers still require a secure communication interface and may have hosting or authentication requirements.
+Throughput depends on model speed, extraction, upload bandwidth and the available runtimes. Check coverage and evidence alongside timing before using a new configuration.
 
 ## Current boundaries
 

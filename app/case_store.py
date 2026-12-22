@@ -64,6 +64,15 @@ _PUBLICATION_SCHEMA = """CREATE TABLE IF NOT EXISTS report_publications(
     case_id TEXT PRIMARY KEY REFERENCES cases ON DELETE CASCADE,
     job_doc TEXT NOT NULL, digests TEXT NOT NULL)"""
 
+# Additive extension, created only for an explicitly paired investigation. Old
+# databases and local-only investigations need no migration or worker tables.
+_AGENT_SCHEMA = """CREATE TABLE IF NOT EXISTS agent_dispatches(
+    case_id TEXT NOT NULL, file_id TEXT NOT NULL, lead TEXT NOT NULL, pass_type TEXT NOT NULL,
+    task TEXT NOT NULL UNIQUE, fingerprint TEXT NOT NULL, generation INTEGER NOT NULL,
+    workers TEXT NOT NULL, settled INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY(case_id,file_id,lead,pass_type),
+    FOREIGN KEY(case_id,file_id) REFERENCES sources(case_id,file_id) ON DELETE CASCADE)"""
+
 
 def _occurrence(job_id, file_id):
     return uuid.uuid5(uuid.NAMESPACE_URL, job_id + "\0" + file_id).hex
@@ -353,7 +362,32 @@ class CaseStore:
 
     def create_job(self, job):
         with self.store.transaction(write=True) as conn:
+            if job.destination_policy.get("destination") in ("agents", "hybrid"):
+                conn.execute(_AGENT_SCHEMA)
             self._insert_job(conn, job)
+
+    def reserve_dispatch(self, file_id, lead, depth, fingerprint, worker, previous=None):
+        """Fence the previous delivery before authorizing a replacement."""
+        key = (self.id, file_id, lead or "", depth)
+        task = uuid.uuid4().hex
+        with self.store.transaction(write=True) as conn:
+            if self._row(conn)["status"] in TERMINAL | {"cancel_requested"}:
+                raise RuntimeError("Case closed before dispatch")
+            row = conn.execute("""SELECT * FROM agent_dispatches WHERE case_id=? AND file_id=?
+                                  AND lead=? AND pass_type=?""", key).fetchone()
+            if row:
+                if (row["settled"] or row["task"] != previous or row["fingerprint"] != fingerprint
+                        or row["generation"] >= 2):
+                    raise ValueError("Duplicate or conflicting dispatch")
+                workers = [*json.loads(row["workers"]), worker]
+                conn.execute("""UPDATE agent_dispatches SET task=?,generation=generation+1,workers=?
+                                WHERE task=?""", (task, json.dumps(workers), previous))
+            else:
+                if previous is not None:
+                    raise ValueError("No previous dispatch")
+                conn.execute("INSERT INTO agent_dispatches VALUES (?,?,?,?,?,?,1,?,0)",
+                             (*key, task, fingerprint, json.dumps([worker])))
+        return task
 
     def _update_job(self, conn, job, old):
         stored = ScanJob.from_json(old["doc"])
@@ -545,6 +579,14 @@ class CaseStore:
         if result is not None and (result.file_id, result.intent_id, result.pass_type) != (file_id, intent_id, pass_type):
             raise ValueError("Attempt and verdict do not describe the same work")
         with self.store.transaction(write=True) as conn:
+            if details and details.get("agent_task"):
+                if result is not None and self._row(conn)["status"] == "cancel_requested":
+                    raise InterruptedError("Cancelled before the worker reply was committed")
+                changed = conn.execute("""UPDATE agent_dispatches SET settled=1 WHERE case_id=? AND
+                    file_id=? AND lead=? AND pass_type=? AND task=? AND settled=0""",
+                    (self.id, file_id, intent_id or "", pass_type, details["agent_task"]))
+                if changed.rowcount != 1:
+                    raise ValueError("Stale or duplicate agent reply")
             rev = self._advance(conn)
             if result is not None:
                 existing_leads = conn.execute(

@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 
+class AgentInputTooLarge(ValueError):
+    """The approved workers cannot fit this input without reducing its coverage."""
+
+
 class ProviderRateLimitedError(Exception):
     """One specific credential/slot returned HTTP 429, or the provider's
     response otherwise indicated a quota/rate-limit rejection, for this

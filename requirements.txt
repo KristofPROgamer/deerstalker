@@ -46,6 +46,10 @@ pillow-heif>=0.18
 fastapi>=0.110
 uvicorn>=0.27
 
+# Paired GPU runtimes. Lock the transport and certificate implementation together.
+websockets==17.4
+cryptography==51.0.1
+
 # Segment 16 local desktop shell
 pywebview>=5.0
 

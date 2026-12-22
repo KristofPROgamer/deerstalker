@@ -31,7 +31,7 @@ The Windows build lock uses pip 26.3, setuptools 84.2.1, wheel 0.48.0 and packag
 | Archives | ZIP, TAR, gzip, bzip2 and xz use CPython libraries. 7z and RAR require optional dependencies outside both locks. RAR also needs a compatible external extractor for compressed members. |
 | Inference | Local Ollama is installed independently. Weights and GPU drivers are chosen by the operator. The historical Gemma 3 4B comparison uses the audit's model digest. |
 
-The locked profiles contain 49 application distributions. Each profile's native JSON receipt lists package versions, installed license files, decoder capabilities, OpenSSL, SQLite source ID, journal-mode tests, and host runtime versions.
+The current locks contain 51 application distributions, including `cryptography` and `websockets` for [GPU pairing](docs/colab-agents.md). The archived native receipts describe the earlier 49-package profiles. Each receipt lists package versions, installed license files, decoder capabilities, OpenSSL, SQLite source ID, journal-mode tests, and host runtime versions.
 
 ## Distribution review
 

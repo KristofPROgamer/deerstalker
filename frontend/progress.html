@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Activity · Deerstalker</title>
   <link rel="stylesheet" href="static/css/shell.css">
+  <link rel="stylesheet" href="static/css/agents.css">
   <link rel="stylesheet" href="static/css/review.css">
   <script src="static/js/session.js"></script>
   <script src="static/js/shell.js" defer></script>
+  <script src="static/js/agents.js" defer></script>
   <script src="static/js/workspace.js" defer></script>
 </head>
 <body class="app-shell" data-view="activity">
@@ -33,6 +35,14 @@
           <p id="current"></p>
           <div id="actions" class="review-actions"></div>
         </div>
+      </section>
+      <section id="agent-activity" class="panel activity-counts" aria-labelledby="agent-title" hidden>
+        <div class="review-section-heading">
+          <h2 id="agent-title">GPU activity</h2>
+          <span class="review-secondary" id="case-rate"></span>
+        </div>
+        <p id="agent-scope" class="review-secondary"></p>
+        <div class="agent-tree" id="agent-live"></div>
       </section>
       <section id="activity-counts" class="panel activity-counts" aria-labelledby="counts-title" hidden>
         <div class="review-section-heading">

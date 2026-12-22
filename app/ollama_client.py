@@ -56,6 +56,7 @@ class OllamaClient:
         host_override: str | None = None,
         api_key: str | None = None,
         label: str = "ollama-local",
+        hybrid_digests: dict[str, str] | None = None,
     ) -> None:
         """`host_override`/`api_key`/`label` are all optional and default
         to plain local-Ollama behavior (no override host, no auth header,
@@ -72,6 +73,7 @@ class OllamaClient:
             raise ValueError("Unapproved Ollama Cloud recipient")
         self._api_key = api_key
         self._label = label
+        self._hybrid_digests = hybrid_digests
 
     def _headers(self) -> dict[str, str]:
         """`Authorization: Bearer {api_key}` on every request (generate
@@ -217,6 +219,21 @@ class OllamaClient:
 
     def _post_with_retry(self, path: str, payload: dict) -> tuple[dict, tuple[str, str] | None]:
         """Bound retries for preflight and generation together, per authorized recipient."""
+        if self._hybrid_digests is not None:
+            # Only a definitive failure before sending input may be reassigned.
+            try:
+                observation = self._check_dispatch(payload["model"], bool(payload.get("images")))
+            except requests.RequestException as exc:
+                raise ValueError("Hybrid local preflight failed") from exc
+            if not observation or self._hybrid_digests.get(payload["model"]) != observation[1]:
+                raise ValueError("Hybrid local model differs from the approved digest")
+            try:
+                response = request_direct("POST", self._base_url, path, json=payload,
+                                          timeout=self._settings.ollama_timeout_seconds)
+                response.raise_for_status()
+                return response.json(), observation
+            except (requests.RequestException, ValueError) as exc:
+                raise OllamaUnavailableError("Hybrid local reply could not be confirmed") from exc
         for attempt in range(1, _MAX_ATTEMPTS + 1):
             status = None
             try:

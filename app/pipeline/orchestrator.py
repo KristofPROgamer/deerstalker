@@ -23,13 +23,14 @@ from contextlib import ExitStack
 from dataclasses import dataclass, field, replace
 
 from app import archives, db, portable_devices, scanner
+from app.agent_pool import AgentPool
 from app.config import Settings, get_settings
 from app.log import logger
 from app.models import ASSESSMENT_OUTCOMES, AnalysisResult, FileRecord, ScanJob
 from app.output import discard_preparation, finalize_output, preserve_staged_matches, verified_retained_copy
 from app.pipeline.detailed_pass import run_detailed_pass, select_candidates
 from app.pipeline.fast_pass import run_fast_pass
-from app.destinations import Destination, case_policy
+from app.destinations import AGENT_DESTINATIONS, Destination, case_policy
 from app.pipeline.worker_pool import MultiProviderClient, build_client
 
 
@@ -55,6 +56,7 @@ class _LiveJob:
     archive_budget: archives.ExtractionBudget | None = None
     current_file: str | None = None
     thread: threading.Thread | None = None
+    agent_client: object | None = None
 
 
 class Orchestrator:
@@ -73,6 +75,7 @@ class Orchestrator:
         self._client = client
         self._jobs: dict[str, _LiveJob] = {}
         self._lock = threading.RLock()
+        self.agents = AgentPool()
 
     def store_for_settings(self, settings: Settings) -> db.Store:
         if self._default_store is not None:
@@ -105,7 +108,7 @@ class Orchestrator:
         settings: Settings,
         destination: Destination = "local",
         coverage_mode: str = "bounded",
-        *, restart_of: str | None = None,
+        *, restart_of: str | None = None, pool_id: str | None = None,
     ) -> ScanJob:
         """Create a durable job and begin its pipeline in a background thread.
 
@@ -115,7 +118,8 @@ class Orchestrator:
         """
         settings = replace(settings, google_api_keys=list(settings.google_api_keys),
                            ollama_cloud_api_keys=list(settings.ollama_cloud_api_keys))
-        policy = case_policy(settings, destination)
+        policy = (self.agents.policy(settings, destination, pool_id) if destination in AGENT_DESTINATIONS
+                  else case_policy(settings, destination).to_dict())
         normalized_roots = self._normalize_roots(roots)
         normalized_intents = self._dedupe_strings(intent_ids)
         normalized_query = custom_query.strip() if isinstance(custom_query, str) and custom_query.strip() else None
@@ -126,7 +130,7 @@ class Orchestrator:
             roots=normalized_roots,
             coverage_mode=coverage_mode,
             restart_of=restart_of,
-            destination_policy=policy.to_dict(),
+            destination_policy=policy,
             intent_ids=normalized_intents,
             custom_query=normalized_query,
             status="pending",
@@ -149,13 +153,20 @@ class Orchestrator:
         )
         live.thread = thread
         receipt = job.model_copy(deep=True)
-        with self._lock:
-            if len(self._jobs) >= settings.max_active_cases:
-                raise CaseCapacityError("The active case limit has been reached. Try again after a case finishes.")
-            store.create_job(job)
-            self._case_stores[job.id] = store
-            self._jobs[job_id] = live
-            thread.start()
+        if destination in AGENT_DESTINATIONS:
+            live.agent_client = self.agents.bind(job, settings, live.cancel_event)
+        try:
+            with self._lock:
+                if len(self._jobs) >= settings.max_active_cases:
+                    raise CaseCapacityError("The active case limit has been reached. Try again after a case finishes.")
+                store.create_job(job)
+                self._case_stores[job.id] = store
+                self._jobs[job_id] = live
+                thread.start()
+        except Exception:
+            if live.agent_client:
+                live.agent_client.close()
+            raise
         return receipt
 
     def _completed_sources(self, job_id):
@@ -195,10 +206,13 @@ class Orchestrator:
         if old is None:
             raise KeyError(job_id)
         destination = old.destination_policy.get("destination", "local")
-        if old.destination_policy and case_policy(settings, destination).to_dict() != old.destination_policy:
+        pool_id = old.destination_policy.get("pool_id")
+        current = (self.agents.policy(settings, destination, pool_id) if destination in AGENT_DESTINATIONS
+                   else case_policy(settings, destination).to_dict())
+        if old.destination_policy and current != old.destination_policy:
             raise ValueError("Destination or model changed. Review the current settings in New investigation.")
         return self.start_job(old.roots, old.intent_ids, old.custom_query, settings, destination,
-                              old.coverage_mode, restart_of=job_id)
+                              old.coverage_mode, restart_of=job_id, pool_id=pool_id)
 
     def shutdown(self):
         """Drain active workers before the desktop releases its exclusive store lock."""
@@ -209,6 +223,7 @@ class Orchestrator:
         for key, thread in active:
             if thread is not threading.current_thread():
                 thread.join()
+        self.agents.disconnect()
 
     def get_progress(self, job_id: str) -> dict:
         """Return durable progress plus the active item's label when available."""
@@ -221,6 +236,8 @@ class Orchestrator:
             current_file = live.current_file if live is not None and job.status not in _TERMINAL_STATUSES else None
         return {
             "job_id": job.id,
+            **({"agent_stats": dict(self.agents.status(live.agent_client), created_at=job.created_at)}
+               if live and live.agent_client else {}),
             "status": job.status,
             "roots": job.roots,
             "counts": self._complete_counts(job.counts),
@@ -291,11 +308,20 @@ class Orchestrator:
             with ExitStack() as resources:
                 resources.enter_context(store.analysis_workspace(settings))
                 self._set_status(job, live, "scanning")
-                client, effective = self._resolve_effective_client(settings, job.destination_policy["destination"])
+                if live.agent_client:
+                    client = live.agent_client
+                    effective = replace(settings, ollama_max_concurrency=client.slot_count)
+                else:
+                    client, effective = self._resolve_effective_client(settings, job.destination_policy["destination"])
                 if isinstance(client, MultiProviderClient):
                     client.cancelled = live.cancel_event
                 if any(portable_devices.is_portable_root(root) for root in job.roots):
                     final_job, report_digests = self._run_portable_batched_job(job, effective, live, client)
+                elif live.agent_client:
+                    records = self._stream_sources(job, settings, live, resources)
+                    self._analyze_batch(job, effective, live, records, client=client)
+                    self._raise_if_cancelled(live)
+                    final_job, report_digests = self._prepare_export(job, settings, live)
                 else:
                     records, gaps = self._discover_files(job, settings, live, resources)
                     job.counts.update(total=len(records)+len(gaps), errored=len(gaps), discovery_complete=1)
@@ -329,6 +355,8 @@ class Orchestrator:
                 job.counts["errored"] += 1
                 self._persist(job, live, allow_cancelled=True)
         finally:
+            if live.agent_client:
+                live.agent_client.close()
             with self._lock:
                 self._jobs.pop(job.id, None)
                 self._case_stores.pop(job.id, None)
@@ -340,6 +368,19 @@ class Orchestrator:
                 discard_preparation(job)
             except (OSError, ValueError):
                 logger.warning("Uncommitted report staging could not be removed")
+
+    def _stream_sources(self, job, settings, live, resources):
+        """Register before dispatch, and keep each archive open through export."""
+        seen = set(live.completed_sources)
+        for root in job.roots:
+            for record in scanner.walk(root, settings):
+                sources, errors = self._prepare_source_records(
+                    job, [record], settings, live, resources, seen)
+                job.counts["errored"] += len(errors)
+                job.counts["total"] += len(sources) + len(errors)
+                yield from sources
+        job.counts["discovery_complete"] = 1
+        self._persist(job, live)
 
     def _discover_files(
         self,
@@ -606,6 +647,12 @@ class Orchestrator:
             return
         self._set_status(job, live, "fast_pass")
         store = self.store_for(job.id)
+        if live.agent_client:
+            from app.pipeline.agent_pass import run_agent_passes
+            run_agent_passes(job, records, settings, client, store, live.cancel_event, live.offline,
+                             lambda source, result: self._on_fast_progress(job, live, source, result))
+            self._set_current_file(job.id, live, None)
+            return
         self._set_current_file(job.id, live, self._chunk_display(records))
         run_fast_pass(job, records, settings, lambda source, result: self._on_fast_progress(job, live, source, result),
                       client=client, store=store, cancelled=live.cancel_event, offline=live.offline)

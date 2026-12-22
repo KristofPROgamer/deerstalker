@@ -20,7 +20,15 @@
   };
 
   const destination = document.querySelector("#destination");
-  const destinationNames = { local: "This computer · Ollama", "ollama-cloud": "Ollama Cloud", gemini: "Google Gemini" };
+  const destinationNames = { local: "This computer · Ollama", "ollama-cloud": "Ollama Cloud", gemini: "Google Gemini",
+    agents: "Colab agents", hybrid: "Colab agents + this computer" };
+  const usesAgents = value => value === "agents" || value === "hybrid";
+  let pool = null;
+  let confirmed = false;
+  const poolReady = () => confirmed && pool?.connected && pool.id && pool.workers.some(w => w.ready);
+  const approvedPool = policy => policy && poolReady() && policy.pool_id === pool.id &&
+    policy.recipients?.length && policy.recipients.every(id => pool.workers.some(w => w.id === id));
+  let reviewedPool, reviewedPolicy;
   let serviceReady = false;
   let submitting = false;
   let roots = [];
@@ -112,15 +120,55 @@
       portableStageSettings = data;
       renderPortableStageSettings();
     });
+    loadDestinations();
+    AgentDesk.load();
+  }
+
+  function loadDestinations() {
     loadResource("destinations", "/api/destinations", "Analysis destinations", data => {
       if (!Array.isArray(data.destinations) || !data.destinations.length) throw new Error("Check the configured models.");
-      destinations = data.destinations;
+      const previous = destination.value;
+      const firstLoad = !destinations.length;
+      destinations = data.destinations.map(policy => {
+        if (!usesAgents(policy.destination)) return policy;
+        // A temporarily unavailable, already bound worker may recover. Include
+        // all recipients in the case policy, excluding failed pairing probes.
+        return {...policy, recipients:JSON.parse(policy.agents).map(worker => worker.id)};
+      });
       destination.replaceChildren(new Option("Choose a destination", ""));
       for (const policy of destinations) destination.add(new Option(destinationNames[policy.destination], policy.destination));
-      if (destinations.length === 1 && destinations[0].destination === "local") destination.value = "local";
+      if (destinations.some(p => p.destination === previous)) destination.value = previous;
+      else if (firstLoad && destinations.every(p => p.destination === "local" || usesAgents(p.destination))) destination.value = "local";
       destination.disabled = false;
     });
   }
+
+  function holdAgentScans(message) {
+    confirmed = false;
+    document.getElementById("agent-choice-info").textContent = message;
+    updateSummary();
+  }
+  document.addEventListener("agents:pending", () => holdAgentScans("Checking the agent list…"));
+  document.addEventListener("agents:unconfirmed", () => holdAgentScans("Could not confirm the agent list. Retry status before starting a Colab scan."));
+
+  document.addEventListener("agents:status", event => {
+    const data = event.detail;
+    const changed = Boolean(pool?.connected) !== data.connected || (data.connected && pool?.id !== data.id);
+    const pairedOptions = destinations.filter(p => usesAgents(p.destination));
+    confirmed = true;
+    pool = data;
+    document.getElementById("manage-agents").textContent = pool.connected ? "Manage agents" : "Connect router";
+    document.getElementById("agent-choice-info").textContent = pool.connected
+      ? pool.name + " · " + pool.workers.filter(w => w.ready).length + " of " + pool.workers.length + " agents ready."
+      : pool.reason || "Connect a router to use GPU agents for this investigation.";
+    if (changed && usesAgents(destination.value)) {
+      destination.value = "";
+      showToast("Agent list changed. Review the destination again.");
+    }
+    if (destinations.length && (Boolean(poolReady()) !== Boolean(pairedOptions.length) ||
+        pairedOptions.some(policy => policy.pool_id !== pool.id))) loadDestinations();
+    updateSummary();
+  });
 
   function renderRoots() {
     rootsList.replaceChildren();
@@ -217,17 +265,40 @@
       }));
     }
     const policy = destinations.find(p => p.destination === destination.value);
+    const remote = usesAgents(destination.value);
+    const authorized = remote && approvedPool(policy);
+    AgentDesk.showDestination(destination.value);
+    document.getElementById("agent-approval").hidden = !authorized;
+    if (!authorized && reviewedPool) {
+      document.getElementById("approved-workers").replaceChildren();
+      reviewedPool = null;
+      reviewedPolicy = null;
+    }
+    document.getElementById("agent-approval-title").textContent = destination.value === "hybrid"
+      ? "Run on these agents and this computer" : "Run on these agents";
     document.querySelector("#review-destination").textContent = policy ? destinationNames[policy.destination] : "Choose an analysis destination.";
     const policyDetails = document.querySelector("#review-policy");
     policyDetails.replaceChildren();
     if (policy) {
-      const rows = [["Recipient", policy.recipient]];
+      const rows = [["Recipient", remote ? pool?.name || "Check router" : policy.recipient]];
+      if (authorized) {
+        const workers = pool.workers.filter(w => policy.recipients.includes(w.id));
+        if (reviewedPool !== pool || reviewedPolicy !== policy) {
+          AgentDesk.roster(document.getElementById("approved-workers"),{...pool, workers});
+          reviewedPool = pool;
+          reviewedPolicy = policy;
+        }
+        rows.push(["Agents",workers.map(w => w.name).join(", ")]);
+      }
       if (policy.fast_model === policy.detailed_model) rows.push(["Both passes", policy.fast_model]);
       else rows.push(["Fast pass", policy.fast_model], ["Detailed pass", policy.detailed_model]);
       rows.forEach(([label, value]) => policyDetails.append(node("dt", null, label), node("dd", null, value)));
     }
     document.querySelector("#destination-description").textContent = !policy ? "" : policy.destination === "local"
       ? "Both passes use an installed model on this computer."
+      : remote ? !authorized ? "Check the router and refresh the agent list before starting."
+        : policy.destination === "hybrid" ? "This computer shares work with the connected GPU agents."
+        : "The connected GPU agents run both passes."
       : "Both passes may send extracted text, images, file metadata and investigation leads to this recipient.";
     document.querySelector("#review-depth").textContent = coverageMode.selectedOptions[0].textContent;
     document.querySelector("#depth-description").textContent = coverageMode.value === "deeper"
@@ -237,7 +308,7 @@
       leads.length + (leads.length === 1 ? " lead." : " leads.");
     const scopeStatus = document.querySelector("#scope-status");
     if (scopeStatus.textContent !== summary) scopeStatus.textContent = summary;
-    beginButton.disabled = submitting || !serviceReady || !policy;
+    beginButton.disabled = submitting || !serviceReady || !policy || (remote && !authorized);
   }
 
   function selectedRoots() {
@@ -344,6 +415,7 @@
   }
 
   form.addEventListener("input", () => { hideAlert(); updateSummary(); });
+  destination.addEventListener("change", () => { toast.hidden = true; });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -354,6 +426,9 @@
     if (!selectedIntentIds.size && !query) return showAlert("Add at least one investigation lead.", "leads", "Choose leads");
 
     if (!serviceReady || !destination.value) return showAlert("Restore the desktop service and select an analysis destination.", "analysis", "Review settings");
+    if (usesAgents(destination.value) && !approvedPool(destinations.find(p => p.destination === destination.value))) {
+      return showAlert("Check the router and refresh the agent list.", "analysis", "Review settings");
+    }
     if (!portableStageSettings && roots.some(root => root.kind === "portable" && rootsToScan.includes(root.path))) {
       return showAlert("Retry phone staging before starting this connected-phone scan.", "staging-status", "Review phone settings");
     }
@@ -367,6 +442,7 @@
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ roots: rootsToScan, intent_ids: [...selectedIntentIds],
           custom_query: query || null, destination: destination.value,
+          ...(usesAgents(destination.value) && {pool_id:pool.id}),
           coverage_mode: coverageMode.value }),
       });
       if (!response.ok) throw new Error(await responseText(response));

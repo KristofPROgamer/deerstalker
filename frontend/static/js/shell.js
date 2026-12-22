@@ -8,6 +8,7 @@
     plus: "M12 5v14 M5 12h14",
     book: "M3 5c4-1.5 6-1 9 1 3-2 5-2.5 9-1v14c-4-1.5-6-1-9 1-3-2-5-2.5-9-1z M12 6v14",
     desktop: "M3 4h18v13H3z M12 17v4 M8 21h8",
+    network: "M9 3h6v5H9z M12 8v4 M5 16v-4h14v4 M2 16h6v5H2z M16 16h6v5h-6z",
     menu: "M4 6h16 M4 12h16 M4 18h16",
     close: "m6 6 12 12 M18 6 6 18",
     check: "m4 12 5 5L20 6",
@@ -93,6 +94,13 @@
   }
   links.append(node("p","nav-group-title","Workspace"), navLink("Case library","cases.html","archive",isLibrary),
     navLink("New investigation","index.html","plus",isSetup));
+  const agents = node("button","desk-nav-item");
+  agents.type = "button";
+  agents.id = "show-agents";
+  agents.title = "Agents";
+  agents.setAttribute("aria-haspopup","dialog");
+  agents.append(icon("network"), node("span","nav-label","Agents"));
+  links.append(agents);
   const reference = node("div","desk-links desk-reference");
   const guideButton = node("button","desk-nav-item");
   guideButton.type = "button";

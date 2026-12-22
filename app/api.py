@@ -50,6 +50,7 @@ class ScanRequest(BaseModel):
     """``POST /api/scan`` request body."""
 
     destination: Destination = "local"
+    pool_id: str | None = None
     coverage_mode: Literal["bounded", "deeper"] = "bounded"
     roots: list[str] = Field(min_length=1)
     intent_ids: list[str] = Field(default_factory=list)
@@ -100,7 +101,44 @@ def get_destinations() -> dict:
             destinations.append(case_policy(settings, destination).to_dict())
         except ValueError:
             continue
+    for mode in ("agents", "hybrid"):
+        try:
+            pool = orchestrator.agents
+            destinations.append(pool.policy(settings, mode, pool.id))
+        except ValueError:
+            continue
     return {"destinations": destinations}
+
+
+@app.get("/api/agents")
+def agent_status():
+    """Local snapshot only. Viewing setup must never initiate a remote call."""
+    return orchestrator.agents.status()
+
+
+def _change_agents(operation, *args):
+    try:
+        return operation(*args)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from None
+
+
+@app.post("/api/agents/connect")
+def connect_agents(body: dict):
+    code = body.get("code")
+    if not isinstance(code, str) or not code.strip() or len(code) > 8192:
+        raise HTTPException(422, "Enter a valid private router code.")
+    return _change_agents(orchestrator.agents.connect, code)
+
+
+@app.post("/api/agents/refresh")
+def refresh_agents():
+    return _change_agents(orchestrator.agents.refresh)
+
+
+@app.post("/api/agents/disconnect")
+def disconnect_agents():
+    return _change_agents(orchestrator.agents.disconnect)
 
 
 @app.get("/api/roots")
@@ -186,7 +224,8 @@ def start_scan(request: ScanRequest) -> dict[str, str]:
         raise HTTPException(status_code=422, detail="select at least one intent or provide a custom_query")
     try:
         job = orchestrator.start_job(request.roots, request.intent_ids, custom_query, settings,
-                                     destination=request.destination, coverage_mode=request.coverage_mode)
+                                     destination=request.destination, coverage_mode=request.coverage_mode,
+                                     pool_id=request.pool_id)
     except CaseCapacityError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
     except ValueError as exc:

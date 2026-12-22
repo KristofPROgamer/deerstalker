@@ -8,8 +8,10 @@
     <meta name="application-name" content="DEERSTALKER">
     <title>New investigation · Deerstalker</title>
     <link rel="stylesheet" href="static/css/shell.css">
+    <link rel="stylesheet" href="static/css/agents.css">
     <link rel="stylesheet" href="static/css/setup.css">
     <script defer src="static/js/shell.js"></script>
+    <script defer src="static/js/agents.js"></script>
     <script defer src="static/js/setup.js"></script>
   </head>
   <body class="app-shell" data-view="setup">
@@ -88,6 +90,14 @@
                 </div>
               </div>
               <div id="destinations-status" class="resource-status" role="status"></div>
+              <div class="agent-choice">
+                <span aria-hidden="true" data-setup-icon="network"></span>
+                <div>
+                  <h3>Colab agents</h3>
+                  <p class="field-help" id="agent-choice-info">Connect a router to use GPU agents for this investigation.</p>
+                </div>
+                <button id="manage-agents" type="button" class="button button--secondary button--compact" aria-haspopup="dialog">Connect router</button>
+              </div>
               <div class="setting-fields">
                 <div class="setup-field">
                   <label for="destination">Analysis destination</label>
@@ -102,6 +112,12 @@
                   </select>
                   <p class="field-help" id="depth-description"></p>
                 </div>
+              </div>
+              <div id="agent-approval" hidden>
+                <h3 id="agent-approval-title"></h3>
+                <p class="field-help">Starting this investigation allows the listed agents to read your leads, text excerpts, derived images and selected metadata. These can contain private information. Your case database and reports stay on this computer.</p>
+                <p class="field-help">Each model call can include up to 12,000 bytes of prompt text and 4 MiB of encoded images. Total transfer depends on the files and leads.</p>
+                <div class="agent-tree" id="approved-workers"></div>
               </div>
             </section>
           </div>

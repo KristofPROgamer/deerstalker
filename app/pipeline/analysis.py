@@ -2,7 +2,7 @@
 
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 from app import db
@@ -12,7 +12,7 @@ from app.models import ASSESSMENT_OUTCOMES
 from app.pipeline.coverage import sample_payload
 from app.pipeline.verdicts import InvalidVerdict, parse_verdict
 from app.prompts import build_custom_prompt, build_detailed_prompt, build_fast_prompt
-from app.provider_errors import ProviderOutageError
+from app.provider_errors import AgentInputTooLarge, ProviderOutageError
 from app.provider_reply import AdapterReply
 
 
@@ -55,7 +55,7 @@ def _prompt(job, intent, previous, payload, depth):
     return build_fast_prompt(intent, payload)
 
 
-def assess(record, job, settings, client, targets, depth, offline, store, cancelled):
+def assess(record, job, settings, client, targets, depth, offline, store, cancelled, *, prepared=None):
     if not targets:
         return record, None
     model = job.destination_policy.get(depth + "_model") or (
@@ -64,7 +64,9 @@ def assess(record, job, settings, client, targets, depth, offline, store, cancel
     results = []
     gaps = []
     payload = None
-    if not offline.is_set() and not cancelled.is_set():
+    if prepared is not None:
+        payload = prepared[0]
+    elif not offline.is_set() and not cancelled.is_set():
         try:
             payload = (extract_any(record, settings, detail_level=depth) if store is db
                        else store.extract(record, settings, depth, extract_any, cancelled=cancelled))
@@ -86,7 +88,7 @@ def assess(record, job, settings, client, targets, depth, offline, store, cancel
             details.update(record.coverage.get(depth, {}))
         else:
             age_reference = job.created_at if intent in ("forgotten", "cleanup") else None
-            evidence, ranges, coverage = sample_payload(
+            evidence, ranges, coverage = prepared if prepared is not None else sample_payload(
                 payload, record, job.coverage_mode, depth, case_started_at=age_reference,
             )
             details.update(coverage)
@@ -94,14 +96,22 @@ def assess(record, job, settings, client, targets, depth, offline, store, cancel
             try:
                 if len((system + prompt).encode()) > _PROMPT_BYTES:
                     raise PromptBudgetExceeded
-                with admission(recipient, settings.ollama_max_concurrency, settings.ollama_timeout_seconds, cancelled):
+                # AgentPool owns remote admission across all cases. Hybrid calls
+                # separately acquire the same local gate as local-only cases.
+                gate = nullcontext() if prepared is not None else admission(
+                    recipient, settings.ollama_max_concurrency, settings.ollama_timeout_seconds, cancelled)
+                with gate:
                     if offline.is_set():
                         raise ProviderOutageError("Selected provider is unavailable for this case")
                     try:
-                        details["provider_invoked"] = True
-                        if evidence.images_b64:
+                        if prepared is not None:
+                            reply = client.dispatch(store, record, intent, depth, details, system,
+                                                    prompt, model, evidence.images_b64)
+                        elif evidence.images_b64:
+                            details["provider_invoked"] = True
                             reply = client.generate_vision(system=system, prompt=prompt, images_b64=evidence.images_b64, model=model)
                         else:
+                            details["provider_invoked"] = True
                             reply = client.generate_text(system=system, prompt=prompt, model=model)
                     except ProviderOutageError:
                         # Latch before releasing the slot so queued work sees the outage.
@@ -113,10 +123,12 @@ def assess(record, job, settings, client, targets, depth, offline, store, cancel
                 result = parse_verdict(reply, record, job, intent, depth, evidence, model, client, ranges)
                 if store is not db:
                     preserve_image(job, result, evidence)
-            except PromptBudgetExceeded:
+            except (AgentInputTooLarge, PromptBudgetExceeded) as exc:
                 outcome = "partial"
                 details["truncated"] = True
-                details["reason"] = f"Assembled prompt exceeds the {_PROMPT_BYTES:,}-byte dispatch limit"
+                details["reason"] = ("Input exceeds the approved worker context limit"
+                                     if isinstance(exc, AgentInputTooLarge)
+                                     else f"Assembled prompt exceeds the {_PROMPT_BYTES:,}-byte dispatch limit")
                 details.setdefault("unexamined_ranges", []).append({
                     "unit": "prompt", "component": "Entire model input", "reason": details["reason"],
                 })
@@ -128,6 +140,8 @@ def assess(record, job, settings, client, targets, depth, offline, store, cancel
             except InvalidVerdict as exc:
                 outcome = "invalid_response"
                 details["reason"] = str(exc)
+            except InterruptedError:
+                outcome = "cancelled" if cancelled.is_set() else "provider_failure"
             except Exception as exc:
                 outcome = "provider_failure"
                 details["reason"] = type(exc).__name__
@@ -147,7 +161,11 @@ def assess(record, job, settings, client, targets, depth, offline, store, cancel
         if store is not db:
             result = results[-1] if results and details.get("result_id") == results[-1].id else None
             store.commit_attempt(record.id, intent, depth, outcome, details, result)
+            if prepared is not None:
+                client.acknowledge(details)
 
+    if prepared is not None:
+        return results, gaps
     record.error_message = ", ".join(sorted(set(gaps))) or None
     record.status = depth + "_done" if results else "error"
     store.upsert_file(record)

@@ -12,7 +12,8 @@ import requests
 if TYPE_CHECKING:
     from app.config import Settings
 
-Destination = Literal["local", "ollama-cloud", "gemini"]
+Destination = Literal["local", "ollama-cloud", "gemini", "agents", "hybrid"]
+AGENT_DESTINATIONS = frozenset({"agents", "hybrid"})
 OLLAMA_CLOUD = "https://ollama.com"
 GEMINI = "https://generativelanguage.googleapis.com"
 

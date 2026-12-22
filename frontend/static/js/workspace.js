@@ -344,6 +344,7 @@
           if (k.startsWith("portable_")) detail(details,"Phone " + k.slice(9).replaceAll("_"," "),v);
         }
         $("activity-counts").hidden = false;
+        AgentDesk.activity(data);
         $("process-details").hidden = !details.children.length;
         $("current").textContent = data.current_file ? "Current source · " + data.current_file : "";
         $("updated").textContent = demo ? "" : "Updated " + new Date().toLocaleTimeString();
